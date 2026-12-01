@@ -1265,7 +1265,7 @@
     boss.x = Math.max(75, Math.min(W - 70, boss.x));
     player.x = Math.max(60, Math.min(W - 60, player.x));
 
-    // Boss AI
+    // Boss AI (Episode 1: Cyber Lion — Melee Claw + BORO BREATH LASER!)
     if (boss.hp <= 0) return;
     if (boss.stunTimer > 0) {
       boss.stunTimer -= dt;
@@ -1274,36 +1274,73 @@
       if (boss.state === 'hurt') boss.state = 'idle';
 
       if (boss.state === 'idle') {
-        // Slowly walk toward player
         const dx = player.x - boss.x;
-        if (Math.abs(dx) > 105) {
-          boss.x += Math.sign(dx) * 115 * dt;
+        if (Math.abs(dx) > 135) {
+          boss.x += Math.sign(dx) * 125 * dt;
         }
         if (boss.attackCooldown <= 0) {
           boss.state = 'telegraph';
-          boss.stateTimer = 0.72; // Clear red flash window to swipe ←!
-          addFloatText(boss.x, boss.y - 125, '⚠️ ← 회피!', '#ff2d75', 17);
+          // Alternate between Boro Breath Laser and Claw Lunge (laser first so player sees it fast!)
+          boss.attackType = boss.attackType === 'laser' ? 'claw' : 'laser';
+          boss.laserDir = player.x >= boss.x ? 1 : -1;
+          if (boss.attackType === 'laser') {
+            boss.stateTimer = 0.95;
+            addFloatText(boss.x, boss.y - 135, '🔥 보로브레스 충전! ← 회피!', '#ff9f1c', 19);
+            SFX.upper();
+          } else {
+            boss.stateTimer = 0.68;
+            addFloatText(boss.x, boss.y - 130, '⚠️ 야수 돌진! ← 회피!', '#ff2d75', 17);
+          }
         }
       } else if (boss.state === 'telegraph') {
         boss.stateTimer -= dt;
+        if (boss.attackType === 'laser' && Math.random() < 0.6) {
+          const mx = boss.x + (boss.laserDir || -1) * 58;
+          const my = boss.y - 54;
+          spawnParticles(mx + (Math.random() - 0.5) * 40, my + (Math.random() - 0.5) * 40, '#ff9f1c', 1, 90);
+        }
         if (boss.stateTimer <= 0) {
           boss.state = 'attack';
-          boss.stateTimer = 0.25;
-          boss.attackCooldown = 2.1;
-          SFX.slam();
-          const dir = player.x >= boss.x ? 1 : -1;
-          slashes.push({ x: boss.x + dir * 65, y: boss.y - 45, r: 95, a: dir > 0 ? 0 : Math.PI, color: '#ff2d75', life: 0.22, maxLife: 0.22 });
-          if (Math.abs(player.x - boss.x) < 135 && player.invuln <= 0) {
-            player.hp = Math.max(0, player.hp - 16);
-            player.invuln = 0.6;
-            shake = 12;
-            SFX.hurt();
-            addFloatText(player.x, player.y - 80, '-16', '#ff2d75', 20);
-            if (player.hp <= 0) showResult(false);
+          if (boss.attackType === 'laser') {
+            boss.stateTimer = 0.65;
+            boss.attackCooldown = 2.4;
+            SFX.ult();
+            shake = 16;
+            flashAlpha = 0.25;
+            flashColor = '#ff6b35';
+          } else {
+            boss.stateTimer = 0.26;
+            boss.attackCooldown = 1.9;
+            SFX.slam();
+            const dir = player.x >= boss.x ? 1 : -1;
+            boss.vx = dir * 320;
+            slashes.push({ x: boss.x + dir * 70, y: boss.y - 48, r: 100, a: dir > 0 ? 0 : Math.PI, color: '#ff2d75', life: 0.22, maxLife: 0.22 });
+            if (Math.abs(player.x - boss.x) < 150 && player.invuln <= 0) {
+              player.hp = Math.max(0, player.hp - 15);
+              player.invuln = 0.65;
+              shake = 12;
+              SFX.hurt();
+              addFloatText(player.x, player.y - 80, '-15', '#ff2d75', 20);
+              if (player.hp <= 0) showResult(false);
+            }
           }
         }
       } else if (boss.state === 'attack') {
         boss.stateTimer -= dt;
+        if (boss.attackType === 'laser') {
+          shake = Math.max(shake, 8);
+          const dir = boss.laserDir || -1;
+          const inBeamDir = (dir < 0 && player.x < boss.x) || (dir > 0 && player.x > boss.x);
+          const hitByBeam = inBeamDir && player.y > boss.groundY - 58;
+          if (hitByBeam && player.invuln <= 0) {
+            player.hp = Math.max(0, player.hp - 22);
+            player.invuln = 0.75;
+            shake = 16;
+            SFX.hurt();
+            addFloatText(player.x, player.y - 85, '🔥 -22 보로브레스!', '#ff6b35', 20);
+            if (player.hp <= 0) showResult(false);
+          }
+        }
         if (boss.stateTimer <= 0) boss.state = 'idle';
       }
     }
@@ -1638,6 +1675,167 @@
     ctx.restore();
   }
 
+  // --- EP.1 Boss Renderer: Giant Cyber Lion + BORO BREATH LASER ---
+  function drawMechaLionBoss(x, y, facing) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
+
+    const bodyCol = boss.hitFlash > 0 ? '#ffffff' : boss.freezeTimer > 0 ? '#72efdd' : '#161026';
+    const glowCol = boss.state === 'telegraph' && boss.attackType === 'laser'
+      ? '#ff9f1c'
+      : boss.state === 'attack' && boss.attackType === 'laser'
+        ? '#ff4d00'
+        : '#ff2d75';
+
+    const breathe = Math.sin(time * 5) * 3;
+    const isCharging = boss.state === 'telegraph' && boss.attackType === 'laser';
+    const isFiring = boss.state === 'attack' && boss.attackType === 'laser';
+    const jawOpen = isCharging ? 14 : isFiring ? 20 : 4;
+
+    ctx.fillStyle = bodyCol;
+    ctx.strokeStyle = glowCol;
+    ctx.shadowColor = glowCol;
+    ctx.shadowBlur = isFiring ? 32 : 20;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Mechanical Whip Tail
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-58, -56 + breathe);
+    ctx.quadraticCurveTo(-96, -88 + Math.sin(time * 9) * 14, -108, -60 + Math.cos(time * 9) * 10);
+    ctx.stroke();
+
+    // 4 Heavy Mechanical Legs
+    const step = boss.airborne ? 12 : Math.sin(time * 7) * 5;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    // Back legs
+    ctx.moveTo(-42, -46 + breathe); ctx.lineTo(-56, -22); ctx.lineTo(-50 - step, -3);
+    ctx.moveTo(-26, -46 + breathe); ctx.lineTo(-36, -22); ctx.lineTo(-28 + step, -3);
+    // Front legs
+    ctx.moveTo(22, -48 + breathe); ctx.lineTo(30, -24); ctx.lineTo(36 - step, -3);
+    ctx.moveTo(36, -48 + breathe); ctx.lineTo(48, -22); ctx.lineTo(54 + step, -3);
+    ctx.stroke();
+
+    // Armored Mechanical Lion Torso
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-56, -56 + breathe);
+    ctx.lineTo(-14, -76 + breathe);
+    ctx.lineTo(42, -74 + breathe);
+    ctx.lineTo(50, -44 + breathe);
+    ctx.lineTo(-44, -40 + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Cyber Core Stripe on Torso
+    ctx.fillStyle = glowCol;
+    ctx.beginPath();
+    ctx.moveTo(-26, -58 + breathe);
+    ctx.lineTo(24, -62 + breathe);
+    ctx.lineTo(18, -52 + breathe);
+    ctx.lineTo(-22, -50 + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing Neon Lion Mane Spikes
+    ctx.fillStyle = bodyCol;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(20, -78 + breathe);
+    ctx.lineTo(14, -104 + breathe);
+    ctx.lineTo(32, -90 + breathe);
+    ctx.lineTo(40, -112 + breathe);
+    ctx.lineTo(50, -88 + breathe);
+    ctx.lineTo(66, -100 + breathe);
+    ctx.lineTo(56, -74 + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Upper Head & Jaw
+    ctx.beginPath();
+    ctx.moveTo(36, -80 + breathe);
+    ctx.lineTo(64, -84 + breathe);
+    ctx.lineTo(82, -68 + breathe - jawOpen * 0.35);
+    ctx.lineTo(56, -60 + breathe - jawOpen * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Lower Jaw (Opens wide for Boro Breath!)
+    ctx.beginPath();
+    ctx.moveTo(46, -56 + breathe);
+    ctx.lineTo(78, -52 + breathe + jawOpen * 0.65);
+    ctx.lineTo(68, -42 + breathe + jawOpen * 0.75);
+    ctx.lineTo(42, -46 + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Fierce Glowing Eye
+    ctx.fillStyle = isCharging || isFiring ? '#ffd166' : '#ff2d75';
+    ctx.beginPath();
+    ctx.moveTo(56, -76 + breathe);
+    ctx.lineTo(68, -73 + breathe);
+    ctx.lineTo(60, -70 + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mouth Origin for Boro Breath
+    const mouthX = 76;
+    const mouthY = -58 + breathe;
+
+    // Charging Boro Breath Energy Orb
+    if (isCharging) {
+      const chargeProg = Math.min(1, 1 - boss.stateTimer / 0.95);
+      const orbR = 10 + chargeProg * 26 + Math.sin(time * 40) * 4;
+      ctx.save();
+      ctx.fillStyle = '#ff6b35';
+      ctx.shadowColor = '#ff9f1c';
+      ctx.shadowBlur = 35;
+      ctx.beginPath();
+      ctx.arc(mouthX + 10, mouthY, orbR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(mouthX + 10, mouthY, orbR * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // FIRING BORO BREATH LASER BEAM!
+    if (isFiring) {
+      const beamLen = W + 200;
+      const pulse = Math.sin(time * 65) * 7;
+      ctx.save();
+      // Outer blazing aura
+      ctx.fillStyle = 'rgba(255, 65, 0, 0.45)';
+      ctx.shadowColor = '#ff4d00';
+      ctx.shadowBlur = 45;
+      ctx.fillRect(mouthX, mouthY - 38 - pulse * 0.5, beamLen, 76 + pulse);
+
+      // Mid fiery beam
+      ctx.fillStyle = '#ff9f1c';
+      ctx.fillRect(mouthX, mouthY - 22 - pulse * 0.3, beamLen, 44 + pulse * 0.6);
+
+      // Blinding white core
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mouthX, mouthY - 10, beamLen, 20);
+
+      // Muzzle flare
+      ctx.beginPath();
+      ctx.arc(mouthX + 4, mouthY, 34 + pulse * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   function drawScarf(offsetX, offsetY, outfit) {
     if (!outfit.scarfColor || player.scarfPoints.length < 2) return;
     ctx.save();
@@ -1692,45 +1890,63 @@
       }
       ctx.shadowBlur = 0;
 
-      // Enemies (Sleek Running Neon Stickmen Minions!)
+      // Enemies (EP.1: 4-Legged Mechanical Beasts — Cyber Wolves / Hounds / Panthers!)
       for (const e of enemies) {
         const ef = player.x >= e.x ? 1 : -1;
-        const s = Math.sin(time * 14 + e.x * 0.1);
+        const s = Math.sin(time * 18 + e.x * 0.12);
         ctx.save();
-        ctx.translate(e.x, e.y + 12);
-        ctx.scale(ef * 0.58, 0.58);
-        const ec = e.hitFlash > 0 ? '#ffffff' : '#ff2d75';
+        ctx.translate(e.x, e.y + 8);
+        ctx.scale(ef * 0.78, 0.78);
+        const ec = e.hitFlash > 0 ? '#ffffff' : '#1b1429';
+        const eg = e.hitFlash > 0 ? '#ffffff' : '#ff2d75';
         ctx.fillStyle = ec;
-        ctx.strokeStyle = ec;
-        ctx.shadowColor = '#ff2d75';
+        ctx.strokeStyle = eg;
+        ctx.shadowColor = eg;
         ctx.shadowBlur = 10;
         ctx.lineCap = 'round';
-        // Legs
-        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
+
+        // Mechanical Tail
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(0, -24);
-        ctx.lineTo(-4 + s * 14, -12);
-        ctx.lineTo(-8 + s * 20, 0);
-        ctx.moveTo(0, -24);
-        ctx.lineTo(4 - s * 14, -12);
-        ctx.lineTo(6 - s * 20, 0);
+        ctx.moveTo(-16, -14);
+        ctx.lineTo(-26, -22 + s * 4);
         ctx.stroke();
-        // Torso
-        ctx.lineWidth = 9;
+
+        // 4 Galloping Mechanical Legs
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.moveTo(0, -24);
-        ctx.lineTo(8, -46);
+        ctx.moveTo(-12, -11); ctx.lineTo(-14 - s * 9, 0);
+        ctx.moveTo(-7, -11);  ctx.lineTo(-5 + s * 8, 0);
+        ctx.moveTo(8, -11);   ctx.lineTo(12 + s * 9, 0);
+        ctx.moveTo(13, -11);  ctx.lineTo(9 - s * 8, 0);
         ctx.stroke();
-        // Head
+
+        // Sleek Armored Beast Body
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(11, -56, 8, 0, Math.PI * 2);
+        ctx.ellipse(0, -14, 17, 7, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Arms
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(8, -44);
-        ctx.lineTo(18 + s * 8, -34);
         ctx.stroke();
+
+        // Angular Wolf/Cat Head + Sharp Ears
+        ctx.beginPath();
+        ctx.moveTo(11, -19);
+        ctx.lineTo(15, -29); // Ear
+        ctx.lineTo(20, -21);
+        ctx.lineTo(29, -15); // Snout
+        ctx.lineTo(22, -10);
+        ctx.lineTo(12, -11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Red Sensor Eye
+        ctx.fillStyle = '#ff2d75';
+        ctx.beginPath();
+        ctx.arc(21, -17, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.restore();
       }
 
@@ -1830,22 +2046,19 @@
       const blink = player.invuln > 0 && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
       drawStickman(player.x, player.y, 1.2, player.facing, player.pose, outfit, blink);
 
-      // Boss Stickman (Giant Cyber Ronin!)
+      // EP.1 Final Boss: Giant Mechanical Lion King (UNIT-01) + BORO BREATH LASER!
       if (boss.hp > 0) {
-        const bossOutfit = {
-          bodyColor: boss.hitFlash > 0 ? '#ffffff' : boss.freezeTimer > 0 ? '#72efdd' : '#1b102c',
-          glowColor: boss.state === 'telegraph' ? '#ff004c' : '#ff2d75',
-          hat: 'ronin',
-          wings: false
-        };
-        const bossPose = boss.state === 'telegraph' ? 'upper' : boss.state === 'attack' ? 'slam' : 'idle';
+        const bFacing = boss.state === 'attack' && boss.attackType === 'laser'
+          ? (boss.laserDir || -1)
+          : (player.x >= boss.x ? 1 : -1);
+
         // Shadow on floor
-        ctx.fillStyle = 'rgba(255,45,117,0.3)';
+        ctx.fillStyle = 'rgba(255,45,117,0.32)';
         ctx.beginPath();
-        ctx.ellipse(boss.x, boss.groundY + 4, 34, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(boss.x, boss.groundY + 5, 68, 12, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        drawStickman(boss.x, boss.y, 1.75, player.x >= boss.x ? 1 : -1, bossPose, bossOutfit, 1, true);
+        drawMechaLionBoss(boss.x, boss.y, bFacing);
       }
 
       drawSlashes();
