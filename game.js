@@ -2605,7 +2605,7 @@
           ctx.beginPath();
           ctx.arc(21, -17, 2.2, 0, Math.PI * 2);
           ctx.fill();
-        } else {
+        } else if (currentEpisode === 2) {
           // EP.2: Agile Mechanical Monkey (semi-bipedal, long swinging arms, curled tail!)
           const hop = Math.abs(s) * 5;
           // Curled Mechanical Tail
