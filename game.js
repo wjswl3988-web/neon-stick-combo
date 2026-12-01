@@ -101,6 +101,178 @@
     soundBtn.textContent = soundOn ? '🔊' : '🔇';
   });
 
+  const openCustomBtn = document.getElementById('openCustomBtn');
+  const customSummary = document.getElementById('customSummary');
+  const customOverlay = document.getElementById('customOverlay');
+  const customOptionsEl = document.getElementById('customOptions');
+  const randomCustomBtn = document.getElementById('randomCustomBtn');
+  const saveCustomBtn = document.getElementById('saveCustomBtn');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const pCtx = previewCanvas.getContext('2d');
+
+  // --- Character Customizer (Junior-Naver Style Korean Maker!) ---
+  const CUSTOM_GROUPS = [
+    {
+      key: 'build',
+      title: '💪 체형 (근육량)',
+      items: [
+        { id: 'hulk', label: '울그락불그락 초인' },
+        { id: 'athletic', label: '탄탄 격투가' },
+        { id: 'slim', label: '날렵 스틱맨' }
+      ]
+    },
+    {
+      key: 'skin',
+      title: '🎨 피부 / 실루엣 톤',
+      items: [
+        { id: 'tan', label: '거친 구릿빛 피부' },
+        { id: 'dark', label: '초인 블랙 실루엣' },
+        { id: 'pale', label: '창백한 선인' },
+        { id: 'gold', label: '황금 각성체' }
+      ]
+    },
+    {
+      key: 'hair',
+      title: '💇 머리 / 모자',
+      items: [
+        { id: 'wild', label: '긴 야생 흑발' },
+        { id: 'short', label: '거친 숏컷' },
+        { id: 'bald', label: '빡빡이 (무승)' },
+        { id: 'ronin', label: '동양 삿갓' },
+        { id: 'crown', label: '황금 왕관' }
+      ]
+    },
+    {
+      key: 'scar',
+      title: '😤 얼굴 / 흉터 / 눈빛',
+      items: [
+        { id: 'chest_x', label: '가슴 X자 흉터' },
+        { id: 'eye_scar', label: '눈 세로 흉터' },
+        { id: 'glow_eye', label: '강렬한 안광' },
+        { id: 'none', label: '깔끔하게' }
+      ]
+    },
+    {
+      key: 'cloth',
+      title: '🥋 상의 / 복장',
+      items: [
+        { id: 'bare', label: '상의 탈의 + 붕대' },
+        { id: 'dopo', label: '찢어진 동양 도포' },
+        { id: 'coat', label: '검은 롱코트' },
+        { id: 'scarf', label: '붉은 스카프' }
+      ]
+    },
+    {
+      key: 'weapon',
+      title: '⚔️ 무기',
+      items: [
+        { id: 'fist', label: '붕대 맨주먹' },
+        { id: 'katana', label: '카타나 (도)' },
+        { id: 'greatsword', label: '무식한 대검' },
+        { id: 'staff', label: '천둥 봉' }
+      ]
+    },
+    {
+      key: 'aura',
+      title: '🔥 기백 (오라)',
+      items: [
+        { id: 'crimson', label: '검붉은 먹선 기백', color: '#ff2d55' },
+        { id: 'gold', label: '황금 태초빛', color: '#ffd166' },
+        { id: 'cyan', label: '푸른 번개', color: '#00f5d4' },
+        { id: 'ink', label: '백색 수묵', color: '#e2e8f0' },
+        { id: 'none', label: '오라 없음', color: '#8892b0' }
+      ]
+    }
+  ];
+
+  const DEFAULT_CUSTOM = {
+    build: 'hulk',
+    skin: 'tan',
+    hair: 'wild',
+    scar: 'chest_x',
+    cloth: 'bare',
+    weapon: 'fist',
+    aura: 'crimson'
+  };
+
+  let playerCustom = Object.assign(
+    {},
+    DEFAULT_CUSTOM,
+    JSON.parse(localStorage.getItem('neonImmortal_custom') || 'null') || {}
+  );
+  let previewPose = 'idle';
+
+  function getAuraColor() {
+    const grp = CUSTOM_GROUPS.find(g => g.key === 'aura');
+    const found = grp.items.find(i => i.id === playerCustom.aura);
+    return found ? found.color : '#ff2d55';
+  }
+
+  function updateCustomSummary() {
+    const labelOf = (k) => {
+      const g = CUSTOM_GROUPS.find(x => x.key === k);
+      const it = g && g.items.find(x => x.id === playerCustom[k]);
+      return it ? it.label : '';
+    };
+    customSummary.textContent = `${labelOf('build')} • ${labelOf('hair')} • ${labelOf('cloth')} • ${labelOf('weapon')}`;
+  }
+
+  function renderCustomUI() {
+    customOptionsEl.innerHTML = '';
+    CUSTOM_GROUPS.forEach(group => {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<div class="opt-group-title">${group.title}</div>`;
+      const chips = document.createElement('div');
+      chips.className = 'opt-chips';
+      group.items.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-chip' + (playerCustom[group.key] === item.id ? ' selected' : '');
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => {
+          playerCustom[group.key] = item.id;
+          localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
+          renderCustomUI();
+          updateCustomSummary();
+        });
+        chips.appendChild(btn);
+      });
+      wrap.appendChild(chips);
+      customOptionsEl.appendChild(wrap);
+    });
+  }
+
+  openCustomBtn.addEventListener('click', () => {
+    lobbyOverlay.classList.add('hidden');
+    customOverlay.classList.remove('hidden');
+    renderCustomUI();
+  });
+
+  saveCustomBtn.addEventListener('click', () => {
+    localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
+    updateCustomSummary();
+    customOverlay.classList.add('hidden');
+    lobbyOverlay.classList.remove('hidden');
+  });
+
+  randomCustomBtn.addEventListener('click', () => {
+    CUSTOM_GROUPS.forEach(g => {
+      const pick = g.items[Math.floor(Math.random() * g.items.length)];
+      playerCustom[g.key] = pick.id;
+    });
+    localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
+    renderCustomUI();
+    updateCustomSummary();
+  });
+
+  document.querySelectorAll('.pose-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      previewPose = btn.dataset.pose;
+      document.querySelectorAll('.pose-btn').forEach(b => b.classList.toggle('selected', b === btn));
+    });
+  });
+
+  updateCustomSummary();
+
   // --- Wardrobe / Outfits ---
   const OUTFITS = [
     {
@@ -1606,46 +1778,66 @@
     rageFill.style.width = `${player.rage}%`;
   }
 
-  // --- Stickman Drawing (Hyun's Dojo / Shock Articulated Martial Arts Style!) ---
-  function drawLimb(x1, y1, x2, y2, w1, w2) {
-    // Sleek tapered thick limb segment
+  // --- Articulated Character Drawing (Supports Custom Gritty Overman + Stickman!) ---
+  function drawLimb(x1, y1, x2, y2, w1, w2, c = ctx, outlineCol = null) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
-    ctx.beginPath();
-    ctx.moveTo(x1 + nx * w1, y1 + ny * w1);
-    ctx.lineTo(x2 + nx * w2, y2 + ny * w2);
-    ctx.lineTo(x2 - nx * w2, y2 - ny * w2);
-    ctx.lineTo(x1 - nx * w1, y1 - ny * w1);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x1, y1, w1, 0, Math.PI * 2);
-    ctx.arc(x2, y2, w2, 0, Math.PI * 2);
-    ctx.fill();
+    c.beginPath();
+    c.moveTo(x1 + nx * w1, y1 + ny * w1);
+    c.lineTo(x2 + nx * w2, y2 + ny * w2);
+    c.lineTo(x2 - nx * w2, y2 - ny * w2);
+    c.lineTo(x1 - nx * w1, y1 - ny * w1);
+    c.closePath();
+    c.fill();
+    if (outlineCol) {
+      c.save();
+      c.strokeStyle = outlineCol;
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.restore();
+    }
+    c.beginPath();
+    c.arc(x1, y1, w1, 0, Math.PI * 2);
+    c.arc(x2, y2, w2, 0, Math.PI * 2);
+    c.fill();
   }
 
-  function drawStickman(x, y, scale, facing, pose, outfit, alpha = 1, isBoss = false) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(x, y);
-    ctx.scale(facing * scale, scale);
+  function drawStickman(x, y, scale, facing, pose, outfit, alpha = 1, isBoss = false, c = ctx) {
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(x, y);
+    c.scale(facing * scale, scale);
 
-    const col = outfit.bodyColor;
-    const glow = outfit.glowColor;
-    ctx.fillStyle = col;
-    ctx.strokeStyle = col;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = isBoss ? 22 : 14;
+    const useCustom = !isBoss;
+    const build = useCustom ? playerCustom.build : 'athletic';
+    const bulk = build === 'hulk' ? 1.68 : build === 'athletic' ? 1.2 : 0.9;
+
+    const skinMap = {
+      tan: '#c98f65',
+      dark: '#14141f',
+      pale: '#dbe3ee',
+      gold: '#f5c451'
+    };
+    const col = useCustom ? (skinMap[playerCustom.skin] || '#c98f65') : outfit.bodyColor;
+    const glow = useCustom ? getAuraColor() : outfit.glowColor;
+    const inkOutline = useCustom && playerCustom.skin !== 'dark' ? '#0b0910' : null;
+    const clothCol = useCustom
+      ? (playerCustom.cloth === 'dopo' ? '#242938' : playerCustom.cloth === 'coat' ? '#14161e' : '#1b1d26')
+      : col;
+
+    c.fillStyle = col;
+    c.strokeStyle = col;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.shadowColor = (useCustom && playerCustom.aura === 'none') ? 'transparent' : glow;
+    c.shadowBlur = (useCustom && playerCustom.aura === 'none') ? 0 : (isBoss ? 22 : 12);
 
     const t = time * 15;
     const breathe = Math.sin(time * 4.5) * 1.8;
 
-    // Articulated joint coordinates (origin = ground under feet)
     let hip = { x: 0, y: -34 + breathe };
     let shoulder = { x: 4, y: -60 + breathe };
     let head = { x: 6, y: -73 + breathe };
@@ -1663,24 +1855,21 @@
 
     if (pose === 'run') {
       const s = Math.sin(t);
-      const c = Math.cos(t);
-      const bob = Math.abs(c) * 4;
+      const cs = Math.cos(t);
+      const bob = Math.abs(cs) * 4;
       hip = { x: 2, y: -33 - bob };
       shoulder = { x: 12, y: -58 - bob };
       head = { x: 16, y: -70 - bob };
-
-      lKnee = { x: -4 + s * 15, y: -18 - Math.max(0, -c) * 8 };
-      lFoot = { x: -10 + s * 22, y: -2 - Math.max(0, -c) * 10 };
-      rKnee = { x: 4 - s * 15, y: -18 - Math.max(0, c) * 8 };
-      rFoot = { x: 6 - s * 22, y: -2 - Math.max(0, c) * 10 };
-
+      lKnee = { x: -4 + s * 15, y: -18 - Math.max(0, -cs) * 8 };
+      lFoot = { x: -10 + s * 22, y: -2 - Math.max(0, -cs) * 10 };
+      rKnee = { x: 4 - s * 15, y: -18 - Math.max(0, cs) * 8 };
+      rFoot = { x: 6 - s * 22, y: -2 - Math.max(0, cs) * 10 };
       bElbow = { x: 2 - s * 12, y: -47 - bob };
       bHand = { x: -8 - s * 14, y: -38 - bob };
       fElbow = { x: 20 + s * 8, y: -46 - bob };
       fHand = { x: 28 + s * 8, y: -40 - bob };
-      swordTip = { x: 2, y: -62 - bob }; // Cool reverse katana sprint!
+      swordTip = { x: 2, y: -62 - bob };
     } else if (pose === 'thrust') {
-      // Deep lunging Shock-style horizontal pierce!
       hip = { x: 4, y: -26 };
       shoulder = { x: 22, y: -44 };
       head = { x: 29, y: -54 };
@@ -1691,10 +1880,9 @@
       bElbow = { x: 6, y: -46 };
       bHand = { x: -10, y: -40 };
       fElbow = { x: 36, y: -44 };
-      fHand = { x: 50, y: -44 };
+      fHand = { x: 52, y: -44 };
       swordTip = { x: 108, y: -44 };
     } else if (pose === 'upper') {
-      // Rising Dragon Uppercut slash!
       hip = { x: 2, y: -38 };
       shoulder = { x: 8, y: -65 };
       head = { x: 9, y: -78 };
@@ -1708,7 +1896,6 @@
       fHand = { x: 22, y: -90 };
       swordTip = { x: 34, y: -142 };
     } else if (pose === 'slam') {
-      // Crushing overhead downward chop!
       hip = { x: 4, y: -28 };
       shoulder = { x: 18, y: -48 };
       head = { x: 23, y: -60 };
@@ -1722,7 +1909,6 @@
       fHand = { x: 38, y: -22 };
       swordTip = { x: 82, y: 4 };
     } else if (pose === 'slash') {
-      // Dynamic diagonal slash follow-through
       hip = { x: 4, y: -31 };
       shoulder = { x: 14, y: -55 };
       head = { x: 17, y: -68 };
@@ -1736,7 +1922,6 @@
       fHand = { x: 40, y: -36 };
       swordTip = { x: 88, y: -18 };
     } else if (pose === 'kick') {
-      // Shock / Hyun's Dojo High Spinning Roundhouse Kick!
       hip = { x: 0, y: -38 };
       shoulder = { x: -16, y: -56 };
       head = { x: -23, y: -65 };
@@ -1750,7 +1935,6 @@
       fHand = { x: 8, y: -38 };
       swordTip = { x: -34, y: -16 };
     } else if (pose === 'evade') {
-      // Stylish Matrix / Martial Arts lean-back evade
       hip = { x: -4, y: -29 };
       shoulder = { x: -16, y: -52 };
       head = { x: -20, y: -64 };
@@ -1765,106 +1949,268 @@
       swordTip = { x: -28, y: -74 };
     }
 
-    // Neon Wings (if equipped)
-    if (outfit.wings) {
-      ctx.save();
-      ctx.strokeStyle = glow;
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 3; i++) {
-        ctx.beginPath();
-        ctx.moveTo(shoulder.x - 4, shoulder.y + 4);
-        ctx.quadraticCurveTo(shoulder.x - 28 - i * 10, shoulder.y - 24 + i * 8, shoulder.x - 46 - i * 7, shoulder.y + 4 + i * 11);
-        ctx.stroke();
+    // Jagged Gritty Overman Ki Aura behind body!
+    if (useCustom && playerCustom.aura !== 'none') {
+      c.save();
+      c.strokeStyle = glow;
+      c.fillStyle = glow;
+      c.globalAlpha = 0.24;
+      c.beginPath();
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI + (i / 8) * Math.PI * 2;
+        const rr = (i % 2 === 0 ? 48 : 28) + Math.sin(time * 14 + i * 2) * 5;
+        const ax = shoulder.x + Math.cos(a) * rr * 0.72;
+        const ay = (shoulder.y + hip.y) * 0.5 + Math.sin(a) * rr * 1.1;
+        if (i === 0) c.moveTo(ax, ay); else c.lineTo(ax, ay);
       }
-      ctx.restore();
+      c.closePath();
+      c.fill();
+      c.globalAlpha = 0.8;
+      c.lineWidth = 2;
+      c.stroke();
+      c.restore();
     }
 
-    // Back Arm & Back Leg (slightly darker/behind feel)
-    drawLimb(shoulder.x, shoulder.y + 2, bElbow.x, bElbow.y, 4.2, 3.4);
-    drawLimb(bElbow.x, bElbow.y, bHand.x, bHand.y, 3.4, 2.8);
-    drawLimb(hip.x, hip.y, lKnee.x, lKnee.y, 5.2, 4.2);
-    drawLimb(lKnee.x, lKnee.y, lFoot.x, lFoot.y, 4.2, 3.4);
+    // Boss Neon Wings (if equipped)
+    if (outfit.wings) {
+      c.save();
+      c.strokeStyle = glow;
+      c.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.moveTo(shoulder.x - 4, shoulder.y + 4);
+        c.quadraticCurveTo(shoulder.x - 28 - i * 10, shoulder.y - 24 + i * 8, shoulder.x - 46 - i * 7, shoulder.y + 4 + i * 11);
+        c.stroke();
+      }
+      c.restore();
+    }
 
-    // Solid Curved Martial-Arts Torso (Shock-style thick tapered body!)
-    drawLimb(hip.x, hip.y, shoulder.x, shoulder.y, 5.6, 6.8);
+    // Back Coat / Dopo Skirt
+    if (useCustom && (playerCustom.cloth === 'coat' || playerCustom.cloth === 'dopo')) {
+      c.save();
+      c.fillStyle = clothCol;
+      c.strokeStyle = '#09080f';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(shoulder.x - 8, shoulder.y + 4);
+      c.lineTo(hip.x - 24 - Math.sin(time * 8) * 3, -6);
+      c.lineTo(hip.x + 12, -10);
+      c.lineTo(shoulder.x + 8, shoulder.y + 6);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
 
-    // Front Leg
-    drawLimb(hip.x, hip.y, rKnee.x, rKnee.y, 5.4, 4.3);
-    drawLimb(rKnee.x, rKnee.y, rFoot.x, rFoot.y, 4.3, 3.5);
+    // Back Arm & Back Leg
+    c.fillStyle = col;
+    drawLimb(shoulder.x, shoulder.y + 2, bElbow.x, bElbow.y, 4.2 * bulk, 3.6 * bulk, c, inkOutline);
+    drawLimb(bElbow.x, bElbow.y, bHand.x, bHand.y, 3.6 * bulk, 3.1 * bulk, c, inkOutline);
+    c.fillStyle = useCustom ? '#1b1d26' : col; // Martial arts pants!
+    drawLimb(hip.x, hip.y, lKnee.x, lKnee.y, 5.4 * bulk, 4.6 * bulk, c, inkOutline);
+    drawLimb(lKnee.x, lKnee.y, lFoot.x, lFoot.y, 4.4 * bulk, 3.6 * bulk, c, inkOutline);
 
-    // Head (Sleek solid circle)
-    ctx.beginPath();
-    ctx.arc(head.x, head.y, 9.2, 0, Math.PI * 2);
-    ctx.fill();
+    // Torso (Massive V-taper Muscular Overman Chest when hulk!)
+    c.fillStyle = (useCustom && (playerCustom.cloth === 'dopo' || playerCustom.cloth === 'coat')) ? clothCol : col;
+    drawLimb(hip.x, hip.y, shoulder.x, shoulder.y, 5.8 * bulk, 8.2 * bulk, c, inkOutline);
 
-    // Sharp Glowing Eye Slit
-    ctx.fillStyle = isBoss ? '#ff2d75' : glow;
-    ctx.beginPath();
-    ctx.ellipse(head.x + 4.8, head.y - 1, 3.2, 1.5, -0.15, 0, Math.PI * 2);
-    ctx.fill();
+    // Hulk Sculpted Shoulder Deltoid & Chest/Abs Muscle Lines
+    if (useCustom && build === 'hulk' && playerCustom.cloth !== 'coat') {
+      c.save();
+      c.fillStyle = col;
+      c.beginPath();
+      c.arc(shoulder.x + 3, shoulder.y + 2, 9.5, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.55)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(shoulder.x - 4, shoulder.y + 10);
+      c.lineTo(shoulder.x + 9, shoulder.y + 10);
+      c.moveTo(hip.x - 3, hip.y - 7);
+      c.lineTo(hip.x + 6, hip.y - 7);
+      c.stroke();
+      c.restore();
+    }
 
-    // Hats / Accessories
-    ctx.strokeStyle = glow;
-    ctx.fillStyle = glow;
-    if (outfit.hat === 'ronin') {
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(head.x - 20, head.y - 6);
-      ctx.lineTo(head.x + 1, head.y - 19);
-      ctx.lineTo(head.x + 22, head.y - 6);
-      ctx.closePath();
-      ctx.stroke();
-    } else if (outfit.hat === 'cat') {
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(head.x - 7, head.y - 7);
-      ctx.lineTo(head.x - 9, head.y - 18);
-      ctx.lineTo(head.x - 1, head.y - 9);
-      ctx.moveTo(head.x + 3, head.y - 9);
-      ctx.lineTo(head.x + 10, head.y - 18);
-      ctx.lineTo(head.x + 9, head.y - 7);
-      ctx.stroke();
-    } else if (outfit.hat === 'crown') {
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(head.x - 8, head.y - 10);
-      ctx.lineTo(head.x - 9, head.y - 20);
-      ctx.lineTo(head.x - 3, head.y - 14);
-      ctx.lineTo(head.x + 1, head.y - 22);
-      ctx.lineTo(head.x + 5, head.y - 14);
-      ctx.lineTo(head.x + 10, head.y - 20);
-      ctx.lineTo(head.x + 9, head.y - 10);
-      ctx.closePath();
-      ctx.stroke();
-    } else if (outfit.hat === 'visor') {
-      ctx.fillStyle = '#00f5d4';
-      ctx.fillRect(head.x + 1, head.y - 4, 11, 4);
+    // Chest X-Scar
+    if (useCustom && playerCustom.scar === 'chest_x') {
+      c.save();
+      c.strokeStyle = '#c1121f';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(shoulder.x - 3, shoulder.y + 6);
+      c.lineTo(shoulder.x + 8, shoulder.y + 17);
+      c.moveTo(shoulder.x + 8, shoulder.y + 6);
+      c.lineTo(shoulder.x - 3, shoulder.y + 17);
+      c.stroke();
+      c.restore();
+    }
+
+    // Front Leg (Pants)
+    c.fillStyle = useCustom ? '#222531' : col;
+    drawLimb(hip.x, hip.y, rKnee.x, rKnee.y, 5.6 * bulk, 4.7 * bulk, c, inkOutline);
+    drawLimb(rKnee.x, rKnee.y, rFoot.x, rFoot.y, 4.5 * bulk, 3.6 * bulk, c, inkOutline);
+
+    // Flowing Crimson Scarf option
+    if (useCustom && playerCustom.cloth === 'scarf') {
+      c.save();
+      c.strokeStyle = '#e63946';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(shoulder.x, shoulder.y - 2);
+      c.quadraticCurveTo(shoulder.x - 24, shoulder.y - 12 + Math.sin(time * 10) * 5, shoulder.x - 46, shoulder.y + 2 + Math.cos(time * 10) * 6);
+      c.stroke();
+      c.restore();
+    }
+
+    // Head
+    c.fillStyle = col;
+    c.beginPath();
+    c.arc(head.x, head.y, 9.5, 0, Math.PI * 2);
+    c.fill();
+    if (inkOutline) {
+      c.strokeStyle = inkOutline;
+      c.lineWidth = 1.6;
+      c.stroke();
+    }
+
+    // Eye & Eye Scar
+    c.fillStyle = isBoss ? '#ff2d75' : (useCustom && playerCustom.scar === 'glow_eye' ? glow : '#ffffff');
+    c.beginPath();
+    c.ellipse(head.x + 4.8, head.y - 1, 3.2, 1.5, -0.15, 0, Math.PI * 2);
+    c.fill();
+    if (useCustom && playerCustom.scar === 'eye_scar') {
+      c.strokeStyle = '#c1121f';
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(head.x + 5, head.y - 6);
+      c.lineTo(head.x + 4, head.y + 5);
+      c.stroke();
+    }
+
+    // Hair & Hats
+    const hatType = useCustom ? playerCustom.hair : outfit.hat;
+    if (hatType === 'wild') {
+      c.save();
+      c.fillStyle = '#0c0c12';
+      c.beginPath();
+      c.moveTo(head.x - 4, head.y - 9);
+      c.lineTo(head.x - 26, head.y - 14 + Math.sin(time * 9) * 3);
+      c.lineTo(head.x - 16, head.y - 3);
+      c.lineTo(head.x - 28, head.y + 4 + Math.cos(time * 9) * 3);
+      c.lineTo(head.x - 8, head.y + 6);
+      c.lineTo(head.x + 8, head.y - 7);
+      c.closePath();
+      c.fill();
+      c.restore();
+    } else if (hatType === 'short') {
+      c.save();
+      c.fillStyle = '#0c0c12';
+      c.beginPath();
+      c.moveTo(head.x - 9, head.y - 2);
+      c.lineTo(head.x - 11, head.y - 12);
+      c.lineTo(head.x - 2, head.y - 14);
+      c.lineTo(head.x + 6, head.y - 11);
+      c.lineTo(head.x + 9, head.y - 5);
+      c.closePath();
+      c.fill();
+      c.restore();
+    } else if (hatType === 'ronin') {
+      c.strokeStyle = glow;
+      c.lineWidth = 3.2;
+      c.beginPath();
+      c.moveTo(head.x - 20, head.y - 6);
+      c.lineTo(head.x + 1, head.y - 19);
+      c.lineTo(head.x + 22, head.y - 6);
+      c.closePath();
+      c.stroke();
+    } else if (hatType === 'crown') {
+      c.strokeStyle = '#ffd166';
+      c.lineWidth = 2.8;
+      c.beginPath();
+      c.moveTo(head.x - 8, head.y - 10);
+      c.lineTo(head.x - 9, head.y - 20);
+      c.lineTo(head.x - 3, head.y - 14);
+      c.lineTo(head.x + 1, head.y - 22);
+      c.lineTo(head.x + 5, head.y - 14);
+      c.lineTo(head.x + 10, head.y - 20);
+      c.lineTo(head.x + 9, head.y - 10);
+      c.closePath();
+      c.stroke();
+    } else if (hatType === 'visor') {
+      c.fillStyle = '#00f5d4';
+      c.fillRect(head.x + 1, head.y - 4, 11, 4);
     }
 
     // Front Arm
-    ctx.fillStyle = col;
-    drawLimb(shoulder.x, shoulder.y + 2, fElbow.x, fElbow.y, 4.4, 3.5);
-    drawLimb(fElbow.x, fElbow.y, fHand.x, fHand.y, 3.5, 2.9);
+    c.fillStyle = col;
+    drawLimb(shoulder.x, shoulder.y + 2, fElbow.x, fElbow.y, 4.6 * bulk, 3.8 * bulk, c, inkOutline);
+    drawLimb(fElbow.x, fElbow.y, fHand.x, fHand.y, 3.8 * bulk, 3.2 * bulk, c, inkOutline);
 
-    // Sleek Glowing Neon Katana
-    ctx.strokeStyle = glow;
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 20;
-    ctx.lineWidth = isBoss ? 5 : 3.4;
-    ctx.beginPath();
-    ctx.moveTo(fHand.x, fHand.y);
-    ctx.lineTo(swordTip.x, swordTip.y);
-    ctx.stroke();
+    // Bandages on Fists (for bare-knuckle / bare cloth!)
+    const wep = useCustom ? playerCustom.weapon : 'katana';
+    if (useCustom && (wep === 'fist' || playerCustom.cloth === 'bare')) {
+      c.save();
+      c.fillStyle = '#e5e5e5';
+      c.strokeStyle = '#a4161a';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(fHand.x, fHand.y, wep === 'fist' ? 6.5 : 4.2, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.arc(bHand.x, bHand.y, wep === 'fist' ? 6 : 3.8, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
 
-    // Inner bright core of blade
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = isBoss ? 2 : 1.3;
-    ctx.beginPath();
-    ctx.moveTo(fHand.x, fHand.y);
-    ctx.lineTo(swordTip.x, swordTip.y);
-    ctx.stroke();
+    // Weapons
+    if (wep === 'katana') {
+      c.strokeStyle = glow;
+      c.shadowColor = glow;
+      c.shadowBlur = 16;
+      c.lineWidth = isBoss ? 5 : 3.4;
+      c.beginPath();
+      c.moveTo(fHand.x, fHand.y);
+      c.lineTo(swordTip.x, swordTip.y);
+      c.stroke();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = isBoss ? 2 : 1.3;
+      c.beginPath();
+      c.moveTo(fHand.x, fHand.y);
+      c.lineTo(swordTip.x, swordTip.y);
+      c.stroke();
+    } else if (wep === 'greatsword') {
+      // Massive heavy battered greatsword!
+      const dx = swordTip.x - fHand.x;
+      const dy = swordTip.y - fHand.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      c.save();
+      c.fillStyle = '#2b2d38';
+      c.strokeStyle = glow;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(fHand.x + nx * 6, fHand.y + ny * 6);
+      c.lineTo(swordTip.x + nx * 8, swordTip.y + ny * 8);
+      c.lineTo(swordTip.x + (dx / len) * 18, swordTip.y + (dy / len) * 18);
+      c.lineTo(swordTip.x - nx * 8, swordTip.y - ny * 8);
+      c.lineTo(fHand.x - nx * 6, fHand.y - ny * 6);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    } else if (wep === 'staff') {
+      c.strokeStyle = '#ffd166';
+      c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(fHand.x - (swordTip.x - fHand.x) * 0.45, fHand.y - (swordTip.y - fHand.y) * 0.45);
+      c.lineTo(swordTip.x, swordTip.y);
+      c.stroke();
+    }
 
-    ctx.restore();
+    c.restore();
   }
 
   // --- EP.1 Boss Renderer: Giant Cyber Lion + BORO BREATH LASER ---
@@ -2665,6 +3011,18 @@
     }
 
     draw();
+
+    // Live Customizer Preview Canvas
+    if (!customOverlay.classList.contains('hidden')) {
+      pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      // Gritty floor shadow
+      pCtx.fillStyle = 'rgba(0,0,0,0.45)';
+      pCtx.beginPath();
+      pCtx.ellipse(140, 248, 56, 11, 0, 0, Math.PI * 2);
+      pCtx.fill();
+      drawStickman(135, 245, 2.05, 1, previewPose, getOutfit(), 1, false, pCtx);
+    }
+
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

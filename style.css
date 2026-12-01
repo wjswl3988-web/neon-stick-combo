@@ -658,3 +658,143 @@ html, body {
   flex-direction: column;
   gap: 8px;
 }
+
+/* Character Customizer (Junior-Naver Style!) */
+.custom-summary {
+  font-size: 12px;
+  color: #dbe7ff;
+  margin-bottom: 9px;
+}
+
+.custom-open-btn {
+  width: 100%;
+  background: linear-gradient(90deg, #ff2d75, #ff9f1c);
+  color: #fff;
+  border: none;
+  border-radius: 11px;
+  padding: 11px;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(255, 45, 117, 0.35);
+}
+
+.custom-panel {
+  width: min(820px, 100%);
+  text-align: left;
+  padding: 18px 20px;
+}
+
+.custom-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.custom-header h2 {
+  font-size: 20px;
+  margin-top: 2px;
+}
+
+.custom-body {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .custom-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.preview-box {
+  background: radial-gradient(circle at 50% 45%, #1d1522 0%, #09080f 100%);
+  border: 1.5px solid rgba(255, 209, 102, 0.35);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#previewCanvas {
+  width: 100%;
+  max-width: 270px;
+  height: 270px;
+  border-radius: 10px;
+}
+
+.pose-tabs {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  justify-content: center;
+}
+
+.pose-btn {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6e2ff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pose-btn.selected {
+  background: #ffd166;
+  color: #09080f;
+  border-color: #ffd166;
+}
+
+.options-scroll {
+  max-height: 330px;
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.opt-group-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #ffd166;
+  margin-bottom: 6px;
+}
+
+.opt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.opt-chip {
+  background: rgba(255, 255, 255, 0.07);
+  color: #e6eeff;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.08s, border-color 0.15s, background 0.15s;
+}
+
+.opt-chip.selected {
+  border-color: #00f5d4;
+  background: rgba(0, 245, 212, 0.18);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(0, 245, 212, 0.28);
+}
+
+.custom-footer {
+  margin-top: 14px;
+}
+
