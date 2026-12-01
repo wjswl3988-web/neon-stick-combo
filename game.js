@@ -108,7 +108,7 @@
   const randomCustomBtn = document.getElementById('randomCustomBtn');
   const saveCustomBtn = document.getElementById('saveCustomBtn');
   const previewCanvas = document.getElementById('previewCanvas');
-  const pCtx = previewCanvas.getContext('2d');
+  const pCtx = previewCanvas ? previewCanvas.getContext('2d') : null;
 
   // --- Character Customizer (Junior-Naver Style Korean Maker!) ---
   const CUSTOM_GROUPS = [
@@ -209,6 +209,7 @@
   }
 
   function updateCustomSummary() {
+    if (!customSummary) return;
     const labelOf = (k) => {
       const g = CUSTOM_GROUPS.find(x => x.key === k);
       const it = g && g.items.find(x => x.id === playerCustom[k]);
@@ -218,6 +219,7 @@
   }
 
   function renderCustomUI() {
+    if (!customOptionsEl) return;
     customOptionsEl.innerHTML = '';
     CUSTOM_GROUPS.forEach(group => {
       const wrap = document.createElement('div');
@@ -241,28 +243,34 @@
     });
   }
 
-  openCustomBtn.addEventListener('click', () => {
-    lobbyOverlay.classList.add('hidden');
-    customOverlay.classList.remove('hidden');
-    renderCustomUI();
-  });
-
-  saveCustomBtn.addEventListener('click', () => {
-    localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
-    updateCustomSummary();
-    customOverlay.classList.add('hidden');
-    lobbyOverlay.classList.remove('hidden');
-  });
-
-  randomCustomBtn.addEventListener('click', () => {
-    CUSTOM_GROUPS.forEach(g => {
-      const pick = g.items[Math.floor(Math.random() * g.items.length)];
-      playerCustom[g.key] = pick.id;
+  if (openCustomBtn) {
+    openCustomBtn.addEventListener('click', () => {
+      lobbyOverlay.classList.add('hidden');
+      customOverlay.classList.remove('hidden');
+      renderCustomUI();
     });
-    localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
-    renderCustomUI();
-    updateCustomSummary();
-  });
+  }
+
+  if (saveCustomBtn) {
+    saveCustomBtn.addEventListener('click', () => {
+      localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
+      updateCustomSummary();
+      customOverlay.classList.add('hidden');
+      lobbyOverlay.classList.remove('hidden');
+    });
+  }
+
+  if (randomCustomBtn) {
+    randomCustomBtn.addEventListener('click', () => {
+      CUSTOM_GROUPS.forEach(g => {
+        const pick = g.items[Math.floor(Math.random() * g.items.length)];
+        playerCustom[g.key] = pick.id;
+      });
+      localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
+      renderCustomUI();
+      updateCustomSummary();
+    });
+  }
 
   document.querySelectorAll('.pose-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3013,7 +3021,7 @@
     draw();
 
     // Live Customizer Preview Canvas
-    if (!customOverlay.classList.contains('hidden')) {
+    if (pCtx && customOverlay && !customOverlay.classList.contains('hidden')) {
       pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
       // Gritty floor shadow
       pCtx.fillStyle = 'rgba(0,0,0,0.45)';
