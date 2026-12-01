@@ -428,6 +428,14 @@ html, body {
   box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
 }
 
+.ep4-btn {
+  border-color: rgba(255, 45, 117, 0.45);
+}
+
+.ep4-btn b {
+  color: #ffd166;
+}
+
 /* Wardrobe */
 .wardrobe-section {
   background: rgba(255, 255, 255, 0.04);

@@ -33,6 +33,8 @@
   const lobbyOverlay = document.getElementById('lobbyOverlay');
   const ep1Btn = document.getElementById('ep1Btn');
   const ep2Btn = document.getElementById('ep2Btn');
+  const ep3Btn = document.getElementById('ep3Btn');
+  const ep4Btn = document.getElementById('ep4Btn');
   const outfitList = document.getElementById('outfitList');
   const startBtn = document.getElementById('startBtn');
   const augmentOverlay = document.getElementById('augmentOverlay');
@@ -571,14 +573,18 @@
     });
   }
 
-  let currentEpisode = 1; // 1: 야수형 기계군단 | 2: 원숭이형 기계군단
+  let currentEpisode = 1; // 1: 야수형 | 2: 원숭이형 | 3: 인간형(가짜 선인) | 4: 태초인 그 자체
   function selectEpisode(ep) {
     currentEpisode = ep;
     ep1Btn.classList.toggle('selected', ep === 1);
     ep2Btn.classList.toggle('selected', ep === 2);
+    ep3Btn.classList.toggle('selected', ep === 3);
+    ep4Btn.classList.toggle('selected', ep === 4);
   }
   ep1Btn.addEventListener('click', () => selectEpisode(1));
   ep2Btn.addEventListener('click', () => selectEpisode(2));
+  ep3Btn.addEventListener('click', () => selectEpisode(3));
+  ep4Btn.addEventListener('click', () => selectEpisode(4));
 
   // --- Enter Boss Fight (Side-view Tekken Mode) ---
   function enterBossIntro() {
@@ -592,11 +598,21 @@
       bannerTip.textContent = '⚠️ 입에서 발사하는 보로브레스 레이저를 ← 회피 후 콤보로 격파하세요!';
       if (bossTagEl) bossTagEl.textContent = 'EP.1 BOSS';
       if (bossNameEl) bossNameEl.textContent = 'UNIT-01 : 강철 사자왕';
-    } else {
+    } else if (currentEpisode === 2) {
       bannerSub.textContent = 'EPISODE 2 FINAL BOSS • UNIT-02 모방 원숭이왕';
       bannerTip.textContent = '🐒 "전투 데이터 학습 중… 선인의 기술을 모방한다!" (찌르기·올려치기 주의!)';
       if (bossTagEl) bossTagEl.textContent = 'EP.2 BOSS';
       if (bossNameEl) bossNameEl.textContent = 'UNIT-02 : 모방 원숭이왕';
+    } else if (currentEpisode === 3) {
+      bannerSub.textContent = 'EPISODE 3 FINAL BOSS • UNIT-03 가짜 선인';
+      bannerTip.textContent = '🤖 "인간형 동기화 89%… 선인의 기운을 흉내 내지만, 아직 가짜다."';
+      if (bossTagEl) bossTagEl.textContent = 'EP.3 BOSS';
+      if (bossNameEl) bossNameEl.textContent = 'UNIT-03 : 프로토타입 선인 (가짜)';
+    } else {
+      bannerSub.textContent = 'EPISODE 4 TRUE BOSS • ORIGIN-00 태초인';
+      bannerTip.textContent = '👑 "수천 년의 끝… 태초인 그 자체의 무력을 감당할 수 있겠나?" (극악 난이도!)';
+      if (bossTagEl) bossTagEl.textContent = 'TRUE BOSS';
+      if (bossNameEl) bossNameEl.textContent = 'ORIGIN-00 : 태초인 그 자체';
     }
 
     bossBanner.classList.remove('hidden');
@@ -621,7 +637,7 @@
       player.vx = 0;
       player.vy = 0;
       player.facing = 1;
-      player.hp = Math.min(player.maxHp, player.hp + 35);
+      player.hp = Math.min(player.maxHp, player.hp + 45);
       player.rage = 25;
       player.scarfPoints = Array.from({ length: 7 }, () => ({ x: player.x, y: player.y - 34 }));
       player.afterimages = [];
@@ -630,19 +646,20 @@
       boss.y = groundY;
       boss.vx = 0;
       boss.vy = 0;
-      boss.maxHp = currentEpisode === 1 ? 950 : 1200;
+      boss.maxHp = currentEpisode === 1 ? 950 : currentEpisode === 2 ? 1200 : currentEpisode === 3 ? 1480 : 1950;
       boss.hp = boss.maxHp;
+      boss.phase2 = false;
       boss.airborne = false;
       boss.stunTimer = 0;
       boss.freezeTimer = 0;
       boss.burnTimer = 0;
       boss.state = 'idle';
       boss.attackType = '';
-      boss.attackCooldown = 1.9;
+      boss.attackCooldown = currentEpisode === 4 ? 1.2 : 1.85;
       boss.comboHits = 0;
       boss.comboResetTimer = 0;
       boss.lastPlayerMove = '';
-    }, 1800);
+    }, 1850);
   }
 
   // --- Boss Fight Combo Moves ---
@@ -1294,24 +1311,43 @@
     boss.x = Math.max(75, Math.min(W - 70, boss.x));
     player.x = Math.max(60, Math.min(W - 60, player.x));
 
-    // Boss AI (Episode 1: Cyber Lion — Melee Claw + BORO BREATH LASER!)
+    // EP.4 True Immortal Phase 2 Awakening at 50% HP!
+    if (currentEpisode === 4 && !boss.phase2 && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5) {
+      boss.phase2 = true;
+      boss.stunTimer = 0;
+      boss.airborne = false;
+      boss.y = groundY;
+      boss.vy = 0;
+      boss.state = 'idle';
+      boss.attackCooldown = 0.55;
+      slowMo = 0.5;
+      flashAlpha = 0.7;
+      flashColor = '#ffd166';
+      shake = 22;
+      SFX.ult();
+      spawnParticles(boss.x, boss.y - 60, '#ffd166', 40, 380);
+      addFloatText(boss.x, boss.y - 165, '👑 [2페이즈 각성] 태초의 힘 개방!!', '#ffd166', 23);
+    }
+
+    // Boss AI (EP.1 Lion | EP.2 Mimic Ape | EP.3 Fake Immortal | EP.4 True Immortal!)
     if (boss.hp <= 0) return;
     if (boss.stunTimer > 0) {
-      boss.stunTimer -= dt;
+      // EP.4 True Immortal recovers from stun faster (super strong!)
+      boss.stunTimer -= dt * (currentEpisode === 4 ? (boss.phase2 ? 1.85 : 1.45) : 1);
     } else if (boss.freezeTimer <= 0 && !boss.airborne) {
       boss.attackCooldown -= dt;
       if (boss.state === 'hurt') boss.state = 'idle';
 
       if (boss.state === 'idle') {
         const dx = player.x - boss.x;
-        if (Math.abs(dx) > 135) {
-          boss.x += Math.sign(dx) * 125 * dt;
+        const moveSpd = currentEpisode === 4 ? (boss.phase2 ? 240 : 185) : currentEpisode === 3 ? 155 : 125;
+        if (Math.abs(dx) > 125) {
+          boss.x += Math.sign(dx) * moveSpd * dt;
         }
         if (boss.attackCooldown <= 0) {
           boss.state = 'telegraph';
           boss.laserDir = player.x >= boss.x ? 1 : -1;
           if (currentEpisode === 1) {
-            // EP.1 Lion: Boro Breath Laser vs Claw Lunge
             boss.attackType = boss.attackType === 'laser' ? 'claw' : 'laser';
             if (boss.attackType === 'laser') {
               boss.stateTimer = 0.95;
@@ -1321,8 +1357,7 @@
               boss.stateTimer = 0.68;
               addFloatText(boss.x, boss.y - 130, '⚠️ 야수 돌진! ← 회피!', '#ff2d75', 17);
             }
-          } else {
-            // EP.2 Monkey King: Mimics Protagonist's Thrust (→) & Uppercut (↑)!
+          } else if (currentEpisode === 2) {
             boss.attackType = boss.attackType === 'mimic_thrust' ? 'mimic_upper' : 'mimic_thrust';
             if (boss.attackType === 'mimic_thrust') {
               boss.stateTimer = 0.78;
@@ -1333,6 +1368,32 @@
               addFloatText(boss.x, boss.y - 140, '🐒 [모방] 어퍼 올려치기! ← 회피!', '#c77dff', 19);
               SFX.upper();
             }
+          } else if (currentEpisode === 3) {
+            const ep3Pool = ['mimic_thrust', 'mimic_upper', 'mimic_slam'];
+            boss.attackType = ep3Pool[(ep3Pool.indexOf(boss.attackType) + 1) % ep3Pool.length];
+            boss.stateTimer = 0.66;
+            const labels = {
+              mimic_thrust: '🤖 [불완전] 고속 찌르기! ← 회피!',
+              mimic_upper: '🤖 [불완전] 승룡 베기! ← 회피!',
+              mimic_slam: '🤖 [불완전] 강타 내려찍기! ← 회피!'
+            };
+            addFloatText(boss.x, boss.y - 145, labels[boss.attackType], '#ff2d75', 19);
+            SFX.thrust();
+          } else {
+            // EP.4 TRUE IMMORTAL (ㅈㄴ 쎔!)
+            const ep4Pool = boss.phase2
+              ? ['origin_ult', 'mimic_thrust', 'mimic_slam', 'mimic_upper']
+              : ['mimic_thrust', 'mimic_upper', 'mimic_slam'];
+            boss.attackType = ep4Pool[(ep4Pool.indexOf(boss.attackType) + 1) % ep4Pool.length];
+            boss.stateTimer = boss.attackType === 'origin_ult' ? 0.72 : (boss.phase2 ? 0.46 : 0.54);
+            const labels = {
+              mimic_thrust: '👑 [태초] 신속 일섬! ← 회피!',
+              mimic_upper: '👑 [태초] 천상 승룡! ← 회피!',
+              mimic_slam: '👑 [태초] 천벌 강타! ← 회피!',
+              origin_ult: '👑⚡ [태초 오의] 무한 난무!! ← 회피!'
+            };
+            addFloatText(boss.x, boss.y - 155, labels[boss.attackType], '#ffd166', 20);
+            SFX.ult();
           }
         }
       } else if (boss.state === 'telegraph') {
@@ -1344,6 +1405,9 @@
         }
         if (boss.stateTimer <= 0) {
           boss.state = 'attack';
+          const cdScale = currentEpisode === 4 ? (boss.phase2 ? 0.52 : 0.68) : currentEpisode === 3 ? 0.85 : 1;
+          const dmgBonus = currentEpisode === 4 ? (boss.phase2 ? 1.55 : 1.3) : currentEpisode === 3 ? 1.15 : 1;
+
           if (boss.attackType === 'laser') {
             boss.stateTimer = 0.65;
             boss.attackCooldown = 2.4;
@@ -1351,38 +1415,89 @@
             shake = 16;
             flashAlpha = 0.25;
             flashColor = '#ff6b35';
+          } else if (boss.attackType === 'origin_ult') {
+            // EP.4 Phase 2 Ultimate Multi-Slash Barrage!
+            boss.stateTimer = 0.42;
+            boss.attackCooldown = 1.35;
+            SFX.ult();
+            flashAlpha = 0.4;
+            flashColor = '#ffd166';
+            shake = 22;
+            const targetX = player.x;
+            boss.x = Math.max(80, Math.min(W - 80, targetX + (player.facing * 55)));
+            for (let k = 0; k < 5; k++) {
+              const ox = (Math.random() - 0.5) * 160;
+              const oy = (Math.random() - 0.5) * 110;
+              slashes.push({
+                type: 'line',
+                x1: targetX - 130 + ox, y1: player.y - 90 + oy,
+                x2: targetX + 130 + ox, y2: player.y + 10 + oy,
+                color: k % 2 === 0 ? '#ffd166' : '#ff2d75',
+                life: 0.36, maxLife: 0.36
+              });
+            }
+            if (player.invuln <= 0) {
+              const d = Math.round(28 * dmgBonus);
+              player.hp = Math.max(0, player.hp - d);
+              player.invuln = 0.75;
+              SFX.hurt();
+              addFloatText(player.x, player.y - 95, `👑 -${d} 태초 오의!!`, '#ffd166', 22);
+              if (player.hp <= 0) showResult(false);
+            }
           } else if (boss.attackType === 'mimic_thrust') {
-            boss.stateTimer = 0.3;
-            boss.attackCooldown = 1.8;
+            boss.stateTimer = 0.28;
+            boss.attackCooldown = 1.75 * cdScale;
             SFX.thrust();
             const dir = boss.laserDir || -1;
             const startX = boss.x;
-            boss.x = Math.max(80, Math.min(W - 80, boss.x + dir * 240));
-            slashes.push({ type: 'line', x1: startX, y1: boss.y - 52, x2: boss.x + dir * 80, y2: boss.y - 52, color: '#00f5ff', life: 0.28, maxLife: 0.28 });
+            const dashLen = currentEpisode === 4 ? 320 : 240;
+            boss.x = Math.max(80, Math.min(W - 80, boss.x + dir * dashLen));
+            const col = currentEpisode === 4 ? '#ffd166' : currentEpisode === 3 ? '#ff2d75' : '#00f5ff';
+            slashes.push({ type: 'line', x1: startX, y1: boss.y - 52, x2: boss.x + dir * 90, y2: boss.y - 52, color: col, life: 0.28, maxLife: 0.28 });
             shake = 12;
-            if (Math.abs(player.x - boss.x) < 165 && player.invuln <= 0) {
-              player.hp = Math.max(0, player.hp - 18);
+            if (Math.abs(player.x - boss.x) < 175 && player.invuln <= 0) {
+              const d = Math.round(18 * dmgBonus);
+              player.hp = Math.max(0, player.hp - d);
               player.invuln = 0.65;
               SFX.hurt();
-              addFloatText(player.x, player.y - 85, '⚡ -18 모방 찌르기!', '#00f5ff', 19);
+              addFloatText(player.x, player.y - 85, `⚡ -${d}`, col, 19);
               if (player.hp <= 0) showResult(false);
             }
           } else if (boss.attackType === 'mimic_upper') {
-            boss.stateTimer = 0.34;
-            boss.attackCooldown = 1.9;
+            boss.stateTimer = 0.32;
+            boss.attackCooldown = 1.85 * cdScale;
             SFX.upper();
             const dir = player.x >= boss.x ? 1 : -1;
-            boss.x = Math.max(80, Math.min(W - 80, boss.x + dir * 95));
-            boss.vy = -340;
+            boss.x = Math.max(80, Math.min(W - 80, boss.x + dir * 115));
+            boss.vy = -360;
             boss.airborne = true;
-            slashes.push({ type: 'upper', x: boss.x + dir * 45, y: boss.y - 50, color: '#c77dff', life: 0.3, maxLife: 0.3 });
+            const col = currentEpisode === 4 ? '#ffd166' : '#c77dff';
+            slashes.push({ type: 'upper', x: boss.x + dir * 45, y: boss.y - 50, color: col, life: 0.3, maxLife: 0.3 });
             shake = 12;
-            if (Math.abs(player.x - boss.x) < 155 && player.invuln <= 0) {
-              player.hp = Math.max(0, player.hp - 18);
+            if (Math.abs(player.x - boss.x) < 165 && player.invuln <= 0) {
+              const d = Math.round(18 * dmgBonus);
+              player.hp = Math.max(0, player.hp - d);
               player.invuln = 0.65;
-              player.vy = -420; // Launches player slightly!
+              player.vy = -440;
               SFX.hurt();
-              addFloatText(player.x, player.y - 85, '🌪️ -18 모방 올려치기!', '#c77dff', 19);
+              addFloatText(player.x, player.y - 85, `🌪️ -${d}`, col, 19);
+              if (player.hp <= 0) showResult(false);
+            }
+          } else if (boss.attackType === 'mimic_slam') {
+            boss.stateTimer = 0.32;
+            boss.attackCooldown = 1.85 * cdScale;
+            SFX.slam();
+            boss.x = Math.max(80, Math.min(W - 80, player.x + (player.facing * 45)));
+            const col = currentEpisode === 4 ? '#ffd166' : '#ff2d75';
+            slashes.push({ type: 'slam', x: boss.x, y: boss.groundY, color: col, life: 0.35, maxLife: 0.35 });
+            floorCracks.push({ x: boss.x, y: boss.groundY + 2, color: col, life: 3.0, maxLife: 3.0 });
+            shake = 16;
+            if (Math.abs(player.x - boss.x) < 160 && player.invuln <= 0) {
+              const d = Math.round(21 * dmgBonus);
+              player.hp = Math.max(0, player.hp - d);
+              player.invuln = 0.68;
+              SFX.hurt();
+              addFloatText(player.x, player.y - 85, `💥 -${d}`, col, 20);
               if (player.hp <= 0) showResult(false);
             }
           } else {
@@ -2171,6 +2286,34 @@
           ctx.stroke();
           ctx.fillStyle = '#00f5ff';
           ctx.fillRect(11, -39 - hop, 6, 2.5);
+        } else {
+          // EP.3: Humanoid Mech Stickmen | EP.4: Golden/Dark Immortal Clones!
+          const isEp4 = currentEpisode === 4;
+          const col = e.hitFlash > 0 ? '#ffffff' : (isEp4 ? '#ffd166' : '#ff2d75');
+          ctx.fillStyle = isEp4 ? '#1d1508' : '#1b102c';
+          ctx.strokeStyle = col;
+          ctx.shadowColor = col;
+          ctx.lineWidth = 4.5;
+          // Legs
+          ctx.beginPath();
+          ctx.moveTo(0, -22); ctx.lineTo(-4 + s * 13, -11); ctx.lineTo(-8 + s * 18, 0);
+          ctx.moveTo(0, -22); ctx.lineTo(4 - s * 13, -11);  ctx.lineTo(6 - s * 18, 0);
+          ctx.stroke();
+          // Torso
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(0, -22); ctx.lineTo(7, -42);
+          ctx.stroke();
+          // Head
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(9, -51, 7, 0, Math.PI * 2);
+          ctx.fill();
+          // Glowing Sword
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(14, -36); ctx.lineTo(36, -46);
+          ctx.stroke();
         }
 
         ctx.restore();
@@ -2272,20 +2415,61 @@
       const blink = player.invuln > 0 && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
       drawStickman(player.x, player.y, 1.2, player.facing, player.pose, outfit, blink);
 
-      // Final Boss Renderer (EP.1 Cyber Lion | EP.2 Mimic Ape King!)
+      // Final Boss Renderer (EP.1 Lion | EP.2 Ape | EP.3 Fake Immortal | EP.4 True Immortal!)
       if (boss.hp > 0) {
         const bFacing = boss.state === 'attack' && (boss.attackType === 'laser' || boss.attackType === 'mimic_thrust')
           ? (boss.laserDir || -1)
           : (player.x >= boss.x ? 1 : -1);
 
         // Shadow on floor
-        ctx.fillStyle = currentEpisode === 1 ? 'rgba(255,45,117,0.32)' : 'rgba(179,136,255,0.35)';
+        ctx.fillStyle = currentEpisode === 4 ? 'rgba(255,209,102,0.38)' : currentEpisode === 1 ? 'rgba(255,45,117,0.32)' : 'rgba(179,136,255,0.35)';
         ctx.beginPath();
-        ctx.ellipse(boss.x, boss.groundY + 5, 62, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(boss.x, boss.groundY + 5, currentEpisode <= 2 ? 62 : 42, 11, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        if (currentEpisode === 1) drawMechaLionBoss(boss.x, boss.y, bFacing);
-        else drawMechaApeBoss(boss.x, boss.y, bFacing);
+        if (currentEpisode === 1) {
+          drawMechaLionBoss(boss.x, boss.y, bFacing);
+        } else if (currentEpisode === 2) {
+          drawMechaApeBoss(boss.x, boss.y, bFacing);
+        } else if (currentEpisode === 3) {
+          // EP.3: Humanoid Fake Immortal (glitchy mechanical silhouette mimicking Immortal!)
+          const glitchX = Math.random() < 0.18 ? (Math.random() - 0.5) * 8 : 0;
+          const bPose = boss.attackType === 'mimic_thrust' && boss.state !== 'idle' ? 'thrust'
+            : boss.attackType === 'mimic_upper' && boss.state !== 'idle' ? 'upper'
+            : boss.attackType === 'mimic_slam' && boss.state !== 'idle' ? 'slam' : 'idle';
+          const fakeOutfit = {
+            bodyColor: boss.hitFlash > 0 ? '#ffffff' : boss.freezeTimer > 0 ? '#72efdd' : '#1b102c',
+            glowColor: boss.state === 'telegraph' ? '#00f5ff' : '#ff2d75',
+            hat: 'visor',
+            wings: false
+          };
+          drawStickman(boss.x + glitchX, boss.y, 1.48, bFacing, bPose, fakeOutfit, 1, true);
+        } else {
+          // EP.4: TRUE IMMORTAL (ORIGIN-00 — Golden + Crimson Aura, Crown & Wings!)
+          const bPose = boss.attackType === 'mimic_thrust' && boss.state !== 'idle' ? 'thrust'
+            : boss.attackType === 'mimic_upper' && boss.state !== 'idle' ? 'upper'
+            : boss.attackType === 'mimic_slam' && boss.state !== 'idle' ? 'slam'
+            : boss.attackType === 'origin_ult' && boss.state !== 'idle' ? 'slash' : 'idle';
+          const trueOutfit = {
+            bodyColor: boss.hitFlash > 0 ? '#ffffff' : boss.freezeTimer > 0 ? '#72efdd' : (boss.phase2 ? '#fff4cc' : '#0f0c18'),
+            glowColor: boss.phase2 ? '#ff2d75' : '#ffd166',
+            hat: 'crown',
+            wings: true
+          };
+          // Blazing aura ring behind True Immortal in Phase 2
+          if (boss.phase2) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+            ctx.shadowColor = '#ffd166';
+            ctx.shadowBlur = 28;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y - 68, 66 + Math.sin(time * 14) * 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawStickman(boss.x, boss.y, 1.55, bFacing, bPose, trueOutfit, 1, true);
+        }
       }
 
       drawSlashes();
