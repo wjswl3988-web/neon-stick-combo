@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON BLADE: STICK COMBO (프로토타입)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 상단 HUD (플레이 중) -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="stat-box">
+          <div class="bar-label">HP <span id="hpText">100/100</span></div>
+          <div class="bar-bg"><div id="hpFill" class="bar-fill hp-fill"></div></div>
+        </div>
+        <div class="center-badge">
+          <div id="phaseTitle">WAVE 1</div>
+          <div id="timerText">00:30</div>
+        </div>
+        <div class="right-controls">
+          <button id="skipBossBtn" class="mini-btn" title="바로 보스전 테스트">⚔️ 보스전 바로가기</button>
+          <button id="soundBtn" class="mini-btn" title="효과음 켜기/끄기">🔊</button>
+        </div>
+      </div>
+
+      <!-- 웨이브 XP 바 -->
+      <div id="xpBarWrap">
+        <div class="xp-label">LV.<span id="lvText">1</span></div>
+        <div class="bar-bg xp-bg"><div id="xpFill" class="bar-fill xp-fill"></div></div>
+      </div>
+
+      <!-- 보스전 전용 HUD -->
+      <div id="bossHud" class="hidden">
+        <div class="boss-name-row">
+          <span class="boss-tag">FINAL BOSS</span>
+          <span id="bossName">CYBER RONIN</span>
+        </div>
+        <div class="bar-bg boss-hp-bg"><div id="bossHpFill" class="bar-fill boss-hp-fill"></div></div>
+        <div class="combo-meter-row">
+          <span>필살 게이지</span>
+          <div class="bar-bg rage-bg"><div id="rageFill" class="bar-fill rage-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- 보스전 콤보 카운터 -->
+      <div id="comboDisplay" class="hidden">
+        <div id="comboCount">0</div>
+        <div class="combo-label">HIT COMBO!</div>
+        <div id="comboMoveName"></div>
+      </div>
+
+      <!-- 보스전 하단 조작 가이드 + 필살기 버튼 -->
+      <div id="bossControls" class="hidden">
+        <button id="ultBtn" class="ult-btn hidden">⚡ 초필살 일섬! (SPACE / 터치)</button>
+        <div class="gesture-bar">
+          <div class="g-chip" data-move="tap"><b>탭</b><span>연속 베기</span></div>
+          <div class="g-chip" data-move="right"><b>→ 슬라이드</b><span id="augRightTag">찌르기</span></div>
+          <div class="g-chip" data-move="up"><b>↑ 슬라이드</b><span id="augUpTag">띄우기</span></div>
+          <div class="g-chip" data-move="down"><b>↓ 슬라이드</b><span id="augDownTag">내려찍기</span></div>
+          <div class="g-chip" data-move="left"><b>← 슬라이드</b><span id="augLeftTag">회피/반격</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 시작 로비 화면 -->
+    <div id="lobbyOverlay" class="overlay">
+      <div class="panel lobby-panel">
+        <div class="badge">PROTOTYPE v0.1</div>
+        <h1 class="title">NEON <span>BLADE</span></h1>
+        <p class="subtitle">탕탕 웨이브 × 슬라이드 철권 콤보</p>
+
+        <div class="wardrobe-section">
+          <div class="section-title">👕 스틱맨 옷장 (수집 &amp; 코디)</div>
+          <div id="outfitList" class="outfit-grid"></div>
+        </div>
+
+        <button id="startBtn" class="primary-btn">⚔️ 게임 시작하기</button>
+
+        <div class="how-to">
+          <div><b>1단계 (탕탕 웨이브):</b> 화면 드래그 / WASD로 이동하며 자동 공격 &amp; 증강 선택</div>
+          <div><b>2단계 (보스전):</b> 손가락(또는 마우스)을 <b>→ ↑ ↓ ← 슬라이드 &amp; 탭</b>해서 콤보!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 레벨업 증강 선택 화면 -->
+    <div id="augmentOverlay" class="overlay hidden">
+      <div class="panel augment-panel">
+        <div class="badge">LEVEL UP!</div>
+        <h2>콤보 증강을 선택하세요</h2>
+        <p class="subtitle">고른 스킬이 웨이브 공격과 보스전 슬라이드 콤보를 강화해요!</p>
+        <div id="augmentCards" class="card-grid"></div>
+      </div>
+    </div>
+
+    <!-- 보스전 전환 배너 -->
+    <div id="bossBanner" class="banner hidden">
+      <div class="banner-sub">WARNING • FINAL BATTLE</div>
+      <div class="banner-main">COMBO MODE ON!</div>
+      <div class="banner-tip">화면을 → ↑ ↓ ← 슬라이드 &amp; 탭해서 콤보를 넣으세요!</div>
+    </div>
+
+    <!-- 승리 / 패배 결과 화면 -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="panel result-panel">
+        <div id="resultBadge" class="badge">VICTORY!</div>
+        <h2 id="resultTitle">보스 처치 완료!</h2>
+        <p id="resultStats" class="subtitle"></p>
+
+        <div id="lootBoxArea" class="loot-area hidden">
+          <button id="openLootBtn" class="loot-btn">🎁 보스 전리품 상자 열기!</button>
+          <div id="lootReveal" class="loot-reveal hidden"></div>
+        </div>
+
+        <div class="result-actions">
+          <button id="retryBtn" class="primary-btn">🔄 다시 한 판!</button>
+          <button id="lobbyBtn" class="secondary-btn">👕 옷장으로 가기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

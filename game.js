@@ -1,0 +1,2047 @@
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI Elements
+  const hud = document.getElementById('hud');
+  const hpText = document.getElementById('hpText');
+  const hpFill = document.getElementById('hpFill');
+  const phaseTitle = document.getElementById('phaseTitle');
+  const timerText = document.getElementById('timerText');
+  const xpBarWrap = document.getElementById('xpBarWrap');
+  const lvText = document.getElementById('lvText');
+  const xpFill = document.getElementById('xpFill');
+  const skipBossBtn = document.getElementById('skipBossBtn');
+  const soundBtn = document.getElementById('soundBtn');
+
+  const bossHud = document.getElementById('bossHud');
+  const bossHpFill = document.getElementById('bossHpFill');
+  const rageFill = document.getElementById('rageFill');
+  const comboDisplay = document.getElementById('comboDisplay');
+  const comboCountEl = document.getElementById('comboCount');
+  const comboMoveNameEl = document.getElementById('comboMoveName');
+  const bossControls = document.getElementById('bossControls');
+  const ultBtn = document.getElementById('ultBtn');
+
+  const augRightTag = document.getElementById('augRightTag');
+  const augUpTag = document.getElementById('augUpTag');
+  const augDownTag = document.getElementById('augDownTag');
+  const augLeftTag = document.getElementById('augLeftTag');
+
+  const lobbyOverlay = document.getElementById('lobbyOverlay');
+  const outfitList = document.getElementById('outfitList');
+  const startBtn = document.getElementById('startBtn');
+  const augmentOverlay = document.getElementById('augmentOverlay');
+  const augmentCards = document.getElementById('augmentCards');
+  const bossBanner = document.getElementById('bossBanner');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const resultBadge = document.getElementById('resultBadge');
+  const resultTitle = document.getElementById('resultTitle');
+  const resultStats = document.getElementById('resultStats');
+  const lootBoxArea = document.getElementById('lootBoxArea');
+  const openLootBtn = document.getElementById('openLootBtn');
+  const lootReveal = document.getElementById('lootReveal');
+  const retryBtn = document.getElementById('retryBtn');
+  const lobbyBtn = document.getElementById('lobbyBtn');
+
+  // --- Sound Engine (Web Audio API) ---
+  let audioCtx = null;
+  let soundOn = true;
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, endFreq, dur, type = 'sawtooth', vol = 0.08) {
+    if (!soundOn || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+  const SFX = {
+    slash: () => playTone(620, 140, 0.09, 'sawtooth', 0.07),
+    thrust: () => playTone(920, 260, 0.12, 'triangle', 0.1),
+    upper: () => playTone(260, 1080, 0.16, 'sawtooth', 0.1),
+    slam: () => playTone(180, 38, 0.24, 'square', 0.14),
+    evade: () => playTone(520, 1400, 0.12, 'sine', 0.09),
+    hit: () => playTone(210, 80, 0.07, 'square', 0.07),
+    xp: () => playTone(740, 1180, 0.06, 'sine', 0.04),
+    ult: () => {
+      playTone(300, 1200, 0.25, 'sawtooth', 0.12);
+      setTimeout(() => playTone(900, 120, 0.35, 'square', 0.14), 140);
+    },
+    hurt: () => playTone(150, 55, 0.16, 'sawtooth', 0.12),
+    win: () => {
+      playTone(523, 523, 0.12, 'triangle', 0.09);
+      setTimeout(() => playTone(659, 659, 0.12, 'triangle', 0.09), 110);
+      setTimeout(() => playTone(784, 1046, 0.25, 'triangle', 0.11), 220);
+    }
+  };
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  });
+
+  // --- Wardrobe / Outfits ---
+  const OUTFITS = [
+    {
+      id: 'default',
+      name: '기본 네온 스틱맨',
+      desc: '깔끔한 화이트 & 시안 검기',
+      bodyColor: '#ffffff',
+      glowColor: '#00f5d4',
+      scarfColor: null,
+      hat: 'none',
+      wings: false,
+      unlockedByDefault: true
+    },
+    {
+      id: 'red_scarf',
+      name: '레드 스카프 검객',
+      desc: '펄럭이는 붉은 네온 머플러',
+      bodyColor: '#ffffff',
+      glowColor: '#ff2d75',
+      scarfColor: '#ff2d75',
+      hat: 'none',
+      wings: false,
+      unlockedByDefault: true
+    },
+    {
+      id: 'cyber_hat',
+      name: '사이버 삿갓 무사',
+      desc: '빛나는 네온 삿갓 + 민트 검기',
+      bodyColor: '#e8fffb',
+      glowColor: '#00f5d4',
+      scarfColor: '#00bbf9',
+      hat: 'ronin',
+      wings: false,
+      unlockedByDefault: true
+    },
+    {
+      id: 'cat_hood',
+      name: '네온 고양이 후드',
+      desc: '귀여운 네온 고양이 귀 + 핑크 검기',
+      bodyColor: '#fff0fb',
+      glowColor: '#ff6bd6',
+      scarfColor: '#ffd166',
+      hat: 'cat',
+      wings: false,
+      unlockedByDefault: true
+    },
+    {
+      id: 'gold_crown',
+      name: '👑 황금 콤보 제왕',
+      desc: '보스 처치 보상! 골드 크라운 & 오라',
+      bodyColor: '#fff9dc',
+      glowColor: '#ffd166',
+      scarfColor: '#ff9f1c',
+      hat: 'crown',
+      wings: false,
+      unlockedByDefault: false
+    },
+    {
+      id: 'neon_wings',
+      name: '🪽 사이버 천사 날개',
+      desc: '보스 처치 보상! 네온 빛 날개',
+      bodyColor: '#ffffff',
+      glowColor: '#7b61ff',
+      scarfColor: '#00f5d4',
+      hat: 'visor',
+      wings: true,
+      unlockedByDefault: false
+    }
+  ];
+
+  let unlockedOutfits = new Set(
+    JSON.parse(localStorage.getItem('neonBlade_unlocked') || 'null') ||
+    OUTFITS.filter(o => o.unlockedByDefault).map(o => o.id)
+  );
+  let selectedOutfitId = localStorage.getItem('neonBlade_outfit') || 'red_scarf';
+  if (!unlockedOutfits.has(selectedOutfitId)) selectedOutfitId = 'default';
+
+  function getOutfit() {
+    return OUTFITS.find(o => o.id === selectedOutfitId) || OUTFITS[0];
+  }
+
+  function renderWardrobe() {
+    outfitList.innerHTML = '';
+    OUTFITS.forEach(o => {
+      const unlocked = unlockedOutfits.has(o.id);
+      const div = document.createElement('div');
+      div.className = 'outfit-item' + (selectedOutfitId === o.id ? ' selected' : '') + (!unlocked ? ' locked' : '');
+      div.innerHTML = `
+        <div class="outfit-name">${unlocked ? o.name : '🔒 ' + o.name}</div>
+        <div class="outfit-desc">${unlocked ? o.desc : '보스를 처치해 상자에서 획득!'}</div>
+      `;
+      if (unlocked) {
+        div.addEventListener('click', () => {
+          selectedOutfitId = o.id;
+          localStorage.setItem('neonBlade_outfit', selectedOutfitId);
+          renderWardrobe();
+        });
+      }
+      outfitList.appendChild(div);
+    });
+  }
+  renderWardrobe();
+
+  // --- Augment Pool (Gesture-based Roguelite Upgrades) ---
+  const AUGMENTS = [
+    {
+      id: 'right_lightning',
+      slot: 'right',
+      slotLabel: '→ 찌르기 증강',
+      icon: '⚡',
+      name: '번개 관통',
+      shortName: '⚡번개 찌르기',
+      color: '#00f5ff',
+      desc: '→ 찌르기 시 번개 충격이 터져 추가 피해 + 웨이브 연쇄 번개!',
+      dmgMult: 1.55
+    },
+    {
+      id: 'right_fire',
+      slot: 'right',
+      slotLabel: '→ 찌르기 증강',
+      icon: '🔥',
+      name: '화염 돌진',
+      shortName: '🔥화염 찌르기',
+      color: '#ff6b35',
+      desc: '→ 찌르기에 화염 폭발 추가! 보스에게 지속 화상 피해!',
+      dmgMult: 1.45
+    },
+    {
+      id: 'up_tornado',
+      slot: 'up',
+      slotLabel: '↑ 올려베기 증강',
+      icon: '🌪️',
+      name: '회오리 어퍼',
+      shortName: '🌪️회오리 띄우기',
+      color: '#00f5d4',
+      desc: '↑ 올려베기 시 보스를 더 높고 오래 공중에 띄워 콤보 연장!',
+      dmgMult: 1.4
+    },
+    {
+      id: 'up_thunder',
+      slot: 'up',
+      slotLabel: '↑ 올려베기 증강',
+      icon: '🌩️',
+      name: '뇌전 승룡',
+      shortName: '🌩️뇌전 띄우기',
+      color: '#b388ff',
+      desc: '↑ 올려베기 시 낙뢰가 함께 떨어져 강력한 공중 폭딜!',
+      dmgMult: 1.65
+    },
+    {
+      id: 'down_ice',
+      slot: 'down',
+      slotLabel: '↓ 내려찍기 증강',
+      icon: '❄️',
+      name: '빙결 충격파',
+      shortName: '❄️빙결 찍기',
+      color: '#72efdd',
+      desc: '↓ 내려찍기 시 보스를 1.2초 얼려 후속 콤보 찬스 생성!',
+      dmgMult: 1.45
+    },
+    {
+      id: 'down_meteor',
+      slot: 'down',
+      slotLabel: '↓ 내려찍기 증강',
+      icon: '💥',
+      name: '메테오 강타',
+      shortName: '💥메테오 찍기',
+      color: '#ff2d75',
+      desc: '↓ 공중 내려찍기 피해 2배 + 화면을 뒤흔드는 폭발!',
+      dmgMult: 1.9
+    },
+    {
+      id: 'left_shadow',
+      slot: 'left',
+      slotLabel: '← 회피 증강',
+      icon: '👻',
+      name: '잔상 카운터',
+      shortName: '👻잔상 반격',
+      color: '#c77dff',
+      desc: '← 회피 시 그림자 분신이 남아 보스를 자동 반격 + 게이지 대폭 충전!',
+      dmgMult: 1.5
+    }
+  ];
+
+  // --- Game State ---
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let state = 'lobby'; // lobby | wave | augment | boss_intro | boss | result
+  let time = 0;
+  let waveTimeLeft = 30;
+  let hitStop = 0;
+  let slowMo = 0;
+  let shake = 0;
+  let flashAlpha = 0;
+  let flashColor = '#ffffff';
+
+  const player = {
+    x: 0, y: 0, vx: 0, vy: 0,
+    hp: 100, maxHp: 100,
+    lv: 1, xp: 0, nextXp: 5,
+    facing: 1,
+    invuln: 0,
+    attackTimer: 0,
+    pose: 'idle',
+    poseTimer: 0,
+    scarfPoints: [],
+    afterimages: [],
+    kills: 0,
+    maxCombo: 0,
+    rage: 0,
+    augments: { right: null, up: null, down: null, left: null }
+  };
+
+  let enemies = [];
+  let gems = [];
+  let slashes = [];
+  let particles = [];
+  let floatTexts = [];
+  let lightnings = [];
+  let shockwaves = [];
+  let spawnTimer = 0;
+  let waveSkillTimer = 0;
+  let waveDashCd = 0;
+
+  // Boss Fight State (Side-view Tekken Arena)
+  const boss = {
+    x: 0, y: 0, vx: 0, vy: 0,
+    hp: 1000, maxHp: 1000,
+    groundY: 0,
+    airborne: false,
+    stunTimer: 0,
+    freezeTimer: 0,
+    burnTimer: 0,
+    state: 'idle', // idle | telegraph | attack | hurt
+    stateTimer: 1.5,
+    attackCooldown: 2.0,
+    hitFlash: 0,
+    comboHits: 0,
+    comboResetTimer: 0,
+    lastPlayerMove: ''
+  };
+
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    const code = e.code;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+      e.preventDefault();
+    }
+    keys[code] = true;
+    if (state === 'wave' && code === 'Space') {
+      doWaveDashSlash();
+    } else if (state === 'boss') {
+      if (code === 'ArrowRight' || code === 'KeyD') doBossMove('right');
+      else if (code === 'ArrowUp' || code === 'KeyW') doBossMove('up');
+      else if (code === 'ArrowDown' || code === 'KeyS') doBossMove('down');
+      else if (code === 'ArrowLeft' || code === 'KeyA') doBossMove('left');
+      else if (code === 'Space') {
+        if (player.rage >= 100) doBossUltimate();
+        else doBossMove('tap');
+      }
+    }
+  });
+  window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+  });
+
+  // Pointer (Touch + Mouse) for Wave Joystick AND Boss Swipe
+  const pointer = {
+    active: false,
+    startX: 0, startY: 0,
+    currX: 0, currY: 0,
+    startTime: 0
+  };
+
+  canvas.addEventListener('pointerdown', e => {
+    initAudio();
+    if (document.activeElement) document.activeElement.blur();
+    pointer.active = true;
+    pointer.startX = e.clientX;
+    pointer.startY = e.clientY;
+    pointer.currX = e.clientX;
+    pointer.currY = e.clientY;
+    pointer.startTime = performance.now();
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!pointer.active) return;
+    pointer.currX = e.clientX;
+    pointer.currY = e.clientY;
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!pointer.active) return;
+    pointer.active = false;
+    if (state === 'wave') {
+      const dist = Math.hypot(e.clientX - pointer.startX, e.clientY - pointer.startY);
+      if (dist < 18) doWaveDashSlash();
+    } else if (state === 'boss') {
+      const dx = e.clientX - pointer.startX;
+      const dy = e.clientY - pointer.startY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 28) {
+        doBossMove('tap');
+      } else {
+        if (Math.abs(dx) > Math.abs(dy)) {
+          doBossMove(dx > 0 ? 'right' : 'left');
+        } else {
+          doBossMove(dy < 0 ? 'up' : 'down');
+        }
+      }
+    }
+  });
+
+  // Clickable gesture chips in boss fight
+  document.querySelectorAll('.g-chip').forEach(chip => {
+    chip.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      initAudio();
+      if (state === 'boss') {
+        chip.classList.add('active');
+        setTimeout(() => chip.classList.remove('active'), 120);
+        doBossMove(chip.dataset.move);
+      }
+    });
+  });
+
+  ultBtn.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    initAudio();
+    if (state === 'boss' && player.rage >= 100) doBossUltimate();
+  });
+
+  // --- Helpers ---
+  function spawnParticles(x, y, color, count = 12, speed = 220) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.3 + Math.random() * 0.9);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s,
+        life: 0.25 + Math.random() * 0.3,
+        maxLife: 0.55,
+        color,
+        size: 2 + Math.random() * 3.5
+      });
+    }
+  }
+
+  function addFloatText(x, y, text, color = '#fff', size = 18) {
+    floatTexts.push({ x, y, vy: -65, text, color, size, life: 0.75, maxLife: 0.75 });
+  }
+
+  function updateAugmentTags() {
+    augRightTag.textContent = player.augments.right ? player.augments.right.shortName : '찌르기';
+    augUpTag.textContent = player.augments.up ? player.augments.up.shortName : '띄우기';
+    augDownTag.textContent = player.augments.down ? player.augments.down.shortName : '내려찍기';
+    augLeftTag.textContent = player.augments.left ? player.augments.left.shortName : '회피/반격';
+  }
+
+  // --- Game Start / Reset ---
+  function startNewRun() {
+    initAudio();
+    state = 'wave';
+    waveTimeLeft = 30;
+    enemies = [];
+    gems = [];
+    slashes = [];
+    particles = [];
+    floatTexts = [];
+    lightnings = [];
+    shockwaves = [];
+    spawnTimer = 0;
+    waveSkillTimer = 0;
+    waveDashCd = 0;
+
+    player.x = 0;
+    player.y = 0;
+    player.vx = 0;
+    player.vy = 0;
+    player.hp = 100;
+    player.maxHp = 100;
+    player.lv = 1;
+    player.xp = 0;
+    player.nextXp = 5;
+    player.facing = 1;
+    player.invuln = 0;
+    player.attackTimer = 0;
+    player.kills = 0;
+    player.maxCombo = 0;
+    player.rage = 0;
+    player.augments = { right: null, up: null, down: null, left: null };
+    player.scarfPoints = Array.from({ length: 7 }, () => ({ x: 0, y: 0 }));
+    player.afterimages = [];
+
+    updateAugmentTags();
+
+    lobbyOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    augmentOverlay.classList.add('hidden');
+    bossBanner.classList.add('hidden');
+    hud.classList.remove('hidden');
+    xpBarWrap.classList.remove('hidden');
+    skipBossBtn.classList.remove('hidden');
+    bossHud.classList.add('hidden');
+    comboDisplay.classList.add('hidden');
+    bossControls.classList.add('hidden');
+    phaseTitle.textContent = 'WAVE 1 • SURVIVOR';
+  }
+
+  startBtn.addEventListener('click', () => { startBtn.blur(); startNewRun(); });
+  retryBtn.addEventListener('click', () => { retryBtn.blur(); startNewRun(); });
+  lobbyBtn.addEventListener('click', () => {
+    state = 'lobby';
+    resultOverlay.classList.add('hidden');
+    hud.classList.add('hidden');
+    lobbyOverlay.classList.remove('hidden');
+    renderWardrobe();
+  });
+
+  skipBossBtn.addEventListener('click', () => {
+    skipBossBtn.blur();
+    if (state === 'wave') {
+      // Give 2 random starter augments if player skipped immediately so they can feel the combo!
+      if (!player.augments.right) player.augments.right = AUGMENTS[0];
+      if (!player.augments.up) player.augments.up = AUGMENTS[2];
+      if (!player.augments.down) player.augments.down = AUGMENTS[5];
+      updateAugmentTags();
+      enterBossIntro();
+    }
+  });
+
+  // --- Level Up Augment Picker ---
+  function openAugmentChoice() {
+    state = 'augment';
+    augmentOverlay.classList.remove('hidden');
+    augmentCards.innerHTML = '';
+
+    // Pick 3 distinct augments
+    const shuffled = [...AUGMENTS].sort(() => Math.random() - 0.5).slice(0, 3);
+    shuffled.forEach(aug => {
+      const card = document.createElement('div');
+      card.className = 'aug-card';
+      card.innerHTML = `
+        <div class="aug-icon">${aug.icon}</div>
+        <div class="aug-slot">${aug.slotLabel}</div>
+        <div class="aug-title">${aug.name}</div>
+        <div class="aug-desc">${aug.desc}</div>
+      `;
+      card.addEventListener('click', () => {
+        player.augments[aug.slot] = aug;
+        player.hp = Math.min(player.maxHp, player.hp + 15);
+        updateAugmentTags();
+        augmentOverlay.classList.add('hidden');
+        state = 'wave';
+        SFX.win();
+      });
+      augmentCards.appendChild(card);
+    });
+  }
+
+  // --- Enter Boss Fight (Side-view Tekken Mode) ---
+  function enterBossIntro() {
+    state = 'boss_intro';
+    enemies = [];
+    gems = [];
+    slashes = [];
+    bossBanner.classList.remove('hidden');
+    xpBarWrap.classList.add('hidden');
+    skipBossBtn.classList.add('hidden');
+    SFX.ult();
+
+    setTimeout(() => {
+      bossBanner.classList.add('hidden');
+      state = 'boss';
+      phaseTitle.textContent = 'FINAL BOSS • COMBO';
+      timerText.textContent = '1 VS 1';
+
+      bossHud.classList.remove('hidden');
+      bossControls.classList.remove('hidden');
+      ultBtn.classList.add('hidden');
+
+      const groundY = H * 0.7;
+      boss.groundY = groundY;
+      player.x = W * 0.3;
+      player.y = groundY;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.hp = Math.min(player.maxHp, player.hp + 35);
+      player.rage = 25;
+      player.scarfPoints = Array.from({ length: 7 }, () => ({ x: player.x, y: player.y - 34 }));
+      player.afterimages = [];
+
+      boss.x = W * 0.72;
+      boss.y = groundY;
+      boss.vx = 0;
+      boss.vy = 0;
+      boss.maxHp = 950;
+      boss.hp = boss.maxHp;
+      boss.airborne = false;
+      boss.stunTimer = 0;
+      boss.freezeTimer = 0;
+      boss.burnTimer = 0;
+      boss.state = 'idle';
+      boss.attackCooldown = 2.0;
+      boss.comboHits = 0;
+      boss.comboResetTimer = 0;
+      boss.lastPlayerMove = '';
+    }, 1700);
+  }
+
+  // --- Boss Fight Combo Moves ---
+  function registerBossHit(dmg, knockX, knockY, moveLabel, effectColor) {
+    boss.hp = Math.max(0, boss.hp - dmg);
+    boss.hitFlash = 0.14;
+    boss.comboHits++;
+    boss.comboResetTimer = 2.1;
+    if (boss.comboHits > player.maxCombo) player.maxCombo = boss.comboHits;
+
+    // Tekken-style air juggle!
+    if (knockY < 0) {
+      boss.vy = knockY;
+      boss.airborne = true;
+    } else if (boss.airborne && knockY === 0) {
+      // Keep juggling in air!
+      boss.vy = -210;
+    } else if (knockY > 0) {
+      boss.vy = knockY;
+    }
+
+    boss.vx = knockX;
+    boss.stunTimer = Math.max(boss.stunTimer, 0.55);
+    boss.state = 'hurt';
+
+    player.rage = Math.min(100, player.rage + 9);
+    if (player.rage >= 100) ultBtn.classList.remove('hidden');
+
+    hitStop = 0.045;
+    shake = Math.min(16, shake + 6);
+    spawnParticles(boss.x, boss.y - 45, effectColor, 14, 280);
+    addFloatText(boss.x + (Math.random() - 0.5) * 30, boss.y - 85, `${Math.round(dmg)}`, effectColor, 22);
+
+    comboDisplay.classList.remove('hidden');
+    comboCountEl.textContent = boss.comboHits;
+    comboMoveNameEl.textContent = moveLabel;
+
+    if (boss.hp <= 0) {
+      slowMo = 0.7;
+      shake = 18;
+      spawnParticles(boss.x, boss.y - 45, '#00f5d4', 45, 420);
+      SFX.win();
+      setTimeout(() => showResult(true), 900);
+    }
+  }
+
+  function addAfterimage() {
+    player.afterimages.push({
+      x: player.x,
+      y: player.y,
+      pose: player.pose,
+      facing: player.facing,
+      alpha: 0.65,
+      color: getOutfit().glowColor
+    });
+  }
+
+  let tapChain = 0;
+  let floorCracks = [];
+
+  function doBossMove(move) {
+    if (state !== 'boss' || boss.hp <= 0) return;
+    const outfit = getOutfit();
+    const dist = Math.abs(boss.x - player.x);
+    player.facing = boss.x >= player.x ? 1 : -1;
+
+    if (move === 'tap') {
+      tapChain = (tapChain + 1) % 3;
+      SFX.slash();
+      // Air Chase! If boss is in the air, leap up to fight mid-air like Shock!
+      if (boss.airborne) {
+        addAfterimage();
+        player.x = boss.x - player.facing * 62;
+        player.y = Math.min(boss.groundY, boss.y + 12);
+        player.vy = -190;
+      } else if (dist > 92) {
+        addAfterimage();
+        player.x += player.facing * Math.min(dist - 70, 130);
+      }
+
+      if (tapChain === 1) {
+        player.pose = 'slash';
+        player.poseTimer = 0.18;
+        slashes.push({ x: player.x + player.facing * 48, y: player.y - 45, r: 64, a: player.facing > 0 ? 0 : Math.PI, color: outfit.glowColor, life: 0.16, maxLife: 0.16 });
+        if (Math.abs(boss.x - player.x) < 145) {
+          registerBossHit(34, player.facing * 75, 0, boss.airborne ? '공중 1타 베기!' : '1타 가로 베기!', outfit.glowColor);
+        }
+      } else if (tapChain === 2) {
+        player.pose = 'kick';
+        player.poseTimer = 0.22;
+        SFX.thrust();
+        slashes.push({ x: player.x + player.facing * 45, y: player.y - 54, r: 60, a: player.facing > 0 ? -0.3 : Math.PI + 0.3, color: '#ffd166', life: 0.18, maxLife: 0.18 });
+        if (Math.abs(boss.x - player.x) < 145) {
+          registerBossHit(42, player.facing * 120, boss.airborne ? -180 : 0, boss.airborne ? '공중 돌려차기!!' : '2타 하이 킥!!', '#ffd166');
+        }
+      } else {
+        player.pose = 'slam';
+        player.poseTimer = 0.24;
+        SFX.slam();
+        slashes.push({ x: player.x + player.facing * 52, y: player.y - 42, r: 78, a: player.facing > 0 ? 0.2 : Math.PI - 0.2, color: '#ff2d75', life: 0.2, maxLife: 0.2 });
+        if (Math.abs(boss.x - player.x) < 155) {
+          registerBossHit(54, player.facing * 320, boss.airborne ? -140 : -120, boss.airborne ? '공중 3타 피니시!' : '3타 날려버리기!', '#ff2d75');
+        }
+      }
+      boss.lastPlayerMove = 'tap';
+    }
+
+    else if (move === 'right') {
+      SFX.thrust();
+      addAfterimage();
+      player.pose = 'thrust';
+      player.poseTimer = 0.24;
+      const aug = player.augments.right;
+      const col = aug ? aug.color : outfit.glowColor;
+      const startX = player.x;
+      if (boss.airborne) {
+        player.y = Math.min(boss.groundY, boss.y + 8);
+        player.vy = -120;
+      }
+      player.x = Math.max(70, Math.min(W - 70, boss.x - player.facing * 60));
+      addAfterimage();
+      slashes.push({ type: 'line', x1: startX, y1: player.y - 44, x2: player.x + player.facing * 75, y2: player.y - 44, color: col, life: 0.24, maxLife: 0.24 });
+
+      const baseDmg = 55 * (aug ? aug.dmgMult : 1);
+      const label = aug ? aug.shortName + '!' : '대시 찌르기!';
+      // Strong knockback so it can trigger WALL SMASH!
+      registerBossHit(baseDmg, player.facing * 480, 0, label, col);
+      if (aug && aug.id === 'right_fire') {
+        boss.burnTimer = 3.0;
+        addFloatText(boss.x, boss.y - 110, '🔥 화상!', '#ff6b35', 16);
+      }
+      boss.lastPlayerMove = 'right';
+    }
+
+    else if (move === 'up') {
+      SFX.upper();
+      addAfterimage();
+      player.pose = 'upper';
+      player.poseTimer = 0.28;
+      const aug = player.augments.up;
+      const col = aug ? aug.color : '#00f5d4';
+
+      // Snap close and LEAP up together for aerial Shock choreography!
+      if (dist > 105) player.x = boss.x - player.facing * 68;
+      player.vy = -520;
+      slashes.push({ type: 'upper', x: boss.x, y: boss.y - 45, color: col, life: 0.28, maxLife: 0.28 });
+
+      const isChain = boss.lastPlayerMove === 'right';
+      const mult = (aug ? aug.dmgMult : 1) * (isChain ? 1.35 : 1);
+      const launchVel = aug && aug.id === 'up_tornado' ? -720 : -610;
+      const label = isChain
+        ? `찌르고 ${aug ? aug.shortName : '올려베기'}!! (연계!)`
+        : (aug ? aug.shortName + '!' : '어퍼 올려베기!');
+
+      registerBossHit(58 * mult, player.facing * 80, launchVel, label, col);
+      boss.lastPlayerMove = 'up';
+    }
+
+    else if (move === 'down') {
+      SFX.slam();
+      addAfterimage();
+      player.pose = 'slam';
+      player.poseTimer = 0.32;
+      const aug = player.augments.down;
+      const col = aug ? aug.color : '#ff2d75';
+
+      // Dive-bomb onto the boss from above!
+      player.x = boss.x - player.facing * 52;
+      player.y = Math.min(boss.groundY, boss.y - 10);
+      player.vy = 780;
+      const wasAir = boss.airborne;
+      const mult = (aug ? aug.dmgMult : 1) * (wasAir ? 1.5 : 1);
+      const label = wasAir
+        ? `공중 ${aug ? aug.shortName : '내려찍기'}!!`
+        : (aug ? aug.shortName : '강타 내려찍기');
+
+      slashes.push({ type: 'slam', x: boss.x, y: boss.groundY, color: col, life: 0.35, maxLife: 0.35 });
+      if (wasAir) {
+        flashAlpha = 0.45;
+        flashColor = '#ffffff';
+        hitStop = 0.075;
+        floorCracks.push({ x: boss.x, y: boss.groundY + 2, color: col, life: 3.5, maxLife: 3.5 });
+      }
+      registerBossHit(68 * mult, player.facing * 120, wasAir ? 860 : 0, label, col);
+      shake = Math.min(22, shake + 11);
+
+      if (aug && aug.id === 'down_ice') {
+        boss.freezeTimer = 1.4;
+        addFloatText(boss.x, boss.y - 115, '❄️ 빙결!', '#72efdd', 18);
+      }
+      boss.lastPlayerMove = 'down';
+    }
+
+    else if (move === 'left') {
+      SFX.evade();
+      addAfterimage();
+      player.pose = 'evade';
+      player.poseTimer = 0.25;
+      player.invuln = 0.4;
+      player.x = Math.max(60, player.x - 135);
+      addAfterimage();
+
+      const aug = player.augments.left;
+      // Just Evade check!
+      if (boss.state === 'telegraph') {
+        slowMo = 0.35;
+        flashAlpha = 0.35;
+        flashColor = '#00f5d4';
+        player.rage = Math.min(100, player.rage + 28);
+        if (player.rage >= 100) ultBtn.classList.remove('hidden');
+        addFloatText(player.x, player.y - 95, '⚡ JUST EVADE!', '#00f5d4', 22);
+        boss.stunTimer = 1.2;
+        boss.state = 'hurt';
+
+        if (aug && aug.id === 'left_shadow') {
+          registerBossHit(85, 40, -320, '👻 잔상 카운터!!', aug.color);
+        }
+      } else if (aug && aug.id === 'left_shadow') {
+        slashes.push({ x: boss.x, y: boss.y - 40, r: 55, a: 0, color: aug.color, life: 0.2, maxLife: 0.2 });
+        registerBossHit(32, 20, 0, '👻 잔상 베기', aug.color);
+      }
+      boss.lastPlayerMove = 'left';
+    }
+  }
+
+  function doBossUltimate() {
+    if (player.rage < 100 || boss.hp <= 0) return;
+    player.rage = 0;
+    ultBtn.classList.add('hidden');
+    SFX.ult();
+    flashAlpha = 0.65;
+    flashColor = '#ffffff';
+    slowMo = 0.45;
+    shake = 22;
+
+    const col = getOutfit().glowColor;
+    for (let i = 0; i < 6; i++) {
+      const ox = (Math.random() - 0.5) * 180;
+      const oy = (Math.random() - 0.5) * 140;
+      slashes.push({
+        type: 'line',
+        x1: boss.x - 140 + ox, y1: boss.y - 90 + oy,
+        x2: boss.x + 140 + ox, y2: boss.y + 30 + oy,
+        color: i % 2 === 0 ? col : '#ff2d75',
+        life: 0.42, maxLife: 0.42
+      });
+    }
+    registerBossHit(220, 120, -450, '⚡ 초필살 네온 일섬!!', '#ffd166');
+  }
+
+  // --- Result & Loot Box ---
+  function showResult(victory) {
+    state = 'result';
+    resultOverlay.classList.remove('hidden');
+    lootReveal.classList.add('hidden');
+
+    if (victory) {
+      resultBadge.textContent = 'VICTORY!';
+      resultBadge.style.background = '#00f5d4';
+      resultTitle.textContent = '보스 처치 완료!';
+      resultStats.textContent = `처치한 적 ${player.kills}명 • 최고 콤보 ${player.maxCombo} HIT!`;
+
+      const locked = OUTFITS.filter(o => !unlockedOutfits.has(o.id));
+      if (locked.length > 0) {
+        lootBoxArea.classList.remove('hidden');
+        openLootBtn.classList.remove('hidden');
+        openLootBtn.onclick = () => {
+          const prize = locked[0];
+          unlockedOutfits.add(prize.id);
+          selectedOutfitId = prize.id;
+          localStorage.setItem('neonBlade_unlocked', JSON.stringify([...unlockedOutfits]));
+          localStorage.setItem('neonBlade_outfit', selectedOutfitId);
+          SFX.win();
+          openLootBtn.classList.add('hidden');
+          lootReveal.classList.remove('hidden');
+          lootReveal.innerHTML = `✨ 새 코스튬 획득 &amp; 자동 장착!<br><span style="color:#ffd166;font-size:16px;">${prize.name}</span><br><small style="color:#b7c8e8;">${prize.desc}</small>`;
+        };
+      } else {
+        lootBoxArea.classList.add('hidden');
+      }
+    } else {
+      resultBadge.textContent = 'DEFEAT';
+      resultBadge.style.background = '#ff2d75';
+      resultTitle.textContent = '아쉽게 쓰러졌어요!';
+      resultStats.textContent = `처치한 적 ${player.kills}명 • 최고 콤보 ${player.maxCombo} HIT — 다시 도전해 볼까요?`;
+      lootBoxArea.classList.add('hidden');
+    }
+  }
+
+  // --- Musou Dash Slash (Space or Tap in Wave) ---
+  function doWaveDashSlash() {
+    if (waveDashCd > 0 || state !== 'wave') return;
+    waveDashCd = 1.1;
+    SFX.thrust();
+    const outfit = getOutfit();
+    const col = player.augments.right ? player.augments.right.color : outfit.glowColor;
+
+    // Dash toward nearest enemy or facing direction
+    let ang = player.facing >= 0 ? 0 : Math.PI;
+    let nearest = null, minD = 320;
+    for (const e of enemies) {
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d < minD) { minD = d; nearest = e; }
+    }
+    if (nearest) ang = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+
+    const startX = player.x;
+    const startY = player.y;
+    addAfterimage();
+    player.x += Math.cos(ang) * 145;
+    player.y += Math.sin(ang) * 145;
+    player.facing = Math.cos(ang) >= 0 ? 1 : -1;
+    player.invuln = Math.max(player.invuln, 0.35);
+    player.pose = 'thrust';
+    player.poseTimer = 0.22;
+    addAfterimage();
+
+    slashes.push({ type: 'line', x1: startX, y1: startY, x2: player.x, y2: player.y, color: col, life: 0.25, maxLife: 0.25 });
+    shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 120, color: col, life: 0.25, maxLife: 0.25 });
+    shake = Math.min(14, shake + 6);
+
+    const dmg = 55 + player.lv * 10;
+    for (const e of enemies) {
+      const dMid = Math.hypot(e.x - (startX + player.x) * 0.5, e.y - (startY + player.y) * 0.5);
+      const dEnd = Math.hypot(e.x - player.x, e.y - player.y);
+      if (dMid < 95 || dEnd < 115) {
+        e.hp -= dmg;
+        e.hitFlash = 0.12;
+        spawnParticles(e.x, e.y, col, 6, 220);
+      }
+    }
+    addFloatText(player.x, player.y - 34, '⚡ 일섬 대시!', col, 16);
+  }
+
+  let waveSlashCount = 0;
+
+  // --- Update Loops ---
+  function updateWave(dt) {
+    waveTimeLeft = Math.max(0, waveTimeLeft - dt);
+    if (waveDashCd > 0) waveDashCd -= dt;
+    const sec = Math.ceil(waveTimeLeft);
+    timerText.textContent = `00:${sec < 10 ? '0' + sec : sec}`;
+    phaseTitle.textContent = `무쌍 WAVE • ${player.kills} KILLS`;
+
+    if (waveTimeLeft <= 0) {
+      enterBossIntro();
+      return;
+    }
+
+    // Movement (Keyboard + Pointer Virtual Joystick)
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+    if (pointer.active) {
+      const dx = pointer.currX - pointer.startX;
+      const dy = pointer.currY - pointer.startY;
+      const d = Math.hypot(dx, dy);
+      if (d > 8) {
+        mx = dx / d;
+        my = dy / d;
+      }
+    }
+    const len = Math.hypot(mx, my);
+    if (len > 0) {
+      mx /= len; my /= len;
+      player.facing = mx >= 0 ? 1 : -1;
+      player.pose = 'run';
+    } else if (player.poseTimer <= 0) {
+      player.pose = 'idle';
+    }
+
+    const speed = 270;
+    player.x += mx * speed * dt;
+    player.y += my * speed * dt;
+
+    // Musou Auto-Attack: Wide Sweeping Blade + Every 3rd is 360° Spin!
+    player.attackTimer -= dt;
+    if (player.attackTimer <= 0 && enemies.length > 0) {
+      let nearest = null, minD = 320;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < minD) { minD = d; nearest = e; }
+      }
+      if (nearest) {
+        player.attackTimer = 0.34;
+        waveSlashCount++;
+        const isSpin = waveSlashCount % 3 === 0;
+        const ang = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+        player.facing = Math.cos(ang) >= 0 ? 1 : -1;
+        player.pose = 'slash';
+        player.poseTimer = 0.16;
+        SFX.slash();
+
+        const outfit = getOutfit();
+        const slashColor = player.augments.right ? player.augments.right.color : outfit.glowColor;
+        const hitRadius = isSpin ? 145 : 118;
+        const cx = isSpin ? player.x : player.x + Math.cos(ang) * 44;
+        const cy = isSpin ? player.y : player.y + Math.sin(ang) * 44;
+
+        if (isSpin) {
+          shockwaves.push({ x: player.x, y: player.y, r: 28, maxR: 150, color: slashColor, life: 0.22, maxLife: 0.22 });
+          slashes.push({ x: player.x, y: player.y, r: 120, a: ang, color: slashColor, life: 0.18, maxLife: 0.18 });
+          slashes.push({ x: player.x, y: player.y, r: 120, a: ang + Math.PI, color: slashColor, life: 0.18, maxLife: 0.18 });
+        } else {
+          slashes.push({ x: cx, y: cy, r: 92, a: ang, color: slashColor, life: 0.16, maxLife: 0.16 });
+        }
+
+        const dmg = (32 + player.lv * 7) * (isSpin ? 1.35 : 1);
+        let hits = 0;
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - cx, e.y - cy);
+          if (d < hitRadius) {
+            e.hp -= dmg;
+            e.hitFlash = 0.1;
+            hits++;
+            const pushA = Math.atan2(e.y - player.y, e.x - player.x);
+            e.x += Math.cos(pushA) * 24;
+            e.y += Math.sin(pushA) * 24;
+            if (hits <= 6) spawnParticles(e.x, e.y, slashColor, 4, 190);
+          }
+        }
+        if (hits >= 5) shake = Math.min(10, shake + 3.5);
+
+        // Chain Lightning if Lightning augment picked
+        if (player.augments.right && player.augments.right.id === 'right_lightning' && nearest) {
+          let curr = nearest;
+          const hitSet = new Set([curr]);
+          for (let c = 0; c < 4; c++) {
+            let nextE = null, bestD = 200;
+            for (const cand of enemies) {
+              if (hitSet.has(cand) || cand.hp <= 0) continue;
+              const dd = Math.hypot(cand.x - curr.x, cand.y - curr.y);
+              if (dd < bestD) { bestD = dd; nextE = cand; }
+            }
+            if (!nextE) break;
+            hitSet.add(nextE);
+            nextE.hp -= dmg * 0.9;
+            nextE.hitFlash = 0.12;
+            lightnings.push({ x1: curr.x, y1: curr.y, x2: nextE.x, y2: nextE.y, color: '#00f5ff', life: 0.18, maxLife: 0.18 });
+            curr = nextE;
+          }
+        }
+      }
+    }
+
+    // Periodic Augment Musou Nova (Fire / Ice / Meteor / Tornado)
+    waveSkillTimer -= dt;
+    if (waveSkillTimer <= 0) {
+      waveSkillTimer = 1.65;
+      const novaAug = player.augments.down || player.augments.up || player.augments.right;
+      if (novaAug && enemies.length > 0) {
+        const col = novaAug.color;
+        shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 210, color: col, life: 0.34, maxLife: 0.34 });
+        SFX.slam();
+        shake = Math.min(12, shake + 5);
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          if (d < 215) {
+            e.hp -= 48 + player.lv * 8;
+            e.hitFlash = 0.15;
+            const a = Math.atan2(e.y - player.y, e.x - player.x);
+            e.x += Math.cos(a) * 42;
+            e.y += Math.sin(a) * 42;
+          }
+        }
+      }
+    }
+
+    // Orbital Shadow Blades if Left Augment picked
+    if (player.augments.left) {
+      for (let b = 0; b < 2; b++) {
+        const oa = time * 5.2 + b * Math.PI;
+        const bx = player.x + Math.cos(oa) * 86;
+        const by = player.y + Math.sin(oa) * 86;
+        for (const e of enemies) {
+          if (Math.hypot(e.x - bx, e.y - by) < 28) {
+            e.hp -= 120 * dt;
+            e.hitFlash = 0.08;
+          }
+        }
+      }
+    }
+
+    // Swarm Pack Spawning (True Musou Hordes!)
+    spawnTimer -= dt;
+    if (spawnTimer <= 0 && enemies.length < 95) {
+      spawnTimer = 0.65;
+      const packAngle = Math.random() * Math.PI * 2;
+      const dist = Math.max(W, H) * 0.54 + 35;
+      const packCx = player.x + Math.cos(packAngle) * dist;
+      const packCy = player.y + Math.sin(packAngle) * dist;
+      const count = 5 + Math.floor((30 - waveTimeLeft) * 0.15);
+      for (let k = 0; k < count; k++) {
+        enemies.push({
+          x: packCx + (Math.random() - 0.5) * 90,
+          y: packCy + (Math.random() - 0.5) * 90,
+          hp: 24 + (30 - waveTimeLeft) * 0.9,
+          maxHp: 24 + (30 - waveTimeLeft) * 0.9,
+          speed: 95 + Math.random() * 42,
+          hitFlash: 0,
+          r: 12 + Math.random() * 3
+        });
+      }
+    }
+
+    // Update Enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.hp <= 0) {
+        player.kills++;
+        if (particles.length < 180) spawnParticles(e.x, e.y, '#ff2d75', 5, 220);
+        if (gems.length < 90) gems.push({ x: e.x, y: e.y, val: 1 });
+        enemies.splice(i, 1);
+        continue;
+      }
+      const dx = player.x - e.x;
+      const dy = player.y - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      e.x += (dx / d) * e.speed * dt;
+      e.y += (dy / d) * e.speed * dt;
+
+      if (d < 24 && player.invuln <= 0) {
+        player.hp = Math.max(0, player.hp - 8);
+        player.invuln = 0.55;
+        shake = 8;
+        SFX.hurt();
+        if (player.hp <= 0) showResult(false);
+      }
+    }
+
+    // Update XP Gems (Wider Musou Magnet!)
+    for (let i = gems.length - 1; i >= 0; i--) {
+      const g = gems[i];
+      const dx = player.x - g.x;
+      const dy = player.y - g.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 185) {
+        g.x += (dx / (d || 1)) * 520 * dt;
+        g.y += (dy / (d || 1)) * 520 * dt;
+      }
+      if (d < 24) {
+        gems.splice(i, 1);
+        player.xp += g.val;
+        SFX.xp();
+        if (player.xp >= player.nextXp) {
+          player.xp -= player.nextXp;
+          player.lv++;
+          player.nextXp = Math.floor(player.nextXp * 1.4 + 4);
+          openAugmentChoice();
+          return;
+        }
+      }
+    }
+  }
+
+  function updateBoss(dt) {
+    const groundY = H * 0.7;
+    boss.groundY = groundY;
+
+    // Player Air-Chase Gravity!
+    if (player.y < groundY || player.vy < 0) {
+      player.vy += 1500 * dt;
+      player.y += player.vy * dt;
+      if (player.y >= groundY) {
+        player.y = groundY;
+        player.vy = 0;
+      }
+    } else {
+      player.y = groundY;
+    }
+
+    for (let i = floorCracks.length - 1; i >= 0; i--) {
+      floorCracks[i].life -= dt;
+      if (floorCracks[i].life <= 0) floorCracks.splice(i, 1);
+    }
+
+    if (boss.hitFlash > 0) boss.hitFlash -= dt;
+    if (boss.freezeTimer > 0) boss.freezeTimer -= dt;
+    if (boss.burnTimer > 0) {
+      boss.burnTimer -= dt;
+      boss.hp = Math.max(1, boss.hp - 22 * dt);
+      if (Math.random() < 0.25) spawnParticles(boss.x, boss.y - 45, '#ff6b35', 1, 80);
+    }
+
+    // Combo reset timer
+    if (boss.comboResetTimer > 0) {
+      boss.comboResetTimer -= dt;
+      if (boss.comboResetTimer <= 0) {
+        boss.comboHits = 0;
+        comboDisplay.classList.add('hidden');
+      }
+    }
+
+    // Boss Gravity & Physics (Tekken Air Juggle!)
+    if (boss.airborne || boss.y < groundY) {
+      boss.vy += 1550 * dt;
+      boss.y += boss.vy * dt;
+      if (boss.y >= groundY) {
+        boss.y = groundY;
+        if (boss.vy > 480) {
+          // Ground bounce + crack!
+          boss.vy = -210;
+          shake = Math.min(18, shake + 8);
+          spawnParticles(boss.x, groundY, '#ff2d75', 16, 240);
+          floorCracks.push({ x: boss.x, y: groundY + 2, color: '#ff2d75', life: 3.0, maxLife: 3.0 });
+        } else {
+          boss.vy = 0;
+          boss.airborne = false;
+        }
+      }
+    }
+
+    boss.x += boss.vx * dt;
+    boss.vx *= Math.pow(0.05, dt);
+
+    // WALL SMASH / WALL BOUNCE!
+    if (boss.x >= W - 70 && boss.vx > 160) {
+      boss.x = W - 72;
+      boss.vx = -290;
+      boss.vy = -260;
+      boss.airborne = true;
+      boss.hp = Math.max(1, boss.hp - 40);
+      hitStop = 0.065;
+      flashAlpha = 0.35;
+      flashColor = '#ffd166';
+      shake = 16;
+      SFX.slam();
+      spawnParticles(W - 55, boss.y - 45, '#ffd166', 22, 320);
+      addFloatText(W - 110, boss.y - 105, '💥 WALL SMASH! +40', '#ffd166', 20);
+    } else if (boss.x <= 75 && boss.vx < -160) {
+      boss.x = 77;
+      boss.vx = 290;
+      boss.vy = -260;
+      boss.airborne = true;
+      boss.hp = Math.max(1, boss.hp - 40);
+      hitStop = 0.065;
+      flashAlpha = 0.35;
+      flashColor = '#ffd166';
+      shake = 16;
+      SFX.slam();
+      spawnParticles(60, boss.y - 45, '#ffd166', 22, 320);
+      addFloatText(120, boss.y - 105, '💥 WALL SMASH! +40', '#ffd166', 20);
+    }
+
+    boss.x = Math.max(75, Math.min(W - 70, boss.x));
+    player.x = Math.max(60, Math.min(W - 60, player.x));
+
+    // Boss AI
+    if (boss.hp <= 0) return;
+    if (boss.stunTimer > 0) {
+      boss.stunTimer -= dt;
+    } else if (boss.freezeTimer <= 0 && !boss.airborne) {
+      boss.attackCooldown -= dt;
+      if (boss.state === 'hurt') boss.state = 'idle';
+
+      if (boss.state === 'idle') {
+        // Slowly walk toward player
+        const dx = player.x - boss.x;
+        if (Math.abs(dx) > 105) {
+          boss.x += Math.sign(dx) * 115 * dt;
+        }
+        if (boss.attackCooldown <= 0) {
+          boss.state = 'telegraph';
+          boss.stateTimer = 0.72; // Clear red flash window to swipe ←!
+          addFloatText(boss.x, boss.y - 125, '⚠️ ← 회피!', '#ff2d75', 17);
+        }
+      } else if (boss.state === 'telegraph') {
+        boss.stateTimer -= dt;
+        if (boss.stateTimer <= 0) {
+          boss.state = 'attack';
+          boss.stateTimer = 0.25;
+          boss.attackCooldown = 2.1;
+          SFX.slam();
+          const dir = player.x >= boss.x ? 1 : -1;
+          slashes.push({ x: boss.x + dir * 65, y: boss.y - 45, r: 95, a: dir > 0 ? 0 : Math.PI, color: '#ff2d75', life: 0.22, maxLife: 0.22 });
+          if (Math.abs(player.x - boss.x) < 135 && player.invuln <= 0) {
+            player.hp = Math.max(0, player.hp - 16);
+            player.invuln = 0.6;
+            shake = 12;
+            SFX.hurt();
+            addFloatText(player.x, player.y - 80, '-16', '#ff2d75', 20);
+            if (player.hp <= 0) showResult(false);
+          }
+        }
+      } else if (boss.state === 'attack') {
+        boss.stateTimer -= dt;
+        if (boss.stateTimer <= 0) boss.state = 'idle';
+      }
+    }
+  }
+
+  function updateCommon(dt) {
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.poseTimer > 0) {
+      player.poseTimer -= dt;
+      if (player.poseTimer <= 0 && state === 'boss') player.pose = 'idle';
+    }
+    if (shake > 0) shake = Math.max(0, shake - 42 * dt);
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 2.2 * dt);
+
+    // Scarf Ribbon Physics
+    if (player.scarfPoints.length > 0) {
+      const headY = state === 'boss' ? player.y - 68 : player.y - 36;
+      player.scarfPoints[0].x = player.x - player.facing * 4;
+      player.scarfPoints[0].y = headY;
+      for (let i = 1; i < player.scarfPoints.length; i++) {
+        const prev = player.scarfPoints[i - 1];
+        const cur = player.scarfPoints[i];
+        cur.x += (prev.x - player.facing * 7 - cur.x) * Math.min(1, 18 * dt);
+        cur.y += (prev.y + Math.sin(time * 12 + i) * 2.5 - cur.y) * Math.min(1, 18 * dt);
+      }
+    }
+
+    for (let i = player.afterimages.length - 1; i >= 0; i--) {
+      player.afterimages[i].alpha -= 2.4 * dt;
+      if (player.afterimages[i].alpha <= 0) player.afterimages.splice(i, 1);
+    }
+
+    for (let i = slashes.length - 1; i >= 0; i--) {
+      slashes[i].life -= dt;
+      if (slashes[i].life <= 0) slashes.splice(i, 1);
+    }
+
+    for (let i = lightnings.length - 1; i >= 0; i--) {
+      lightnings[i].life -= dt;
+      if (lightnings[i].life <= 0) lightnings.splice(i, 1);
+    }
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.life -= dt;
+      sw.r = sw.maxR * (1 - sw.life / sw.maxLife);
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.y += f.vy * dt;
+      f.life -= dt;
+      if (f.life <= 0) floatTexts.splice(i, 1);
+    }
+
+    // Update HUD Bars
+    hpText.textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+    hpFill.style.width = `${(player.hp / player.maxHp) * 100}%`;
+    lvText.textContent = player.lv;
+    xpFill.style.width = `${(player.xp / player.nextXp) * 100}%`;
+    bossHpFill.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+    rageFill.style.width = `${player.rage}%`;
+  }
+
+  // --- Stickman Drawing (Hyun's Dojo / Shock Articulated Martial Arts Style!) ---
+  function drawLimb(x1, y1, x2, y2, w1, w2) {
+    // Sleek tapered thick limb segment
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * w1, y1 + ny * w1);
+    ctx.lineTo(x2 + nx * w2, y2 + ny * w2);
+    ctx.lineTo(x2 - nx * w2, y2 - ny * w2);
+    ctx.lineTo(x1 - nx * w1, y1 - ny * w1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x1, y1, w1, 0, Math.PI * 2);
+    ctx.arc(x2, y2, w2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawStickman(x, y, scale, facing, pose, outfit, alpha = 1, isBoss = false) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.scale(facing * scale, scale);
+
+    const col = outfit.bodyColor;
+    const glow = outfit.glowColor;
+    ctx.fillStyle = col;
+    ctx.strokeStyle = col;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = isBoss ? 22 : 14;
+
+    const t = time * 15;
+    const breathe = Math.sin(time * 4.5) * 1.8;
+
+    // Articulated joint coordinates (origin = ground under feet)
+    let hip = { x: 0, y: -34 + breathe };
+    let shoulder = { x: 4, y: -60 + breathe };
+    let head = { x: 6, y: -73 + breathe };
+
+    let lKnee = { x: -10, y: -17 };
+    let lFoot = { x: -14, y: -2 };
+    let rKnee = { x: 11, y: -16 };
+    let rFoot = { x: 15, y: -2 };
+
+    let bElbow = { x: -10, y: -49 + breathe };
+    let bHand = { x: -4, y: -39 + breathe };
+    let fElbow = { x: 15, y: -50 + breathe };
+    let fHand = { x: 24, y: -43 + breathe };
+    let swordTip = { x: 64, y: -66 + breathe };
+
+    if (pose === 'run') {
+      const s = Math.sin(t);
+      const c = Math.cos(t);
+      const bob = Math.abs(c) * 4;
+      hip = { x: 2, y: -33 - bob };
+      shoulder = { x: 12, y: -58 - bob };
+      head = { x: 16, y: -70 - bob };
+
+      lKnee = { x: -4 + s * 15, y: -18 - Math.max(0, -c) * 8 };
+      lFoot = { x: -10 + s * 22, y: -2 - Math.max(0, -c) * 10 };
+      rKnee = { x: 4 - s * 15, y: -18 - Math.max(0, c) * 8 };
+      rFoot = { x: 6 - s * 22, y: -2 - Math.max(0, c) * 10 };
+
+      bElbow = { x: 2 - s * 12, y: -47 - bob };
+      bHand = { x: -8 - s * 14, y: -38 - bob };
+      fElbow = { x: 20 + s * 8, y: -46 - bob };
+      fHand = { x: 28 + s * 8, y: -40 - bob };
+      swordTip = { x: 2, y: -62 - bob }; // Cool reverse katana sprint!
+    } else if (pose === 'thrust') {
+      // Deep lunging Shock-style horizontal pierce!
+      hip = { x: 4, y: -26 };
+      shoulder = { x: 22, y: -44 };
+      head = { x: 29, y: -54 };
+      lKnee = { x: -14, y: -16 };
+      lFoot = { x: -30, y: -2 };
+      rKnee = { x: 22, y: -14 };
+      rFoot = { x: 20, y: -2 };
+      bElbow = { x: 6, y: -46 };
+      bHand = { x: -10, y: -40 };
+      fElbow = { x: 36, y: -44 };
+      fHand = { x: 50, y: -44 };
+      swordTip = { x: 108, y: -44 };
+    } else if (pose === 'upper') {
+      // Rising Dragon Uppercut slash!
+      hip = { x: 2, y: -38 };
+      shoulder = { x: 8, y: -65 };
+      head = { x: 9, y: -78 };
+      lKnee = { x: -6, y: -20 };
+      lFoot = { x: -10, y: -4 };
+      rKnee = { x: 14, y: -24 };
+      rFoot = { x: 10, y: -8 };
+      bElbow = { x: -8, y: -56 };
+      bHand = { x: -16, y: -44 };
+      fElbow = { x: 16, y: -76 };
+      fHand = { x: 22, y: -90 };
+      swordTip = { x: 34, y: -142 };
+    } else if (pose === 'slam') {
+      // Crushing overhead downward chop!
+      hip = { x: 4, y: -28 };
+      shoulder = { x: 18, y: -48 };
+      head = { x: 23, y: -60 };
+      lKnee = { x: -10, y: -15 };
+      lFoot = { x: -22, y: -2 };
+      rKnee = { x: 18, y: -14 };
+      rFoot = { x: 22, y: -2 };
+      bElbow = { x: 4, y: -40 };
+      bHand = { x: -6, y: -30 };
+      fElbow = { x: 30, y: -36 };
+      fHand = { x: 38, y: -22 };
+      swordTip = { x: 82, y: 4 };
+    } else if (pose === 'slash') {
+      // Dynamic diagonal slash follow-through
+      hip = { x: 4, y: -31 };
+      shoulder = { x: 14, y: -55 };
+      head = { x: 17, y: -68 };
+      lKnee = { x: -10, y: -16 };
+      lFoot = { x: -20, y: -2 };
+      rKnee = { x: 16, y: -15 };
+      rFoot = { x: 20, y: -2 };
+      bElbow = { x: -4, y: -48 };
+      bHand = { x: -14, y: -40 };
+      fElbow = { x: 28, y: -46 };
+      fHand = { x: 40, y: -36 };
+      swordTip = { x: 88, y: -18 };
+    } else if (pose === 'kick') {
+      // Shock / Hyun's Dojo High Spinning Roundhouse Kick!
+      hip = { x: 0, y: -38 };
+      shoulder = { x: -16, y: -56 };
+      head = { x: -23, y: -65 };
+      lKnee = { x: -4, y: -19 };
+      lFoot = { x: -8, y: -2 };
+      rKnee = { x: 24, y: -48 };
+      rFoot = { x: 48, y: -58 };
+      bElbow = { x: -26, y: -44 };
+      bHand = { x: -34, y: -32 };
+      fElbow = { x: -4, y: -46 };
+      fHand = { x: 8, y: -38 };
+      swordTip = { x: -34, y: -16 };
+    } else if (pose === 'evade') {
+      // Stylish Matrix / Martial Arts lean-back evade
+      hip = { x: -4, y: -29 };
+      shoulder = { x: -16, y: -52 };
+      head = { x: -20, y: -64 };
+      lKnee = { x: -14, y: -15 };
+      lFoot = { x: -22, y: -2 };
+      rKnee = { x: 8, y: -15 };
+      rFoot = { x: 16, y: -2 };
+      bElbow = { x: -24, y: -42 };
+      bHand = { x: -30, y: -32 };
+      fElbow = { x: -4, y: -48 };
+      fHand = { x: 10, y: -44 };
+      swordTip = { x: -28, y: -74 };
+    }
+
+    // Neon Wings (if equipped)
+    if (outfit.wings) {
+      ctx.save();
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(shoulder.x - 4, shoulder.y + 4);
+        ctx.quadraticCurveTo(shoulder.x - 28 - i * 10, shoulder.y - 24 + i * 8, shoulder.x - 46 - i * 7, shoulder.y + 4 + i * 11);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Back Arm & Back Leg (slightly darker/behind feel)
+    drawLimb(shoulder.x, shoulder.y + 2, bElbow.x, bElbow.y, 4.2, 3.4);
+    drawLimb(bElbow.x, bElbow.y, bHand.x, bHand.y, 3.4, 2.8);
+    drawLimb(hip.x, hip.y, lKnee.x, lKnee.y, 5.2, 4.2);
+    drawLimb(lKnee.x, lKnee.y, lFoot.x, lFoot.y, 4.2, 3.4);
+
+    // Solid Curved Martial-Arts Torso (Shock-style thick tapered body!)
+    drawLimb(hip.x, hip.y, shoulder.x, shoulder.y, 5.6, 6.8);
+
+    // Front Leg
+    drawLimb(hip.x, hip.y, rKnee.x, rKnee.y, 5.4, 4.3);
+    drawLimb(rKnee.x, rKnee.y, rFoot.x, rFoot.y, 4.3, 3.5);
+
+    // Head (Sleek solid circle)
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, 9.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sharp Glowing Eye Slit
+    ctx.fillStyle = isBoss ? '#ff2d75' : glow;
+    ctx.beginPath();
+    ctx.ellipse(head.x + 4.8, head.y - 1, 3.2, 1.5, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hats / Accessories
+    ctx.strokeStyle = glow;
+    ctx.fillStyle = glow;
+    if (outfit.hat === 'ronin') {
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(head.x - 20, head.y - 6);
+      ctx.lineTo(head.x + 1, head.y - 19);
+      ctx.lineTo(head.x + 22, head.y - 6);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (outfit.hat === 'cat') {
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(head.x - 7, head.y - 7);
+      ctx.lineTo(head.x - 9, head.y - 18);
+      ctx.lineTo(head.x - 1, head.y - 9);
+      ctx.moveTo(head.x + 3, head.y - 9);
+      ctx.lineTo(head.x + 10, head.y - 18);
+      ctx.lineTo(head.x + 9, head.y - 7);
+      ctx.stroke();
+    } else if (outfit.hat === 'crown') {
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(head.x - 8, head.y - 10);
+      ctx.lineTo(head.x - 9, head.y - 20);
+      ctx.lineTo(head.x - 3, head.y - 14);
+      ctx.lineTo(head.x + 1, head.y - 22);
+      ctx.lineTo(head.x + 5, head.y - 14);
+      ctx.lineTo(head.x + 10, head.y - 20);
+      ctx.lineTo(head.x + 9, head.y - 10);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (outfit.hat === 'visor') {
+      ctx.fillStyle = '#00f5d4';
+      ctx.fillRect(head.x + 1, head.y - 4, 11, 4);
+    }
+
+    // Front Arm
+    ctx.fillStyle = col;
+    drawLimb(shoulder.x, shoulder.y + 2, fElbow.x, fElbow.y, 4.4, 3.5);
+    drawLimb(fElbow.x, fElbow.y, fHand.x, fHand.y, 3.5, 2.9);
+
+    // Sleek Glowing Neon Katana
+    ctx.strokeStyle = glow;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 20;
+    ctx.lineWidth = isBoss ? 5 : 3.4;
+    ctx.beginPath();
+    ctx.moveTo(fHand.x, fHand.y);
+    ctx.lineTo(swordTip.x, swordTip.y);
+    ctx.stroke();
+
+    // Inner bright core of blade
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = isBoss ? 2 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(fHand.x, fHand.y);
+    ctx.lineTo(swordTip.x, swordTip.y);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawScarf(offsetX, offsetY, outfit) {
+    if (!outfit.scarfColor || player.scarfPoints.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = outfit.scarfColor;
+    ctx.shadowColor = outfit.scarfColor;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    player.scarfPoints.forEach((p, idx) => {
+      const px = p.x + offsetX;
+      const py = p.y + offsetY;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // --- Rendering ---
+  function draw() {
+    ctx.fillStyle = '#060812';
+    ctx.fillRect(0, 0, W, H);
+
+    const sx = (Math.random() - 0.5) * shake;
+    const sy = (Math.random() - 0.5) * shake;
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    const outfit = getOutfit();
+
+    if (state === 'lobby') {
+      // Stylish preview in background
+      drawCyberGrid(0, 0);
+      drawStickman(W * 0.5, H * 0.48, 1.5, 1, 'idle', outfit);
+    } else if (state === 'wave' || state === 'augment' || state === 'boss_intro') {
+      const camX = W * 0.5 - player.x;
+      const camY = H * 0.5 - player.y;
+      drawCyberGrid(camX, camY);
+
+      ctx.save();
+      ctx.translate(camX, camY);
+
+      // Gems
+      for (const g of gems) {
+        ctx.fillStyle = '#ffd166';
+        ctx.shadowColor = '#ffd166';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+
+      // Enemies (Sleek Running Neon Stickmen Minions!)
+      for (const e of enemies) {
+        const ef = player.x >= e.x ? 1 : -1;
+        const s = Math.sin(time * 14 + e.x * 0.1);
+        ctx.save();
+        ctx.translate(e.x, e.y + 12);
+        ctx.scale(ef * 0.58, 0.58);
+        const ec = e.hitFlash > 0 ? '#ffffff' : '#ff2d75';
+        ctx.fillStyle = ec;
+        ctx.strokeStyle = ec;
+        ctx.shadowColor = '#ff2d75';
+        ctx.shadowBlur = 10;
+        ctx.lineCap = 'round';
+        // Legs
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(-4 + s * 14, -12);
+        ctx.lineTo(-8 + s * 20, 0);
+        ctx.moveTo(0, -24);
+        ctx.lineTo(4 - s * 14, -12);
+        ctx.lineTo(6 - s * 20, 0);
+        ctx.stroke();
+        // Torso
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(8, -46);
+        ctx.stroke();
+        // Head
+        ctx.beginPath();
+        ctx.arc(11, -56, 8, 0, Math.PI * 2);
+        ctx.fill();
+        // Arms
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(8, -44);
+        ctx.lineTo(18 + s * 8, -34);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Shockwaves & Chain Lightnings (Musou FX!)
+      for (const sw of shockwaves) {
+        const a = Math.max(0, sw.life / sw.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = sw.color;
+        ctx.shadowColor = sw.color;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 5 * a + 1;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const ln of lightnings) {
+        const a = Math.max(0, ln.life / ln.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = ln.color;
+        ctx.shadowColor = ln.color;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ln.x1, ln.y1);
+        const mx = (ln.x1 + ln.x2) * 0.5 + (Math.random() - 0.5) * 26;
+        const my = (ln.y1 + ln.y2) * 0.5 + (Math.random() - 0.5) * 26;
+        ctx.lineTo(mx, my);
+        ctx.lineTo(ln.x2, ln.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Orbital Shadow Blades
+      if (player.augments.left) {
+        for (let b = 0; b < 2; b++) {
+          const oa = time * 5.2 + b * Math.PI;
+          const bx = player.x + Math.cos(oa) * 86;
+          const by = player.y + Math.sin(oa) * 86;
+          ctx.save();
+          ctx.fillStyle = player.augments.left.color;
+          ctx.shadowColor = player.augments.left.color;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.arc(bx, by, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Afterimages in wave
+      for (const ai of player.afterimages) {
+        drawStickman(ai.x, ai.y + 18, 0.85, ai.facing, ai.pose, { ...outfit, bodyColor: ai.color }, ai.alpha * 0.5);
+      }
+
+      // Player
+      drawScarf(0, 0, outfit);
+      const blink = player.invuln > 0 && Math.floor(time * 20) % 2 === 0 ? 0.45 : 1;
+      drawStickman(player.x, player.y + 18, 0.85, player.facing, player.pose, outfit, blink);
+
+      drawSlashes();
+      drawParticles();
+      drawFloatTexts();
+      ctx.restore();
+
+      // Virtual Joystick Visual
+      if (pointer.active && state === 'wave') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0,245,212,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pointer.startX, pointer.startY, 40, 0, Math.PI * 2);
+        ctx.stroke();
+        const dx = pointer.currX - pointer.startX;
+        const dy = pointer.currY - pointer.startY;
+        const d = Math.min(36, Math.hypot(dx, dy));
+        const a = Math.atan2(dy, dx);
+        ctx.fillStyle = 'rgba(0,245,212,0.75)';
+        ctx.beginPath();
+        ctx.arc(pointer.startX + Math.cos(a) * d, pointer.startY + Math.sin(a) * d, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (state === 'boss' || state === 'result') {
+      drawBossArena();
+
+      // Afterimages
+      for (const ai of player.afterimages) {
+        drawStickman(ai.x, ai.y, 1.2, ai.facing, ai.pose, { ...outfit, bodyColor: ai.color }, ai.alpha * 0.55);
+      }
+
+      // Player
+      drawScarf(0, 0, outfit);
+      const blink = player.invuln > 0 && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
+      drawStickman(player.x, player.y, 1.2, player.facing, player.pose, outfit, blink);
+
+      // Boss Stickman (Giant Cyber Ronin!)
+      if (boss.hp > 0) {
+        const bossOutfit = {
+          bodyColor: boss.hitFlash > 0 ? '#ffffff' : boss.freezeTimer > 0 ? '#72efdd' : '#1b102c',
+          glowColor: boss.state === 'telegraph' ? '#ff004c' : '#ff2d75',
+          hat: 'ronin',
+          wings: false
+        };
+        const bossPose = boss.state === 'telegraph' ? 'upper' : boss.state === 'attack' ? 'slam' : 'idle';
+        // Shadow on floor
+        ctx.fillStyle = 'rgba(255,45,117,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(boss.x, boss.groundY + 4, 34, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawStickman(boss.x, boss.y, 1.75, player.x >= boss.x ? 1 : -1, bossPose, bossOutfit, 1, true);
+      }
+
+      drawSlashes();
+      drawParticles();
+      drawFloatTexts();
+
+      // Mouse/Touch swipe visual indicator in boss mode
+      if (pointer.active && state === 'boss') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 245, 212, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pointer.startX, pointer.startY);
+        ctx.lineTo(pointer.currX, pointer.currY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+
+    if (flashAlpha > 0) {
+      ctx.fillStyle = flashColor;
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawCyberGrid(ox, oy) {
+    const step = 54;
+    ctx.strokeStyle = 'rgba(0, 245, 255, 0.08)';
+    ctx.lineWidth = 1;
+    const startX = ((ox % step) + step) % step;
+    const startY = ((oy % step) + step) % step;
+    ctx.beginPath();
+    for (let x = startX; x < W; x += step) {
+      ctx.moveTo(x, 0); ctx.lineTo(x, H);
+    }
+    for (let y = startY; y < H; y += step) {
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawBossArena() {
+    const gY = H * 0.7;
+    // Neon sky gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#09061a');
+    grad.addColorStop(0.7, '#140b2e');
+    grad.addColorStop(1, '#060812');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle vertical cyber pillars
+    ctx.fillStyle = 'rgba(0, 245, 255, 0.04)';
+    for (let i = 1; i < 6; i++) {
+      ctx.fillRect((W / 6) * i - 14, 0, 28, gY);
+    }
+
+    // Glowing Floor Line
+    ctx.strokeStyle = '#00f5d4';
+    ctx.shadowColor = '#00f5d4';
+    ctx.shadowBlur = 18;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, gY + 2);
+    ctx.lineTo(W, gY + 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Perspective floor grid
+    ctx.strokeStyle = 'rgba(0, 245, 255, 0.14)';
+    ctx.lineWidth = 1;
+    for (let i = -6; i <= 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 + i * 75, gY + 2);
+      ctx.lineTo(W * 0.5 + i * 180, H);
+      ctx.stroke();
+    }
+
+    // Neon Floor Cracks from Air Slams!
+    for (const cr of floorCracks) {
+      const a = Math.max(0, cr.life / cr.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = cr.color;
+      ctx.shadowColor = cr.color;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cr.x - 52, cr.y + 8);
+      ctx.lineTo(cr.x - 18, cr.y + 2);
+      ctx.lineTo(cr.x, cr.y + 18);
+      ctx.lineTo(cr.x + 22, cr.y + 3);
+      ctx.lineTo(cr.x + 56, cr.y + 12);
+      ctx.moveTo(cr.x - 18, cr.y + 2);
+      ctx.lineTo(cr.x - 32, cr.y + 26);
+      ctx.moveTo(cr.x + 22, cr.y + 3);
+      ctx.lineTo(cr.x + 34, cr.y + 28);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawSlashes() {
+    for (const s of slashes) {
+      const a = s.life / s.maxLife;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = s.color;
+      ctx.shadowColor = s.color;
+      ctx.shadowBlur = 20;
+
+      if (s.type === 'line') {
+        ctx.lineWidth = 7 * a + 2;
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y1);
+        ctx.lineTo(s.x2, s.y2);
+        ctx.stroke();
+      } else if (s.type === 'upper') {
+        ctx.lineWidth = 8 * a;
+        ctx.beginPath();
+        ctx.arc(s.x - 10, s.y - 20, 65, -Math.PI * 0.85, Math.PI * 0.15);
+        ctx.stroke();
+      } else if (s.type === 'slam') {
+        ctx.lineWidth = 6 * a;
+        const rad = (1 - a) * 140 + 20;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, rad, rad * 0.25, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.lineWidth = 6 * a + 2;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, s.a - 0.9, s.a + 0.9);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = p.life / p.maxLife;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      ctx.restore();
+    }
+  }
+
+  function drawFloatTexts() {
+    for (const f of floatTexts) {
+      ctx.save();
+      ctx.globalAlpha = f.life / f.maxLife;
+      ctx.font = `900 ${f.size}px Pretendard, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = f.color;
+      ctx.shadowColor = f.color;
+      ctx.shadowBlur = 10;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+  }
+
+  // --- Main Loop ---
+  let lastTs = performance.now();
+  function loop(ts) {
+    let dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    time += dt;
+
+    if (hitStop > 0) {
+      hitStop -= dt;
+      dt = 0;
+    } else if (slowMo > 0) {
+      slowMo -= dt;
+      dt *= 0.28;
+    }
+
+    if (state === 'wave') {
+      updateWave(dt);
+      updateCommon(dt);
+    } else if (state === 'boss') {
+      updateBoss(dt);
+      updateCommon(dt);
+    } else if (state === 'result' || state === 'boss_intro') {
+      updateCommon(dt);
+    }
+
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
