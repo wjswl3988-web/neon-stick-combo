@@ -15,6 +15,8 @@
   const soundBtn = document.getElementById('soundBtn');
 
   const bossHud = document.getElementById('bossHud');
+  const bossTagEl = document.querySelector('.boss-tag');
+  const bossNameEl = document.getElementById('bossName');
   const bossHpFill = document.getElementById('bossHpFill');
   const rageFill = document.getElementById('rageFill');
   const comboDisplay = document.getElementById('comboDisplay');
@@ -29,11 +31,15 @@
   const augLeftTag = document.getElementById('augLeftTag');
 
   const lobbyOverlay = document.getElementById('lobbyOverlay');
+  const ep1Btn = document.getElementById('ep1Btn');
+  const ep2Btn = document.getElementById('ep2Btn');
   const outfitList = document.getElementById('outfitList');
   const startBtn = document.getElementById('startBtn');
   const augmentOverlay = document.getElementById('augmentOverlay');
   const augmentCards = document.getElementById('augmentCards');
   const bossBanner = document.getElementById('bossBanner');
+  const bannerSub = document.getElementById('bannerSub');
+  const bannerTip = document.getElementById('bannerTip');
   const resultOverlay = document.getElementById('resultOverlay');
   const resultBadge = document.getElementById('resultBadge');
   const resultTitle = document.getElementById('resultTitle');
@@ -565,12 +571,34 @@
     });
   }
 
+  let currentEpisode = 1; // 1: 야수형 기계군단 | 2: 원숭이형 기계군단
+  function selectEpisode(ep) {
+    currentEpisode = ep;
+    ep1Btn.classList.toggle('selected', ep === 1);
+    ep2Btn.classList.toggle('selected', ep === 2);
+  }
+  ep1Btn.addEventListener('click', () => selectEpisode(1));
+  ep2Btn.addEventListener('click', () => selectEpisode(2));
+
   // --- Enter Boss Fight (Side-view Tekken Mode) ---
   function enterBossIntro() {
     state = 'boss_intro';
     enemies = [];
     gems = [];
     slashes = [];
+
+    if (currentEpisode === 1) {
+      bannerSub.textContent = 'EPISODE 1 FINAL BOSS • UNIT-01 강철 사자왕';
+      bannerTip.textContent = '⚠️ 입에서 발사하는 보로브레스 레이저를 ← 회피 후 콤보로 격파하세요!';
+      if (bossTagEl) bossTagEl.textContent = 'EP.1 BOSS';
+      if (bossNameEl) bossNameEl.textContent = 'UNIT-01 : 강철 사자왕';
+    } else {
+      bannerSub.textContent = 'EPISODE 2 FINAL BOSS • UNIT-02 모방 원숭이왕';
+      bannerTip.textContent = '🐒 "전투 데이터 학습 중… 선인의 기술을 모방한다!" (찌르기·올려치기 주의!)';
+      if (bossTagEl) bossTagEl.textContent = 'EP.2 BOSS';
+      if (bossNameEl) bossNameEl.textContent = 'UNIT-02 : 모방 원숭이왕';
+    }
+
     bossBanner.classList.remove('hidden');
     xpBarWrap.classList.add('hidden');
     skipBossBtn.classList.add('hidden');
@@ -579,7 +607,7 @@
     setTimeout(() => {
       bossBanner.classList.add('hidden');
       state = 'boss';
-      phaseTitle.textContent = 'FINAL BOSS • COMBO';
+      phaseTitle.textContent = `EP.${currentEpisode} BOSS • COMBO`;
       timerText.textContent = '1 VS 1';
 
       bossHud.classList.remove('hidden');
@@ -602,18 +630,19 @@
       boss.y = groundY;
       boss.vx = 0;
       boss.vy = 0;
-      boss.maxHp = 950;
+      boss.maxHp = currentEpisode === 1 ? 950 : 1200;
       boss.hp = boss.maxHp;
       boss.airborne = false;
       boss.stunTimer = 0;
       boss.freezeTimer = 0;
       boss.burnTimer = 0;
       boss.state = 'idle';
-      boss.attackCooldown = 2.0;
+      boss.attackType = '';
+      boss.attackCooldown = 1.9;
       boss.comboHits = 0;
       boss.comboResetTimer = 0;
       boss.lastPlayerMove = '';
-    }, 1700);
+    }, 1800);
   }
 
   // --- Boss Fight Combo Moves ---
@@ -1280,16 +1309,30 @@
         }
         if (boss.attackCooldown <= 0) {
           boss.state = 'telegraph';
-          // Alternate between Boro Breath Laser and Claw Lunge (laser first so player sees it fast!)
-          boss.attackType = boss.attackType === 'laser' ? 'claw' : 'laser';
           boss.laserDir = player.x >= boss.x ? 1 : -1;
-          if (boss.attackType === 'laser') {
-            boss.stateTimer = 0.95;
-            addFloatText(boss.x, boss.y - 135, '🔥 보로브레스 충전! ← 회피!', '#ff9f1c', 19);
-            SFX.upper();
+          if (currentEpisode === 1) {
+            // EP.1 Lion: Boro Breath Laser vs Claw Lunge
+            boss.attackType = boss.attackType === 'laser' ? 'claw' : 'laser';
+            if (boss.attackType === 'laser') {
+              boss.stateTimer = 0.95;
+              addFloatText(boss.x, boss.y - 135, '🔥 보로브레스 충전! ← 회피!', '#ff9f1c', 19);
+              SFX.upper();
+            } else {
+              boss.stateTimer = 0.68;
+              addFloatText(boss.x, boss.y - 130, '⚠️ 야수 돌진! ← 회피!', '#ff2d75', 17);
+            }
           } else {
-            boss.stateTimer = 0.68;
-            addFloatText(boss.x, boss.y - 130, '⚠️ 야수 돌진! ← 회피!', '#ff2d75', 17);
+            // EP.2 Monkey King: Mimics Protagonist's Thrust (→) & Uppercut (↑)!
+            boss.attackType = boss.attackType === 'mimic_thrust' ? 'mimic_upper' : 'mimic_thrust';
+            if (boss.attackType === 'mimic_thrust') {
+              boss.stateTimer = 0.78;
+              addFloatText(boss.x, boss.y - 140, '🐒 [모방] 대시 찌르기! ← 회피!', '#00f5ff', 19);
+              SFX.thrust();
+            } else {
+              boss.stateTimer = 0.75;
+              addFloatText(boss.x, boss.y - 140, '🐒 [모방] 어퍼 올려치기! ← 회피!', '#c77dff', 19);
+              SFX.upper();
+            }
           }
         }
       } else if (boss.state === 'telegraph') {
@@ -1308,6 +1351,40 @@
             shake = 16;
             flashAlpha = 0.25;
             flashColor = '#ff6b35';
+          } else if (boss.attackType === 'mimic_thrust') {
+            boss.stateTimer = 0.3;
+            boss.attackCooldown = 1.8;
+            SFX.thrust();
+            const dir = boss.laserDir || -1;
+            const startX = boss.x;
+            boss.x = Math.max(80, Math.min(W - 80, boss.x + dir * 240));
+            slashes.push({ type: 'line', x1: startX, y1: boss.y - 52, x2: boss.x + dir * 80, y2: boss.y - 52, color: '#00f5ff', life: 0.28, maxLife: 0.28 });
+            shake = 12;
+            if (Math.abs(player.x - boss.x) < 165 && player.invuln <= 0) {
+              player.hp = Math.max(0, player.hp - 18);
+              player.invuln = 0.65;
+              SFX.hurt();
+              addFloatText(player.x, player.y - 85, '⚡ -18 모방 찌르기!', '#00f5ff', 19);
+              if (player.hp <= 0) showResult(false);
+            }
+          } else if (boss.attackType === 'mimic_upper') {
+            boss.stateTimer = 0.34;
+            boss.attackCooldown = 1.9;
+            SFX.upper();
+            const dir = player.x >= boss.x ? 1 : -1;
+            boss.x = Math.max(80, Math.min(W - 80, boss.x + dir * 95));
+            boss.vy = -340;
+            boss.airborne = true;
+            slashes.push({ type: 'upper', x: boss.x + dir * 45, y: boss.y - 50, color: '#c77dff', life: 0.3, maxLife: 0.3 });
+            shake = 12;
+            if (Math.abs(player.x - boss.x) < 155 && player.invuln <= 0) {
+              player.hp = Math.max(0, player.hp - 18);
+              player.invuln = 0.65;
+              player.vy = -420; // Launches player slightly!
+              SFX.hurt();
+              addFloatText(player.x, player.y - 85, '🌪️ -18 모방 올려치기!', '#c77dff', 19);
+              if (player.hp <= 0) showResult(false);
+            }
           } else {
             boss.stateTimer = 0.26;
             boss.attackCooldown = 1.9;
@@ -1836,6 +1913,119 @@
     ctx.restore();
   }
 
+  // --- EP.2 Boss Renderer: Cyber Ape King (Pre-Human Mimic!) ---
+  function drawMechaApeBoss(x, y, facing) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
+
+    const bodyCol = boss.hitFlash > 0 ? '#ffffff' : boss.freezeTimer > 0 ? '#72efdd' : '#18102b';
+    const isThrust = (boss.state === 'telegraph' || boss.state === 'attack') && boss.attackType === 'mimic_thrust';
+    const isUpper = (boss.state === 'telegraph' || boss.state === 'attack') && boss.attackType === 'mimic_upper';
+    const glowCol = isThrust ? '#00f5ff' : isUpper ? '#c77dff' : '#b388ff';
+
+    const breathe = Math.sin(time * 5.5) * 3;
+    const lean = isThrust ? 22 : isUpper ? -6 : 10;
+
+    ctx.fillStyle = bodyCol;
+    ctx.strokeStyle = glowCol;
+    ctx.shadowColor = glowCol;
+    ctx.shadowBlur = 22;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Curled Mechanical Monkey Tail
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(-22, -46 + breathe);
+    ctx.bezierCurveTo(-76, -54 + breathe, -86, -116 + breathe, -54, -108 + breathe);
+    ctx.stroke();
+
+    // Muscular Semi-Bipedal Legs
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(-10, -48 + breathe); ctx.lineTo(-28, -24); ctx.lineTo(-26, -3);
+    ctx.moveTo(10, -48 + breathe);  ctx.lineTo(24, -24);  ctx.lineTo(28, -3);
+    ctx.stroke();
+
+    // Hulking Hunched Ape Torso (wider chest, evolving toward human!)
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-22, -46 + breathe);
+    ctx.lineTo(-20 + lean * 0.4, -96 + breathe);
+    ctx.lineTo(28 + lean * 0.6, -98 + breathe);
+    ctx.lineTo(22, -44 + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Chest Learning Core ("Data Sync")
+    ctx.fillStyle = glowCol;
+    ctx.beginPath();
+    ctx.arc(6 + lean * 0.5, -74 + breathe, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ape Head + Mechanical Ears + Glowing Mimic Visor
+    const hx = 14 + lean * 0.8;
+    const hy = -112 + breathe;
+    ctx.fillStyle = bodyCol;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Ears
+    ctx.beginPath();
+    ctx.arc(hx - 17, hy - 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Visor
+    ctx.fillStyle = glowCol;
+    ctx.fillRect(hx + 2, hy - 6, 16, 6);
+
+    // Back Arm
+    ctx.strokeStyle = glowCol;
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(-12 + lean * 0.4, -88 + breathe);
+    ctx.lineTo(-30, -56 + breathe);
+    ctx.lineTo(-18, -30 + breathe);
+    ctx.stroke();
+
+    // Front Mimic Arm + Holographic Mimicked Sword!
+    let handX = 44 + lean, handY = -44 + breathe;
+    let tipX = 96 + lean, tipY = -66 + breathe;
+    if (isThrust) {
+      handX = 64 + lean; handY = -68 + breathe;
+      tipX = 148 + lean; tipY = -68 + breathe;
+    } else if (isUpper) {
+      handX = 36 + lean; handY = -126 + breathe;
+      tipX = 56 + lean; tipY = -196 + breathe;
+    }
+
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(20 + lean * 0.6, -88 + breathe);
+    ctx.lineTo((20 + lean * 0.6 + handX) * 0.5 + 8, (handY - 88 + breathe) * 0.5 + 8);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    // Holographic Mimicked Neon Blade
+    ctx.strokeStyle = glowCol;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(handX, handY);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(handX, handY);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function drawScarf(offsetX, offsetY, outfit) {
     if (!outfit.scarfColor || player.scarfPoints.length < 2) return;
     ctx.save();
@@ -1890,7 +2080,7 @@
       }
       ctx.shadowBlur = 0;
 
-      // Enemies (EP.1: 4-Legged Mechanical Beasts — Cyber Wolves / Hounds / Panthers!)
+      // Enemies (EP.1: Mechanical Beasts | EP.2: Mechanical Monkeys!)
       for (const e of enemies) {
         const ef = player.x >= e.x ? 1 : -1;
         const s = Math.sin(time * 18 + e.x * 0.12);
@@ -1898,7 +2088,7 @@
         ctx.translate(e.x, e.y + 8);
         ctx.scale(ef * 0.78, 0.78);
         const ec = e.hitFlash > 0 ? '#ffffff' : '#1b1429';
-        const eg = e.hitFlash > 0 ? '#ffffff' : '#ff2d75';
+        const eg = e.hitFlash > 0 ? '#ffffff' : (currentEpisode === 1 ? '#ff2d75' : '#b388ff');
         ctx.fillStyle = ec;
         ctx.strokeStyle = eg;
         ctx.shadowColor = eg;
@@ -1906,46 +2096,82 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Mechanical Tail
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-16, -14);
-        ctx.lineTo(-26, -22 + s * 4);
-        ctx.stroke();
+        if (currentEpisode === 1) {
+          // Mechanical Tail
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-16, -14);
+          ctx.lineTo(-26, -22 + s * 4);
+          ctx.stroke();
 
-        // 4 Galloping Mechanical Legs
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(-12, -11); ctx.lineTo(-14 - s * 9, 0);
-        ctx.moveTo(-7, -11);  ctx.lineTo(-5 + s * 8, 0);
-        ctx.moveTo(8, -11);   ctx.lineTo(12 + s * 9, 0);
-        ctx.moveTo(13, -11);  ctx.lineTo(9 - s * 8, 0);
-        ctx.stroke();
+          // 4 Galloping Mechanical Legs
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(-12, -11); ctx.lineTo(-14 - s * 9, 0);
+          ctx.moveTo(-7, -11);  ctx.lineTo(-5 + s * 8, 0);
+          ctx.moveTo(8, -11);   ctx.lineTo(12 + s * 9, 0);
+          ctx.moveTo(13, -11);  ctx.lineTo(9 - s * 8, 0);
+          ctx.stroke();
 
-        // Sleek Armored Beast Body
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, -14, 17, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+          // Sleek Armored Beast Body
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, -14, 17, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
 
-        // Angular Wolf/Cat Head + Sharp Ears
-        ctx.beginPath();
-        ctx.moveTo(11, -19);
-        ctx.lineTo(15, -29); // Ear
-        ctx.lineTo(20, -21);
-        ctx.lineTo(29, -15); // Snout
-        ctx.lineTo(22, -10);
-        ctx.lineTo(12, -11);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+          // Angular Wolf/Cat Head + Sharp Ears
+          ctx.beginPath();
+          ctx.moveTo(11, -19);
+          ctx.lineTo(15, -29);
+          ctx.lineTo(20, -21);
+          ctx.lineTo(29, -15);
+          ctx.lineTo(22, -10);
+          ctx.lineTo(12, -11);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
 
-        // Glowing Red Sensor Eye
-        ctx.fillStyle = '#ff2d75';
-        ctx.beginPath();
-        ctx.arc(21, -17, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+          ctx.fillStyle = '#ff2d75';
+          ctx.beginPath();
+          ctx.arc(21, -17, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // EP.2: Agile Mechanical Monkey (semi-bipedal, long swinging arms, curled tail!)
+          const hop = Math.abs(s) * 5;
+          // Curled Mechanical Tail
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-8, -18 - hop);
+          ctx.quadraticCurveTo(-24, -30 - hop, -16, -38 - hop);
+          ctx.stroke();
+          // Legs
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-4, -16 - hop); ctx.lineTo(-8 - s * 8, -hop);
+          ctx.moveTo(4, -16 - hop);  ctx.lineTo(10 + s * 8, -hop);
+          ctx.stroke();
+          // Hunched Ape Torso
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(2, -24 - hop, 10, 11, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Long Swinging Ape Arms
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(7, -29 - hop);
+          ctx.lineTo(18 + s * 10, -16 - hop);
+          ctx.lineTo(22 + s * 12, -6 - hop);
+          ctx.stroke();
+          // Round Monkey Head + Ears
+          ctx.beginPath();
+          ctx.arc(10, -37 - hop, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#00f5ff';
+          ctx.fillRect(11, -39 - hop, 6, 2.5);
+        }
 
         ctx.restore();
       }
@@ -2046,19 +2272,20 @@
       const blink = player.invuln > 0 && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
       drawStickman(player.x, player.y, 1.2, player.facing, player.pose, outfit, blink);
 
-      // EP.1 Final Boss: Giant Mechanical Lion King (UNIT-01) + BORO BREATH LASER!
+      // Final Boss Renderer (EP.1 Cyber Lion | EP.2 Mimic Ape King!)
       if (boss.hp > 0) {
-        const bFacing = boss.state === 'attack' && boss.attackType === 'laser'
+        const bFacing = boss.state === 'attack' && (boss.attackType === 'laser' || boss.attackType === 'mimic_thrust')
           ? (boss.laserDir || -1)
           : (player.x >= boss.x ? 1 : -1);
 
         // Shadow on floor
-        ctx.fillStyle = 'rgba(255,45,117,0.32)';
+        ctx.fillStyle = currentEpisode === 1 ? 'rgba(255,45,117,0.32)' : 'rgba(179,136,255,0.35)';
         ctx.beginPath();
-        ctx.ellipse(boss.x, boss.groundY + 5, 68, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(boss.x, boss.groundY + 5, 62, 12, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        drawMechaLionBoss(boss.x, boss.y, bFacing);
+        if (currentEpisode === 1) drawMechaLionBoss(boss.x, boss.y, bFacing);
+        else drawMechaApeBoss(boss.x, boss.y, bFacing);
       }
 
       drawSlashes();

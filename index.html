@@ -69,9 +69,23 @@
     <!-- 시작 로비 화면 -->
     <div id="lobbyOverlay" class="overlay">
       <div class="panel lobby-panel">
-        <div class="badge">EPISODE 1 • 야수형 기계군단</div>
+        <div class="badge" id="lobbyBadge">EPISODE 1 &amp; 2 • 기계군단 침공</div>
         <h1 class="title">NEON <span>IMMORTAL</span></h1>
         <p class="subtitle">태초의 선인 vs 쫓겨난 인류의 기계군단</p>
+
+        <div class="episode-section">
+          <div class="section-title">🗺️ 에피소드 선택</div>
+          <div class="episode-grid">
+            <button id="ep1Btn" class="ep-btn selected" data-ep="1">
+              <b>EP.1 야수형 기계군단</b>
+              <span>🦁 강철 사자왕 (보로브레스)</span>
+            </button>
+            <button id="ep2Btn" class="ep-btn" data-ep="2">
+              <b>EP.2 원숭이형 기계군단</b>
+              <span>🐒 모방 원숭이왕 (선인 기술 모방!)</span>
+            </button>
+          </div>
+        </div>
 
         <div class="wardrobe-section">
           <div class="section-title">👕 스틱맨 옷장 (수집 &amp; 코디)</div>
@@ -99,9 +113,9 @@
 
     <!-- 보스전 전환 배너 -->
     <div id="bossBanner" class="banner hidden">
-      <div class="banner-sub">EPISODE 1 FINAL BOSS • UNIT-01 강철 사자왕</div>
+      <div id="bannerSub" class="banner-sub">EPISODE 1 FINAL BOSS • UNIT-01 강철 사자왕</div>
       <div class="banner-main">COMBO MODE ON!</div>
-      <div class="banner-tip">⚠️ 입에서 발사하는 '보로브레스 레이저'를 ← 회피 후 콤보로 격파하세요!</div>
+      <div id="bannerTip" class="banner-tip">⚠️ 입에서 발사하는 '보로브레스 레이저'를 ← 회피 후 콤보로 격파하세요!</div>
     </div>
 
     <!-- 승리 / 패배 결과 화면 -->

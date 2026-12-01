@@ -384,6 +384,50 @@ html, body {
   margin-bottom: 18px;
 }
 
+/* Episode Selector */
+.episode-section {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.episode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.ep-btn {
+  background: rgba(12, 18, 38, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 11px;
+  padding: 9px 10px;
+  cursor: pointer;
+  text-align: left;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ep-btn b {
+  font-size: 12.5px;
+  color: #fff;
+}
+
+.ep-btn span {
+  font-size: 11px;
+  color: #9bb0d6;
+}
+
+.ep-btn.selected {
+  border-color: #ffd166;
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+}
+
 /* Wardrobe */
 .wardrobe-section {
   background: rgba(255, 255, 255, 0.04);
