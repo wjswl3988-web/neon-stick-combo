@@ -329,6 +329,187 @@
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 18px;
     }
+
+    /* Mind-Map Augment Tree Tab */
+    .tree-weapon-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .tree-wep-btn {
+      background: #141828;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      color: #c5d1ec;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tree-wep-btn:hover { border-color: #ffd166; color: #fff; }
+    .tree-wep-btn.active {
+      background: linear-gradient(90deg, rgba(255, 209, 102, 0.2), rgba(255, 77, 109, 0.16));
+      border-color: #ffd166;
+      color: #ffd166;
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.22);
+    }
+
+    .mindmap-stage {
+      background: radial-gradient(circle at 50% 10%, #171c30 0%, #0e111d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 28px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .mm-level-label {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.6px;
+      color: #7c8fb8;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .mm-root-node {
+      background: linear-gradient(135deg, #251c38, #191d32);
+      border: 2px solid #ffd166;
+      border-radius: 16px;
+      padding: 14px 28px;
+      text-align: center;
+      box-shadow: 0 0 26px rgba(255, 209, 102, 0.25);
+    }
+    .mm-root-node b { display: block; font-size: 19px; color: #ffd166; }
+    .mm-root-node span { font-size: 12.5px; color: #b8c6e4; }
+
+    .mm-stem {
+      width: 2.5px;
+      height: 28px;
+      background: linear-gradient(180deg, #ffd166, #00f5d4);
+    }
+    .mm-stem.cyan { background: linear-gradient(180deg, #00f5d4, #ff6bd6); }
+    .mm-stem.gold { background: linear-gradient(180deg, #ff6bd6, #ffd166); }
+
+    .mm-branch-bar {
+      width: 82%;
+      height: 2.5px;
+      background: rgba(0, 245, 212, 0.55);
+      position: relative;
+    }
+    .mm-branch-bar.sub {
+      width: 54%;
+      background: rgba(255, 107, 214, 0.6);
+    }
+
+    .mm-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      width: 100%;
+      margin-top: 0;
+    }
+    .mm-row.sub-row {
+      grid-template-columns: repeat(2, 1fr);
+      width: min(680px, 100%);
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .mm-row { grid-template-columns: repeat(2, 1fr); }
+      .mm-row.sub-row { grid-template-columns: 1fr; }
+      .mm-branch-bar { width: 92%; }
+    }
+
+    .mm-node-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .mm-drop-line {
+      width: 2.5px;
+      height: 18px;
+      background: rgba(0, 245, 212, 0.55);
+    }
+    .mm-drop-line.sub { background: rgba(255, 107, 214, 0.65); }
+
+    .mm-node {
+      width: 100%;
+      background: #14192b;
+      border: 1.5px solid rgba(0, 245, 212, 0.32);
+      border-radius: 14px;
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .mm-node:hover {
+      transform: translateY(-3px);
+      border-color: #00f5d4;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.25);
+    }
+    .mm-node.expanded {
+      border-color: #00f5d4;
+      background: linear-gradient(160deg, rgba(0, 245, 212, 0.16), rgba(20, 25, 43, 0.96));
+      box-shadow: 0 0 22px rgba(0, 245, 212, 0.35);
+    }
+    .mm-node .slot-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #0b0d14;
+      background: #00f5d4;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .mm-node b { display: block; font-size: 14.5px; color: #fff; margin-bottom: 4px; }
+    .mm-node p { font-size: 12px; color: #a5b5d6; line-height: 1.45; }
+    .mm-node .click-tip {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffd166;
+    }
+
+    .mm-sub-node {
+      width: 100%;
+      background: linear-gradient(160deg, rgba(36, 18, 52, 0.95), rgba(18, 22, 38, 0.98));
+      border: 1.5px solid rgba(255, 107, 214, 0.55);
+      border-radius: 14px;
+      padding: 15px 14px;
+      text-align: left;
+      animation: fadeDown 0.22s ease;
+    }
+    .mm-sub-node .sub-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #ff85dc;
+      background: rgba(255, 107, 214, 0.16);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .mm-sub-node b { display: block; font-size: 15px; color: #fff; margin-bottom: 4px; }
+    .mm-sub-node p { font-size: 12.5px; color: #c9d4ee; line-height: 1.5; }
+
+    .mm-synergy-node {
+      width: min(680px, 100%);
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.18), rgba(255, 77, 109, 0.18));
+      border: 2px solid #ffd166;
+      border-radius: 16px;
+      padding: 18px 20px;
+      text-align: center;
+      box-shadow: 0 0 28px rgba(255, 209, 102, 0.25);
+    }
+    .mm-synergy-node b { display: block; font-size: 17px; color: #ffd166; margin-bottom: 6px; }
+    .mm-synergy-node p { font-size: 13.5px; color: #fff4d6; line-height: 1.55; }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .art-card {
       background: #141828;
       border: 1px solid rgba(255, 255, 255, 0.1);
@@ -359,7 +540,8 @@
       <p>우리 오리지널 게임 기획 보드</p>
     </div>
 
-    <button class="nav-btn active" data-tab="weapons"><span class="nav-icon">⚔️</span> 무기 · 증강 탭</button>
+    <button class="nav-btn active" data-tab="weapons"><span class="nav-icon">⚔️</span> 무기 탭</button>
+    <button class="nav-btn" data-tab="augments"><span class="nav-icon">🌳</span> 증강 트리 (마인드맵)</button>
     <button class="nav-btn" data-tab="outfits"><span class="nav-icon">👕</span> 옷 · 코스튬 탭</button>
     <button class="nav-btn" data-tab="story"><span class="nav-icon">📖</span> 스토리 · 세계관 탭</button>
     <button class="nav-btn" data-tab="art"><span class="nav-icon">🎨</span> 컨셉 아트 탭</button>
@@ -378,6 +560,16 @@
         <div id="weaponList" class="weapon-list"></div>
         <div id="weaponDetail" class="detail-card"></div>
       </div>
+    </section>
+
+    <!-- 1-2. 증강 트리 (마인드맵) 탭 -->
+    <section id="tab-augments" class="tab-page">
+      <div class="page-header">
+        <h2>🌳 증강 트리 (마인드맵)</h2>
+        <p>무기를 고르고 <b>1단계 증강 카드를 클릭</b>하면, 아래로 <b>파생 뿌리(2단계 진화) → 최종 연결 시너지</b>까지 마인드맵처럼 펼쳐집니다!</p>
+      </div>
+      <div id="treeWeaponBar" class="tree-weapon-bar"></div>
+      <div id="mindmapStage" class="mindmap-stage"></div>
     </section>
 
     <!-- 2. 옷 · 코스튬 탭 -->
@@ -647,6 +839,156 @@
       `;
       outfitGrid.appendChild(card);
     });
+
+    // --- Interactive Mind-Map Augment Tree (클릭 시 뿌리로 내려가는 마인드맵!) ---
+    const AUG_BRANCHES = {
+      // Weapon -> Augment index (0..3) -> 2 sub-root evolutions!
+      greatsword: [
+        [
+          { tag: '파생 뿌리 A • 화염 극대화', name: '🔥 용암 검기 잔류', desc: '돌진하고 지나간 바닥에 3초간 불길이 남아 적들을 계속 태움' },
+          { tag: '파생 뿌리 B • 벽 바운드 특화', name: '💥 강철 벽 분쇄', desc: '돌진으로 벽에 처박으면 벽 바운드 피해 2배 + 보스 기절 1초' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 초고공 체공', name: '🌪️ 태풍 올려치기', desc: '보스가 공중에서 천천히 떨어져 공중 연타 찬스가 2배 길어짐' },
+          { tag: '파생 뿌리 B • 광역 쓸어담기', name: '⚡ 대검 회오리', desc: '올려칠 때 주변 잡몹까지 전부 공중으로 끌어올려 한 번에 베어버림' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 즉사급 처형', name: '💀 처형자의 일격', desc: '보스 체력이 30% 이하일 때 내려찍기 피해가 2.5배로 폭증' },
+          { tag: '파생 뿌리 B • 대지 파동', name: '🪨 이중 지진파', desc: '내려찍은 자리에 2연속 충격파가 터져 보스를 다시 살짝 띄움' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 절대 반격', name: '🛡️ 참격 되돌려주기', desc: '보스 공격 직전 회피 성공 시 200% 위력의 대검 카운터 자동 발동' },
+          { tag: '파생 뿌리 B • 각성 충전', name: '🔥 투지 폭발', desc: '회피 반격 성공마다 「힘의 개방」 각성 게이지 +30% 즉시 충전' }
+        ]
+      ],
+      fist: [
+        [
+          { tag: '파생 뿌리 A • 음속 추격', name: '💨 잔상 3연 펀치', desc: '음속 돌진 끝에 주먹 잔상이 3발 더 꽂히며 콤보 수 급증' },
+          { tag: '파생 뿌리 B • 벽 처박기', name: '🧱 벽 뚫기 펀치', desc: '보스를 경기장 끝 벽에 처박으며 추가 충격파 + 기절' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 공중 추격', name: '🐉 승룡 공중 연타', desc: '승룡권 직후 자동으로 공중 2연타 발차기가 이어짐' },
+          { tag: '파생 뿌리 B • 각성 폭증', name: '🔥 용의 기백', desc: '승룡권 명중 시 각성 게이지 대폭 충전 + 공격속도 3초 상승' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 무한 바운드', name: '🪨 지진 리바운드', desc: '바닥에 꽂힌 보스가 다시 높게 튀어 올라 무한 공중 콤보 연결' },
+          { tag: '파생 뿌리 B • 광역 파쇄', name: '💥 운석 철퇴권', desc: '찍기 범위가 2배 넓어지며 웨이브 잡몹을 한 방에 증발' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 극한 위빙', name: '🥊 복서 카운터 3연타', desc: '저스트 회피 성공 시 슬로우 모션 속에서 복부 3연타 자동 작렬' },
+          { tag: '파생 뿌리 B • 피지컬 회복', name: '❤️ 투혼 회복', desc: '저스트 회피 성공마다 체력 +10 회복 & 1초 무적' }
+        ]
+      ],
+      katana: [
+        [
+          { tag: '파생 뿌리 A • 지연 폭발', name: '⚡ 발도 시차 참격', desc: '스쳐 지나간 0.5초 뒤 보스 몸에서 3줄기 검기가 시간차 폭발!' },
+          { tag: '파생 뿌리 B • 연쇄 일섬', name: '🌩️ 번개 일섬', desc: '웨이브에서 일섬 사용 시 주변 적 6명에게 연쇄 번개 전이' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 검기 파동', name: '🌙 쌍월아 베기', desc: '올려베기 시 초승달 검기가 2연속으로 발사되어 공중 추가 타격' },
+          { tag: '파생 뿌리 B • 치명 극대화', name: '✨ 약점 베기', desc: '공중에 뜬 보스에게 들어가는 모든 베기가 100% 치명타' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 출혈 폭파', name: '🌸 만개 (출혈 폭발)', desc: '보스에게 쌓인 출혈 피해를 내려찍기 한 방에 전부 터뜨림' },
+          { tag: '파생 뿌리 B • 고속 낙하', name: '💨 신월 낙하', desc: '내려찍기 후딜레이 0초! 바로 다음 찌르기로 연결 가능' }
+        ],
+        [
+          { tag: '파생 뿌리 A • 분신 검객', name: '👻 환영 발도', desc: '회피 자리에 분신이 남아 보스 등 뒤에서 추가 일섬' },
+          { tag: '파생 뿌리 B • 완벽 간파', name: '🗡️ 일섬 카운터', desc: '저스트 회피 성공 시 다음 공격 피해량 2배' }
+        ]
+      ]
+    };
+
+    // Fallback branches generator for axe / club / nunchuck / staff
+    function getBranchesFor(wepId, idx, aug) {
+      if (AUG_BRANCHES[wepId] && AUG_BRANCHES[wepId][idx]) return AUG_BRANCHES[wepId][idx];
+      return [
+        { tag: '파생 뿌리 A • 위력 특화', name: `${aug.name} : 극대화`, desc: `${aug.name}의 피해량 +45% 상승 및 타격 충격파 범위 대폭 확대` },
+        { tag: '파생 뿌리 B • 연계 특화', name: `${aug.name} : 연쇄 콤보`, desc: `${aug.name} 명중 직후 다음 슬라이드 기술의 피해량 +35% & 각성 게이지 추가 충전` }
+      ];
+    }
+
+    let treeWeaponId = 'greatsword';
+    let expandedAugIdx = 0; // Currently clicked 1st-level augment node
+
+    const treeWeaponBar = document.getElementById('treeWeaponBar');
+    const mindmapStage = document.getElementById('mindmapStage');
+
+    function renderMindMap() {
+      // Weapon selector pills
+      treeWeaponBar.innerHTML = '';
+      WEAPONS.forEach(w => {
+        const btn = document.createElement('button');
+        btn.className = 'tree-wep-btn' + (w.id === treeWeaponId ? ' active' : '');
+        btn.textContent = `${w.icon} ${w.name}`;
+        btn.addEventListener('click', () => {
+          treeWeaponId = w.id;
+          expandedAugIdx = 0;
+          renderMindMap();
+        });
+        treeWeaponBar.appendChild(btn);
+      });
+
+      const cur = WEAPONS.find(w => w.id === treeWeaponId);
+      const selectedAug = cur.augs[expandedAugIdx];
+      const subRoots = getBranchesFor(cur.id, expandedAugIdx, selectedAug);
+
+      const level1Html = cur.augs.map((a, idx) => `
+        <div class="mm-node-wrap">
+          <div class="mm-drop-line"></div>
+          <div class="mm-node ${idx === expandedAugIdx ? 'expanded' : ''}" data-aug-idx="${idx}">
+            <span class="slot-pill">${a.slot}</span>
+            <b>${a.name}</b>
+            <p>${a.desc}</p>
+            <div class="click-tip">${idx === expandedAugIdx ? '▼ 아래 뿌리 펼쳐짐' : '클릭해서 뿌리 펼치기 ▾'}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const level2Html = subRoots.map(sr => `
+        <div class="mm-node-wrap">
+          <div class="mm-drop-line sub"></div>
+          <div class="mm-sub-node">
+            <span class="sub-tag">${sr.tag}</span>
+            <b>${sr.name}</b>
+            <p>${sr.desc}</p>
+          </div>
+        </div>
+      `).join('');
+
+      mindmapStage.innerHTML = `
+        <div class="mm-level-label">ROOT • 선택 무기</div>
+        <div class="mm-root-node">
+          <b>${cur.icon} ${cur.name}</b>
+          <span>${cur.role}</span>
+        </div>
+
+        <div class="mm-stem"></div>
+        <div class="mm-branch-bar"></div>
+        <div class="mm-row">${level1Html}</div>
+
+        <div class="mm-stem cyan"></div>
+        <div class="mm-level-label">2단계 파생 뿌리 • [${selectedAug.name}] 선택됨</div>
+        <div class="mm-branch-bar sub"></div>
+        <div class="mm-row sub-row">${level2Html}</div>
+
+        <div class="mm-stem gold"></div>
+        <div class="mm-level-label">FINAL SYNERGY • 증강 연결 최종 진화</div>
+        <div class="mm-synergy-node">
+          <b>🔗 ${cur.synergyName}</b>
+          <p>${cur.synergyDesc}</p>
+        </div>
+      `;
+
+      // Bind clicks on 1st-level augment nodes
+      mindmapStage.querySelectorAll('.mm-node').forEach(node => {
+        node.addEventListener('click', () => {
+          expandedAugIdx = Number(node.dataset.augIdx);
+          renderMindMap();
+        });
+      });
+    }
+    renderMindMap();
   </script>
 </body>
 </html>
