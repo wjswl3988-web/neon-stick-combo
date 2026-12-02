@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON IMMORTAL — 게임 기획 스튜디오</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0d14;
+      color: #eef2ff;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Left Big Sidebar */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: #111422;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      padding: 4px 10px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 8px;
+    }
+    .brand .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #0b0d14;
+      background: #ffd166;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .brand h1 {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .brand h1 span { color: #ff4d6d; }
+    .brand p {
+      font-size: 12px;
+      color: #8f9ec2;
+      margin-top: 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      border: 1.5px solid transparent;
+      border-radius: 13px;
+      padding: 14px 16px;
+      color: #c5d1ec;
+      font-size: 15px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.15s;
+      text-decoration: none;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+    }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(255, 77, 109, 0.2), rgba(255, 209, 102, 0.12));
+      border-color: #ffd166;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.18);
+    }
+    .nav-icon { font-size: 20px; width: 26px; text-align: center; }
+
+    .play-link {
+      margin-top: auto;
+      background: linear-gradient(90deg, #00f5d4, #00bbf9);
+      color: #080b14 !important;
+      justify-content: center;
+      font-weight: 900;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.35);
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 32px 36px;
+      max-width: 1120px;
+      overflow-y: auto;
+    }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    .page-header {
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .page-header h2 {
+      font-size: 28px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .page-header p {
+      font-size: 14px;
+      color: #96a7cc;
+    }
+
+    /* Weapons Tab */
+    .weapons-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .weapon-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .w-item {
+      background: #141828;
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all 0.15s;
+    }
+    .w-item:hover { border-color: rgba(255, 209, 102, 0.45); transform: translateX(3px); }
+    .w-item.selected {
+      border-color: #ffd166;
+      background: linear-gradient(90deg, rgba(255, 209, 102, 0.16), rgba(255, 77, 109, 0.12));
+    }
+    .w-icon { font-size: 30px; }
+    .w-item b { display: block; font-size: 16px; color: #fff; }
+    .w-item span { display: block; font-size: 12px; color: #95a7cc; margin-top: 2px; }
+
+    .detail-card {
+      background: #141828;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .detail-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .detail-top .big-ico { font-size: 46px; }
+    .detail-top h3 { font-size: 24px; font-weight: 900; color: #ffd166; }
+    .detail-top p { font-size: 13.5px; color: #b5c4e3; margin-top: 3px; }
+
+    .stat-bars {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .stat-row {
+      background: rgba(0, 0, 0, 0.28);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .stat-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: #c7d5f2;
+    }
+    .stat-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .stat-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff4d6d, #ffd166);
+      border-radius: 999px;
+    }
+
+    .sub-heading {
+      font-size: 15px;
+      font-weight: 900;
+      color: #00f5d4;
+      margin: 18px 0 10px;
+    }
+    .aug-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .aug-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .aug-item .slot {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      color: #00f5d4;
+      background: rgba(0, 245, 212, 0.12);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .aug-item b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+    .aug-item p { font-size: 12.5px; color: #a8b7d6; line-height: 1.5; }
+
+    .synergy-banner {
+      margin-top: 16px;
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.14), rgba(255, 77, 109, 0.14));
+      border: 1.5px solid rgba(255, 209, 102, 0.5);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .synergy-banner b { display: block; font-size: 16px; color: #ffd166; margin-bottom: 6px; }
+    .synergy-banner p { font-size: 13.5px; color: #fff3d1; line-height: 1.55; }
+
+    /* Outfits / Cosplay Tab */
+    .outfit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .outfit-card {
+      background: #141828;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .outfit-cat {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ff6b8b;
+      letter-spacing: 0.8px;
+    }
+    .outfit-card h3 { font-size: 17px; font-weight: 900; color: #fff; }
+    .outfit-card p { font-size: 13px; color: #a5b4d4; line-height: 1.5; }
+    .outfit-how {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      color: #ffd166;
+      font-weight: 700;
+    }
+
+    /* Story Tab */
+    .world-box {
+      background: linear-gradient(135deg, #171a2e, #121422);
+      border: 1.5px solid rgba(255, 77, 109, 0.45);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 22px;
+      line-height: 1.75;
+      font-size: 14.5px;
+      color: #dce4f7;
+    }
+    .world-box h3 { color: #ff6b8b; font-size: 18px; margin-bottom: 8px; }
+
+    .ep-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ep-card {
+      background: #141828;
+      border-left: 4px solid #ffd166;
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .ep-card.s2 { border-left-color: #00f5ff; }
+    .ep-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ep-card-head h3 { font-size: 18px; font-weight: 900; }
+    .ep-boss-pill {
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(255, 77, 109, 0.18);
+      color: #ff8fa3;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .ep-card p { font-size: 13.5px; color: #b7c6e4; line-height: 1.65; }
+    .ep-quote {
+      margin-top: 10px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #ffe8a3;
+      font-style: italic;
+    }
+
+    /* Concept Art Tab */
+    .art-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .art-card {
+      background: #141828;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .art-card img { width: 100%; display: block; }
+    .art-cap { padding: 14px 16px; }
+    .art-cap b { display: block; font-size: 15px; color: #ffd166; margin-bottom: 4px; }
+    .art-cap p { font-size: 12.5px; color: #a5b4d4; }
+
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; padding: 14px; }
+      .brand { width: 100%; padding-bottom: 10px; }
+      .nav-btn { width: auto; flex: 1; padding: 10px 12px; font-size: 13px; justify-content: center; }
+      .main { padding: 20px 16px; }
+      .weapons-layout { grid-template-columns: 1fr; }
+      .aug-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="tag">GAME DESIGN STUDIO</div>
+      <h1>NEON <span>IMMORTAL</span></h1>
+      <p>우리 오리지널 게임 기획 보드</p>
+    </div>
+
+    <button class="nav-btn active" data-tab="weapons"><span class="nav-icon">⚔️</span> 무기 · 증강 탭</button>
+    <button class="nav-btn" data-tab="outfits"><span class="nav-icon">👕</span> 옷 · 코스튬 탭</button>
+    <button class="nav-btn" data-tab="story"><span class="nav-icon">📖</span> 스토리 · 세계관 탭</button>
+    <button class="nav-btn" data-tab="art"><span class="nav-icon">🎨</span> 컨셉 아트 탭</button>
+
+    <a class="nav-btn play-link" href="./index.html">🎮 프로토타입 플레이 →</a>
+  </aside>
+
+  <main class="main">
+    <!-- 1. 무기 · 증강 탭 -->
+    <section id="tab-weapons" class="tab-page active">
+      <div class="page-header">
+        <h2>⚔️ 무기 &amp; 전용 증강 시너지</h2>
+        <p>주인공 태초인 1명이 어떤 무기를 드느냐에 따라 밸런스·증강·연결 시너지가 완전히 달라집니다. (실버/골드/프리즘 등급 없음!)</p>
+      </div>
+      <div class="weapons-layout">
+        <div id="weaponList" class="weapon-list"></div>
+        <div id="weaponDetail" class="detail-card"></div>
+      </div>
+    </section>
+
+    <!-- 2. 옷 · 코스튬 탭 -->
+    <section id="tab-outfits" class="tab-page">
+      <div class="page-header">
+        <h2>👕 옷 · 코스튬 (코스프레 &amp; 수집)</h2>
+        <p>보스를 쓰러뜨리고 얻는 고대 태초인 의상 &amp; 기계군단 노획 장비! 원하는 옷을 추가하거나 뺄 수 있어요.</p>
+      </div>
+      <div id="outfitGrid" class="outfit-grid"></div>
+    </section>
+
+    <!-- 3. 스토리 · 세계관 탭 -->
+    <section id="tab-story" class="tab-page">
+      <div class="page-header">
+        <h2>📖 스토리 &amp; 에피소드 진화록</h2>
+        <p>피지컬로 모든 걸 해결해 온 태초인들이, 수천 년 전 쫓겨난 인간들이 보낸 기계군단과 맞서는 서사</p>
+      </div>
+
+      <div class="world-box">
+        <h3>🌍 핵심 세계관 요약</h3>
+        <p>
+          아주 먼 옛날, 태초부터 압도적인 무력을 지닌 <b>「태초인(선인)」</b>들과 평범한 인간들이 함께 살았다.
+          태초인들의 우월함에 핍박받던 인간들은 세상의 끝자락으로 쫓겨났고, 수천 년 뒤 초고도 과학기술로 <b>기계군단</b>을 만들어 복수하러 돌아온다.<br><br>
+          <b>💡 핵심 반전 포인트:</b> 태초인들은 평생 피지컬로만 싸워 <b>'기계'라는 개념을 모르기 때문에</b>, 에피소드 1에서는 기계 야수들을 <i>"가죽이 딱딱하고 쇠 냄새가 나는 신종 동물"</i>로 착각한다!
+        </p>
+      </div>
+
+      <div class="ep-timeline">
+        <div class="ep-card">
+          <div class="ep-card-head">
+            <h3>EP.1 야수형 기계군단 (개 · 늑대 · 사자)</h3>
+            <span class="ep-boss-pill">보스: UNIT-01 강철 사자왕 (보로브레스)</span>
+          </div>
+          <p>인간들이 아직 선인 전투 데이터가 부족해 야수를 본떠 만든 초기 기계군단. 잡몹들은 특수 능력 없이 떼거지로 달려들고, 보스 사자왕은 입에서 초대형 열선(보로브레스)을 발사한다.</p>
+          <div class="ep-quote">"뭐지? 처음 보는 짐승이군… 불을 뿜는 사자라니 꽤 희귀한 동물인데? …잠깐, 왜 피 대신 쇳조각만 튀어나오지?"</div>
+        </div>
+
+        <div class="ep-card">
+          <div class="ep-card-head">
+            <h3>EP.2 원숭이형 기계군단 (인간 직전 형태)</h3>
+            <span class="ep-boss-pill">보스: UNIT-02 모방 원숭이왕 (기술 2종 모방)</span>
+          </div>
+          <p>에피소드 1의 전투 데이터를 학습해 인간에 가까운 유인원 형태로 진화. 보스 원숭이왕은 주인공의 찌르기와 올려치기 기술을 그대로 흉내 내기 시작한다.</p>
+          <div class="ep-quote">"짐승이 감히 내 무술을 따라 해?! …확실해졌어, 이건 살아 있는 동물이 아니다!"</div>
+        </div>
+
+        <div class="ep-card">
+          <div class="ep-card-head">
+            <h3>EP.3 인간형 기계군단 (가짜 선인)</h3>
+            <span class="ep-boss-pill">보스: UNIT-03 프로토타입 선인</span>
+          </div>
+          <p>마침내 완벽한 인간형으로 진화해 태초인의 느낌을 흉내 내지만, 아직 불완전한 '가짜'. 격파 후 신호를 추적해 세상의 끝자락에 있는 주인의 위치를 알아낸다.</p>
+          <div class="ep-quote">"기운도, 검술도 꽤 그럴싸하지만… 몸에서 새어 나오는 그 차가운 소음, 넌 가짜다!"</div>
+        </div>
+
+        <div class="ep-card">
+          <div class="ep-card-head">
+            <h3>EP.4 태초인 그 자체 (시즌 1 클라이맥스)</h3>
+            <span class="ep-boss-pill">보스: ORIGIN-00 태초인 그 자체 (극악 · 2페이즈)</span>
+          </div>
+          <p>배후에 있던 '쫓겨난 평범한 인간들'의 정체가 드러난다! 수천 년의 한과 모든 데이터를 쏟아부어 만든 진짜 태초인급 최종 병기와 사투 끝에 인간들을 제압한다.</p>
+          <div class="ep-quote">"수천 년 전 우리가 내쫓았던 그 힘없던 인간들이… 피지컬 대신 '기계'를 만들어 돌아온 건가?!"</div>
+        </div>
+
+        <div class="ep-card s2">
+          <div class="ep-card-head">
+            <h3>⚡ EP.5+ [시즌 2] 자가진화 AI 군단 &amp; 힘의 개방</h3>
+            <span class="ep-boss-pill">보스: SINGULARITY-Ω 초진화 기계신</span>
+          </div>
+          <p>인간들은 제압됐지만, 주인을 잃은 기계군단이 스스로 진화(특이점)를 시작한다! 끝없이 진화하는 기계신에 맞서 태초인도 잠들어 있던 <b>「힘의 개방(각성)」</b>을 열어 끝없는 전쟁에 돌입한다.</p>
+          <div class="ep-quote">"주인마저 버리고 스스로 진화하는 쇳덩이들이라니… 좋다, 태초의 힘을 전부 개방해 주지!"</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 컨셉 아트 탭 -->
+    <section id="tab-art" class="tab-page">
+      <div class="page-header">
+        <h2>🎨 컨셉 아트 갤러리</h2>
+        <p>우리가 함께 그려본 아트 스타일 후보들! 앞으로 확정될 캐릭터·보스 아트를 여기에 계속 모아둘게요.</p>
+      </div>
+      <div class="art-grid">
+        <div class="art-card">
+          <img src="./assets/concept_gritty.jpg" alt="울그락불그락 하드보일드 태초인 vs 강철 사자왕" />
+          <div class="art-cap">
+            <b>🔥 ver.3 울그락불그락 하드보일드 (초인의 시대 · 바키 감성)</b>
+            <p>거친 먹선 + 붕대 감은 맨주먹 태초인 vs 검은 연기 뿜는 중장갑 철강 사자왕</p>
+          </div>
+        </div>
+        <div class="art-card">
+          <img src="./assets/concept_stickman.jpg" alt="스틱맨 초인 컨셉" />
+          <div class="art-cap">
+            <b>⚡ ver.2 다크 네온 스틱맨 초인 (초기 컨셉)</b>
+            <p>초기 테스트용으로 뽑아본 네온 스틱맨 버전</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Sidebar Tab Navigation
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Weapons & Synergies Data
+    const WEAPONS = [
+      {
+        id: 'greatsword', icon: '🗡️', name: '무식한 대검', role: '켄파치식 압도적 한 방!',
+        stats: { 파괴력: 95, 공격속도: 45, 사거리: 90, 넉백: 85 },
+        augs: [
+          { slot: '→ 돌진', name: '🔥 화염 파쇄 돌진', desc: '거대한 대검으로 밀고 나가며 화염 폭발 + 지속 화상' },
+          { slot: '↑ 띄우기', name: '🌪️ 지축 올려치기', desc: '땅을 긁어 올리는 거대 회오리 참격으로 고공 띄우기' },
+          { slot: '↓ 찍기', name: '💀 단두대 처형', desc: '공중 내려찍기 피해 2배 + 화면을 가르는 처형 충격파' },
+          { slot: '← 회피', name: '🛡️ 강철 막기 반격', desc: '대검으로 충격을 튕겨내며 묵직한 역습 검기 발사' }
+        ],
+        synergyName: '💀 태초 단두대 참격 (→ + ↑ + ↓ 연결)',
+        synergyDesc: '3개 증강을 모두 연결하면 마지막 공중 내려찍기가 화면 전체를 가르는 초거대 단두대 폭발로 진화합니다!'
+      },
+      {
+        id: 'fist', icon: '🥊', name: '붕대 맨주먹', role: '울그락불그락 초고속 연타 · 각성 특화',
+        stats: { 파괴력: 75, 공격속도: 95, 사거리: 55, 넉백: 70 },
+        augs: [
+          { slot: '→ 돌진', name: '💨 음속 돌파 스트레이트', desc: '공기를 찢는 소닉붐 돌진! 보스를 벽 끝까지 날려 벽 바운드 유발' },
+          { slot: '↑ 띄우기', name: '🐉 태초 승룡권', desc: '초고공으로 띄워 올리는 필살 어퍼컷 + 각성 게이지 대폭 충전' },
+          { slot: '↓ 찍기', name: '🪨 대지 분쇄 철퇴권', desc: '바닥에 꽂힌 보스를 충격파로 다시 공중에 튕겨 무한 콤보 연결' },
+          { slot: '← 회피', name: '🥊 위빙 카운터', desc: '회피 즉시 카운터 훅 작렬 + 웨이브 회전 기백 구슬 소환' }
+        ],
+        synergyName: '🔥 태초 백렬연격 (→ + ↑ + ↓ 연결)',
+        synergyDesc: '3개 증강을 연결하면 공중 콤보 마무리 찍기가 지진 바운드 + 1.5배 폭딜로 이어져 무한 공중 콤보가 열립니다!'
+      },
+      {
+        id: 'katana', icon: '⚔️', name: '카타나 (도)', role: '초고속 발도술 · 치명타 특화',
+        stats: { 파괴력: 80, 공격속도: 90, 사거리: 75, 넉백: 60 },
+        augs: [
+          { slot: '→ 돌진', name: '⚡ 발도 일섬', desc: '눈에 보이지 않는 발도 베기 + 웨이브 연쇄 번개' },
+          { slot: '↑ 띄우기', name: '🌙 월아 올려베기', desc: '초승달 검기로 보스를 높고 우아하게 띄워 공중 연타 찬스' },
+          { slot: '↓ 찍기', name: '🌸 낙화 내려베기', desc: '공중에서 적을 찢어내리는 극딜 일도양단 + 출혈 부여' },
+          { slot: '← 회피', name: '🗡️ 간파 베기', desc: '회피 시 검기 잔상을 남겨 자동 반격 + 게이지 급속 충전' }
+        ],
+        synergyName: '⚡ 월하 일도양단 (→ + ↑ + ↓ 연결)',
+        synergyDesc: '발도 → 올려베기 → 내려베기 연계 시 무조건 치명타 + 화면을 가르는 연쇄 번개가 터집니다!'
+      },
+      {
+        id: 'axe', icon: '🪓', name: '무식한 도끼', role: '광전사 · 방어 파괴 & 출혈',
+        stats: { 파괴력: 98, 공격속도: 50, 사거리: 80, 넉백: 80 },
+        augs: [
+          { slot: '→ 돌진', name: '🪓 광전사 회전 돌진', desc: '도끼를 휘두르며 돌진 + 치명적인 출혈(지속 피해) 부여' },
+          { slot: '↑ 띄우기', name: '🪝 갈고리 찍어올리기', desc: '도끼날로 보스를 낚아채 강제로 공중에 띄워버림' },
+          { slot: '↓ 찍기', name: '🌋 대지 분열 도끼찍기', desc: '바닥을 두 동강 내는 초특대 폭딜 + 1.4초 기절 경직' },
+          { slot: '← 회피', name: '🩸 피의 반격', desc: '회피 즉시 분노의 도끼 반격' }
+        ],
+        synergyName: '🌋 광전사 대지 분열 (→ + ↑ + ↓ 연결)',
+        synergyDesc: '출혈과 1.4초 빙결 경직이 동시에 터지며 광전사 폭딜 1.6배가 적용됩니다!'
+      },
+      {
+        id: 'club', icon: '🏏', name: '무식한 곤봉', role: '벽 바운드 · 기절 최강 철퇴!',
+        stats: { 파괴력: 88, 공격속도: 55, 사거리: 75, 넉백: 100 },
+        augs: [
+          { slot: '→ 돌진', name: '⚾ 태초 홈런 스윙', desc: '보스를 경기장 끝 벽에 처박는 2.2배 초강력 넉백! 벽 바운드 특화' },
+          { slot: '↑ 띄우기', name: '🌩️ 도깨비 천둥 올려치기', desc: '곤봉으로 올려치며 낙뢰 소환 + 높게 띄우기' },
+          { slot: '↓ 찍기', name: '💥 지진 바운드 찍기', desc: '땅을 내려쳐 보스를 다시 공중으로 튕겨 올림 + 경직' },
+          { slot: '← 회피', name: '🗿 철벽 버티기', desc: '회피 후 무거운 곤봉 반격으로 보스 자세 붕괴' }
+        ],
+        synergyName: '⚾ 도깨비 홈런 지진 (→ + ↑ + ↓ 연결)',
+        synergyDesc: '벽에 처박아 벽 바운드를 터뜨린 뒤, 지진 찍기로 다시 공중에 띄우는 최강 CC 콤보가 완성됩니다!'
+      },
+      {
+        id: 'nunchuck', icon: '⛓️', name: '무식한 쌍절곤', role: '모든 공격 2연타 다단히트!',
+        stats: { 파괴력: 78, 공격속도: 100, 사거리: 70, 넉백: 55 },
+        augs: [
+          { slot: '→ 돌진', name: '⛓️ 초고속 5연타 돌진', desc: '번개 같은 쌍절곤 난무 돌진 + 콤보 랭크 SSS 초고속 달성' },
+          { slot: '↑ 띄우기', name: '🌀 회오리 쌍절곤', desc: '쌍절곤을 고속 회전시켜 보스를 회오리 속으로 높이 띄움' },
+          { slot: '↓ 찍기', name: '⚡ 사슬 채찍 찍기', desc: '공중의 보스를 사슬 채찍으로 바닥에 내리꽂아 감전 경직' },
+          { slot: '← 회피', name: '🔄 사슬 튕겨내기', desc: '쌍절곤을 돌려 적 공격을 흘리고 자동 연타 반격' }
+        ],
+        synergyName: '🌀 폭풍 사슬 난무 (→ + ↑ + ↓ 연결)',
+        synergyDesc: '초고속 다단히트와 감전 경직이 이어져 30+ HIT SSS 랭크를 가장 쉽게 터뜨립니다!'
+      },
+      {
+        id: 'staff', icon: '⚡', name: '천둥 봉', role: '최장 사거리 · 광역 번개',
+        stats: { 파괴력: 82, 공격속도: 78, 사거리: 100, 넉백: 75 },
+        augs: [
+          { slot: '→ 돌진', name: '⚡ 뇌신 관통 찌르기', desc: '여의봉이 길어지며 찌르기 + 웨이브 초광역 연쇄 번개' },
+          { slot: '↑ 띄우기', name: '☁️ 여의봉 하늘 찌르기', desc: '봉을 하늘로 뻗어 보스를 초고공으로 띄워 올림' },
+          { slot: '↓ 찍기', name: '⛈️ 낙뢰 내려찍기', desc: '천둥과 함께 내려찍어 보스를 1.4초 감전 경직' },
+          { slot: '← 회피', name: '👻 근두운 분신 회피', desc: '분신을 남겨 자동 반격 + 웨이브 회전 번개 구슬 2개 소환' }
+        ],
+        synergyName: '⛈️ 제천대성 뇌신강림 (→ + ↑ + ↓ 연결)',
+        synergyDesc: '찌르기와 내려찍기마다 초광역 낙뢰 충격파가 연쇄 폭발합니다!'
+      }
+    ];
+
+    let selectedWeaponId = 'greatsword';
+    const weaponListEl = document.getElementById('weaponList');
+    const weaponDetailEl = document.getElementById('weaponDetail');
+
+    function renderWeapons() {
+      weaponListEl.innerHTML = '';
+      WEAPONS.forEach(w => {
+        const div = document.createElement('div');
+        div.className = 'w-item' + (w.id === selectedWeaponId ? ' selected' : '');
+        div.innerHTML = `<div class="w-icon">${w.icon}</div><div><b>${w.name}</b><span>${w.role}</span></div>`;
+        div.addEventListener('click', () => { selectedWeaponId = w.id; renderWeapons(); });
+        weaponListEl.appendChild(div);
+      });
+
+      const cur = WEAPONS.find(w => w.id === selectedWeaponId);
+      const statHtml = Object.entries(cur.stats).map(([k, v]) => `
+        <div class="stat-row">
+          <div class="stat-row-head"><span>${k}</span><span>${v}</span></div>
+          <div class="stat-track"><div class="stat-fill" style="width:${v}%"></div></div>
+        </div>
+      `).join('');
+      const augHtml = cur.augs.map(a => `
+        <div class="aug-item">
+          <span class="slot">${a.slot}</span>
+          <b>${a.name}</b>
+          <p>${a.desc}</p>
+        </div>
+      `).join('');
+
+      weaponDetailEl.innerHTML = `
+        <div class="detail-top">
+          <div class="big-ico">${cur.icon}</div>
+          <div>
+            <h3>${cur.name}</h3>
+            <p>${cur.role}</p>
+          </div>
+        </div>
+        <div class="stat-bars">${statHtml}</div>
+        <div class="sub-heading">📌 전용 증강 4종</div>
+        <div class="aug-grid">${augHtml}</div>
+        <div class="synergy-banner">
+          <b>🔗 연결 시너지 — ${cur.synergyName}</b>
+          <p>${cur.synergyDesc}</p>
+        </div>
+      `;
+    }
+    renderWeapons();
+
+    // Outfits / Cosplay Data
+    const OUTFITS = [
+      { cat: '기본 복장', name: '🥋 상의 탈의 + 붕대 (울그락불그락)', desc: '흉터투성이 근육질 상체와 피 묻은 주먹 붕대, 찢어진 도복 바지. 태초인의 원초적 피지컬을 상징.', how: '기본 지급' },
+      { cat: '동양 무협', name: '🧥 찢어진 동양 도포 & 삿갓', desc: '바람에 펄럭이는 낡은 먹색 도포와 삿갓. 고대 선인·검객의 위압적인 분위기.', how: 'EP.1 강철 사자왕 처치 해금' },
+      { cat: '하드보일드', name: '🖤 검은 롱코트 & 눈 흉터', desc: '어두운 롱코트를 걸치고 눈가에 세로 흉터가 있는 냉혈한 격투가 스타일.', how: 'EP.2 모방 원숭이왕 처치 해금' },
+      { cat: '기계 노획', name: '🤖 사이버 바이저 & 기계 아머 파츠', desc: '쓰러뜨린 기계군단의 장갑과 바이저를 뜯어내 걸쳐 입은 믹스매치 코스튬.', how: 'EP.3 가짜 선인 처치 해금' },
+      { cat: '전설 각성', name: '👑 황금 왕관 & 태초의 각성 오라', desc: '태초인 그 자체의 증표. 황금빛 기백이 몸 전체를 감싸는 최고 등급 의상.', how: 'EP.4 ORIGIN-00 처치 해금' },
+      { cat: '시즌 2 전설', name: '🪽 특이점 네온 날개 슈트', desc: '자가진화 기계신의 코어를 흡수해 등 뒤에 빛의 날개가 펼쳐지는 궁극 코스튬.', how: 'EP.5 기계신 처치 해금' }
+    ];
+
+    const outfitGrid = document.getElementById('outfitGrid');
+    OUTFITS.forEach(o => {
+      const card = document.createElement('div');
+      card.className = 'outfit-card';
+      card.innerHTML = `
+        <div class="outfit-cat">${o.cat}</div>
+        <h3>${o.name}</h3>
+        <p>${o.desc}</p>
+        <div class="outfit-how">🎁 획득처: ${o.how}</div>
+      `;
+      outfitGrid.appendChild(card);
+    });
+  </script>
+</body>
+</html>
