@@ -169,6 +169,9 @@
         { id: 'fist', label: '붕대 맨주먹' },
         { id: 'katana', label: '카타나 (도)' },
         { id: 'greatsword', label: '무식한 대검' },
+        { id: 'axe', label: '무식한 도끼' },
+        { id: 'club', label: '무식한 곤봉' },
+        { id: 'nunchuck', label: '무식한 쌍절곤' },
         { id: 'staff', label: '천둥 봉' }
       ]
     },
@@ -2207,6 +2210,108 @@
       c.lineTo(fHand.x - nx * 6, fHand.y - ny * 6);
       c.closePath();
       c.fill();
+      c.stroke();
+      c.restore();
+    } else if (wep === 'axe') {
+      // Brutal Massive Double-Headed Battle Axe!
+      const dx = swordTip.x - fHand.x;
+      const dy = swordTip.y - fHand.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const nx = -uy, ny = ux;
+      const headX = fHand.x + ux * (len * 0.85);
+      const headY = fHand.y + uy * (len * 0.85);
+      c.save();
+      // Heavy iron shaft
+      c.strokeStyle = '#3b2f2f';
+      c.lineWidth = 5.5;
+      c.beginPath();
+      c.moveTo(fHand.x - ux * 16, fHand.y - uy * 16);
+      c.lineTo(headX + ux * 12, headY + uy * 12);
+      c.stroke();
+      // Massive double axe blades
+      c.fillStyle = '#252834';
+      c.strokeStyle = glow;
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(headX - ux * 8, headY - uy * 8);
+      c.quadraticCurveTo(headX + nx * 24, headY + ny * 24, headX + ux * 16 + nx * 22, headY + uy * 16 + ny * 22);
+      c.lineTo(headX + ux * 10, headY + uy * 10);
+      c.lineTo(headX + ux * 16 - nx * 22, headY + uy * 16 - ny * 22);
+      c.quadraticCurveTo(headX - nx * 24, headY - ny * 24, headX - ux * 8, headY - uy * 8);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    } else if (wep === 'club') {
+      // Brutal Heavy Spiked Iron Kanabo (도깨비 철퇴 곤봉!)
+      const dx = swordTip.x - fHand.x;
+      const dy = swordTip.y - fHand.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const nx = -uy, ny = ux;
+      const endX = fHand.x + ux * (len * 1.08);
+      const endY = fHand.y + uy * (len * 1.08);
+      c.save();
+      c.fillStyle = '#2b2d38';
+      c.strokeStyle = '#09080f';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(fHand.x + nx * 3.5, fHand.y + ny * 3.5);
+      c.lineTo(endX + nx * 11, endY + ny * 11);
+      c.arc(endX, endY, 11, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+      c.lineTo(fHand.x - nx * 3.5, fHand.y - ny * 3.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      // Iron Spikes along the club!
+      c.fillStyle = glow;
+      for (let sIdx = 1; sIdx <= 4; sIdx++) {
+        const frac = 0.35 + sIdx * 0.16;
+        const px = fHand.x + ux * len * frac;
+        const py = fHand.y + uy * len * frac;
+        const w = 5 + sIdx * 1.8;
+        c.beginPath();
+        c.arc(px + nx * (w + 2), py + ny * (w + 2), 2.8, 0, Math.PI * 2);
+        c.arc(px - nx * (w + 2), py - ny * (w + 2), 2.8, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    } else if (wep === 'nunchuck') {
+      // Brutal Oversized Heavy Steel Nunchucks (무식한 쌍절곤!)
+      const dx = swordTip.x - fHand.x;
+      const dy = swordTip.y - fHand.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const bar1EndX = fHand.x + ux * 32;
+      const bar1EndY = fHand.y + uy * 32;
+      const swing = Math.sin(time * 14) * 0.7;
+      const ang2 = Math.atan2(uy, ux) + 1.1 + swing;
+      const chainEndX = bar1EndX + Math.cos(ang2) * 18;
+      const chainEndY = bar1EndY + Math.sin(ang2) * 18;
+      const bar2EndX = chainEndX + Math.cos(ang2 + 0.35) * 34;
+      const bar2EndY = chainEndY + Math.sin(ang2 + 0.35) * 34;
+      c.save();
+      // Glowing Chain
+      c.strokeStyle = glow;
+      c.lineWidth = 3;
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      c.moveTo(bar1EndX, bar1EndY);
+      c.lineTo(chainEndX, chainEndY);
+      c.stroke();
+      c.setLineDash([]);
+      // Heavy Steel Bar 1 & Bar 2
+      c.strokeStyle = '#2b2d38';
+      c.lineWidth = 9.5;
+      c.beginPath();
+      c.moveTo(fHand.x - ux * 4, fHand.y - uy * 4);
+      c.lineTo(bar1EndX, bar1EndY);
+      c.moveTo(chainEndX, chainEndY);
+      c.lineTo(bar2EndX, bar2EndY);
+      c.stroke();
+      c.strokeStyle = glow;
+      c.lineWidth = 2.5;
       c.stroke();
       c.restore();
     } else if (wep === 'staff') {
