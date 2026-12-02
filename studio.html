@@ -840,21 +840,39 @@
       outfitGrid.appendChild(card);
     });
 
-    // --- Interactive Mind-Map Augment Tree (기술 1~3단 + 4대 속성 물/불/바람/번개 연결!) ---
-    const SKILL_STEPS = [
-      { step: 1, name: '🌊 검기 1단 (초급)', desc: '대검을 휘두를 때 전방으로 짧은 검기가 날아감 (근~중거리)' },
-      { step: 2, name: '🌊 검기 2단 (장거리)', desc: '검기가 더 굵고 강해져 화면 절반 이상 멀리 관통하며 날아감' },
-      { step: 3, name: '🌊 검기 3단 (대왕 검기!)', desc: '화면 끝까지 모든 적을 뚫고 가르는 압도적인 초거대 검기!!' }
-    ];
+    // --- Interactive Mind-Map Augment Tree (기술 선택 + 1~3단 성장 + 4대 속성 연결!) ---
+    const SKILL_TREES = {
+      wave: {
+        id: 'wave',
+        icon: '🌊',
+        name: '검기 뿌리 (원거리)',
+        steps: [
+          { step: 1, name: '검기 1단 (초급)', desc: '대검을 휘두를 때 전방으로 짧은 검기가 날아감 (근~중거리)' },
+          { step: 2, name: '검기 2단 (장거리)', desc: '검기가 더 굵고 강해져 화면 절반 이상 멀리 관통하며 날아감' },
+          { step: 3, name: '검기 3단 (대왕 검기!)', desc: '화면 끝까지 모든 적을 뚫고 가르는 압도적인 초거대 검기!!' }
+        ]
+      },
+      dash: {
+        id: 'dash',
+        icon: '💨',
+        name: '돌진 찌르기 뿌리 (공격 + 회피 겸용)',
+        steps: [
+          { step: 1, name: '돌진 찌르기 1단', desc: '대검을 앞으로 내밀고 빠르게 돌진! 적을 뚫으며 위치 이동(회피)' },
+          { step: 2, name: '무적 돌진 2단', desc: '돌진 중 완전 무적(보스 공격 회피 가능!) + 더 길게 관통 돌파' },
+          { step: 3, name: '잔상 광속 일섬 3단!', desc: '보스 공격을 관통 회피하며 지나간 자리에 대검 잔상 폭발!!' }
+        ]
+      }
+    };
 
     const ELEMENTS = [
-      { id: 'water', icon: '💧', name: '물 (둔화)', color: '#38bdf8', desc: '휘두르기·검기에 맞은 적들의 이동/공격 속도가 느려짐', comboPrefix: '해일', comboEffect: '맞은 적 전체를 강하게 느리게(둔화) 만듦!' },
-      { id: 'fire',  icon: '🔥', name: '불 (화상)', color: '#ff6b35', desc: '맞은 적들이 불타오르며 지속 화상 데미지를 입음', comboPrefix: '화염', comboEffect: '지나간 자리의 모든 적을 활활 불태워 지속 화상 폭딜!' },
-      { id: 'wind',  icon: '🌪️', name: '바람 (밀쳐내기)', color: '#34d399', desc: '맞은 적들이 뒤로 시원하게 쫙 밀려남 (벽 바운드 각!)', comboPrefix: '태풍', comboEffect: '화면 끝 벽까지 적과 보스를 싹 밀어붙여 벽 충돌 유발!' },
-      { id: 'bolt',  icon: '⚡', name: '번개 (마비)', color: '#facc15', desc: '맞은 적들이 찌지직 감전되어 잠깐 마비(경직)됨', comboPrefix: '뇌전', comboEffect: '맞은 모든 적과 보스를 순간 마비시켜 후속 콤보 찬스 생성!' }
+      { id: 'water', icon: '💧', name: '물 (둔화)', color: '#38bdf8', desc: '맞은 적들의 이동/공격 속도가 느려짐', comboPrefix: '해일', comboEffect: '지나간 자리와 맞은 적 전체를 강하게 느리게(둔화) 만듦!' },
+      { id: 'fire',  icon: '🔥', name: '불 (화상)', color: '#ff6b35', desc: '맞은 적들이 불타오르며 지속 화상 데미지를 입음', comboPrefix: '화염', comboEffect: '지나간 경로에 불길이 남아 모든 적을 활활 불태움!' },
+      { id: 'wind',  icon: '🌪️', name: '바람 (밀쳐내기)', color: '#34d399', desc: '맞은 적들이 뒤로 시원하게 쫙 밀려남 (벽 바운드 각!)', comboPrefix: '태풍', comboEffect: '적과 보스를 화면 끝 벽까지 싹 밀어붙여 벽 충돌 유발!' },
+      { id: 'bolt',  icon: '⚡', name: '번개 (마비)', color: '#facc15', desc: '맞은 적들이 찌지직 감전되어 잠깐 마비(경직)됨', comboPrefix: '뇌전', comboEffect: '스쳐 지나간 모든 적과 보스를 순간 마비시켜 후속 콤보 찬스!' }
     ];
 
     let treeWeaponId = 'greatsword';
+    let selectedTreeId = 'dash';
     let selectedStep = 3;
     let selectedElemId = 'fire';
 
@@ -875,15 +893,27 @@
       });
 
       const cur = WEAPONS.find(w => w.id === treeWeaponId);
-      const stepObj = SKILL_STEPS.find(s => s.step === selectedStep) || SKILL_STEPS[0];
+      const activeTree = SKILL_TREES[selectedTreeId] || SKILL_TREES.wave;
+      const stepObj = activeTree.steps.find(s => s.step === selectedStep) || activeTree.steps[0];
       const elemObj = ELEMENTS.find(e => e.id === selectedElemId) || ELEMENTS[0];
 
-      const stepsHtml = SKILL_STEPS.map(s => `
+      const treeSwitchHtml = Object.values(SKILL_TREES).map(tr => `
+        <div class="mm-node-wrap">
+          <div class="mm-drop-line"></div>
+          <div class="mm-node ${tr.id === selectedTreeId ? 'expanded' : ''}" data-tree="${tr.id}">
+            <span class="slot-pill">기술 뿌리</span>
+            <b>${tr.icon} ${tr.name}</b>
+            <div class="click-tip">${tr.id === selectedTreeId ? '▼ 1·2·3단 펼쳐짐' : '클릭해서 뿌리 전환 ▾'}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const stepsHtml = activeTree.steps.map(s => `
         <div class="mm-node-wrap">
           <div class="mm-drop-line"></div>
           <div class="mm-node ${s.step === selectedStep ? 'expanded' : ''}" data-step="${s.step}">
             <span class="slot-pill">${s.step}단계</span>
-            <b>${s.name}</b>
+            <b>${activeTree.icon} ${s.name}</b>
             <p>${s.desc}</p>
             <div class="click-tip">${s.step === selectedStep ? '✓ 선택됨' : '클릭해서 선택'}</div>
           </div>
@@ -910,23 +940,34 @@
         </div>
 
         <div class="mm-stem"></div>
-        <div class="mm-level-label">1번 뿌리 • 검기 성장 트리 (1단 → 2단 → 3단 클릭!)</div>
+        <div class="mm-level-label">1단계 • 무기 기술 뿌리 선택 (클릭해서 전환!)</div>
+        <div class="mm-branch-bar" style="width:52%;"></div>
+        <div class="mm-row sub-row">${treeSwitchHtml}</div>
+
+        <div class="mm-stem"></div>
+        <div class="mm-level-label">2단계 • [${activeTree.name}] 1단 → 2단 → 3단 성장</div>
         <div class="mm-branch-bar" style="width:70%;"></div>
         <div class="mm-row" style="grid-template-columns:repeat(3,1fr);">${stepsHtml}</div>
 
         <div class="mm-stem cyan"></div>
-        <div class="mm-level-label">2번 뿌리 • 4대 속성 부여 (물 · 불 · 바람 · 번개 클릭!)</div>
+        <div class="mm-level-label">3단계 • 4대 속성 부여 (물 · 불 · 바람 · 번개 클릭!)</div>
         <div class="mm-branch-bar sub" style="width:82%;"></div>
         <div class="mm-row">${elemsHtml}</div>
 
         <div class="mm-stem gold"></div>
         <div class="mm-level-label">FINAL LINK • 기술 + 속성 연결 결과</div>
         <div class="mm-synergy-node" style="border-color:${elemObj.color};">
-          <b style="color:${elemObj.color};">🔗 ${elemObj.icon} [${elemObj.comboPrefix} ${stepObj.name.replace('🌊 ', '')}]</b>
+          <b style="color:${elemObj.color};">🔗 ${elemObj.icon} [${elemObj.comboPrefix} ${stepObj.name}]</b>
           <p><b>${stepObj.desc}</b><br>+ ${elemObj.icon} <b>${elemObj.name}</b>: ${elemObj.comboEffect}</p>
         </div>
       `;
 
+      mindmapStage.querySelectorAll('[data-tree]').forEach(el => {
+        el.addEventListener('click', () => {
+          selectedTreeId = el.dataset.tree;
+          renderMindMap();
+        });
+      });
       mindmapStage.querySelectorAll('[data-step]').forEach(el => {
         el.addEventListener('click', () => {
           selectedStep = Number(el.dataset.step);
