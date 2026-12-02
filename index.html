@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON BLADE: STICK COMBO (프로토타입)</title>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -73,51 +73,56 @@
       </div>
     </div>
 
-    <!-- 시작 로비 화면 -->
+    <!-- 시작 로비 화면 (왼쪽 대형 무기 사이드 메뉴 + 오른쪽 상세/출격) -->
     <div id="lobbyOverlay" class="overlay">
-      <div class="panel lobby-panel">
-        <div class="badge" id="lobbyBadge">EPISODE 1 ~ 5 • 태초인 각성 업데이트</div>
-        <h1 class="title">NEON <span>IMMORTAL</span></h1>
-        <p class="subtitle">태초의 선인 vs 쫓겨난 인류의 기계군단 (v0.5)</p>
+      <div class="lobby-layout">
+        <!-- 왼쪽 대형 무기 선택 사이드 메뉴 -->
+        <aside class="weapon-sidebar">
+          <div class="sidebar-title">⚔️ 무기 선택</div>
+          <div id="weaponSideList" class="weapon-side-list"></div>
+        </aside>
 
-        <div class="episode-section">
-          <div class="section-title">🗺️ 에피소드 선택 (시즌 1 → 시즌 2)</div>
-          <div class="episode-grid">
-            <button id="ep1Btn" class="ep-btn selected" data-ep="1">
-              <b>EP.1 야수형 기계군단</b>
-              <span>🦁 강철 사자왕 (보로브레스)</span>
-            </button>
-            <button id="ep2Btn" class="ep-btn" data-ep="2">
-              <b>EP.2 원숭이형 기계군단</b>
-              <span>🐒 모방 원숭이왕 (기술 2종 모방)</span>
-            </button>
-            <button id="ep3Btn" class="ep-btn" data-ep="3">
-              <b>EP.3 인간형 (가짜 선인)</b>
-              <span>🤖 UNIT-03 (불완전 선인 모방)</span>
-            </button>
-            <button id="ep4Btn" class="ep-btn ep4-btn" data-ep="4">
-              <b>EP.4 태초인 그 자체</b>
-              <span>👑 ORIGIN-00 (2페이즈 각성)</span>
-            </button>
-            <button id="ep5Btn" class="ep-btn ep5-btn" data-ep="5">
-              <b>⚡ EP.5 [시즌2] 자가진화 AI 군단</b>
-              <span>👁️ SINGULARITY-Ω (초진화 기계신 • 힘의 개방 필수!)</span>
-            </button>
+        <!-- 오른쪽 메인 패널 -->
+        <div class="panel lobby-panel lobby-main">
+          <div class="badge" id="lobbyBadge">EPISODE 1 ~ 5 • 무기 &amp; 시너지 개편</div>
+          <h1 class="title">NEON <span>IMMORTAL</span></h1>
+          <p class="subtitle">무기를 고르면 밸런스·전용 증강·연결 시너지가 완전히 달라집니다</p>
+
+          <!-- 선택된 무기 상세 & 연결 시너지 미리보기 -->
+          <div id="weaponDetailBox" class="weapon-detail-box"></div>
+
+          <div class="episode-section">
+            <div class="section-title">🗺️ 에피소드 선택</div>
+            <div class="episode-grid">
+              <button id="ep1Btn" class="ep-btn selected" data-ep="1">
+                <b>EP.1 야수형 기계군단</b>
+                <span>🦁 강철 사자왕 (보로브레스)</span>
+              </button>
+              <button id="ep2Btn" class="ep-btn" data-ep="2">
+                <b>EP.2 원숭이형 기계군단</b>
+                <span>🐒 모방 원숭이왕 (기술 모방)</span>
+              </button>
+              <button id="ep3Btn" class="ep-btn" data-ep="3">
+                <b>EP.3 인간형 (가짜 선인)</b>
+                <span>🤖 UNIT-03 (불완전 선인)</span>
+              </button>
+              <button id="ep4Btn" class="ep-btn ep4-btn" data-ep="4">
+                <b>EP.4 태초인 그 자체</b>
+                <span>👑 ORIGIN-00 (2페이즈)</span>
+              </button>
+              <button id="ep5Btn" class="ep-btn ep5-btn" data-ep="5">
+                <b>⚡ EP.5 [시즌2] 자가진화 AI 군단</b>
+                <span>👁️ SINGULARITY-Ω (초진화 기계신)</span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div class="wardrobe-section">
-          <div class="section-title">👕 내 태초인 외형</div>
-          <div id="customSummary" class="custom-summary">울그락불그락 초인 • 긴 흑발 • 상의 탈의 + 붕대 • 맨주먹</div>
-          <button id="openCustomBtn" class="custom-open-btn">🎨 태초인 직접 꾸미기 (주니버 스타일)</button>
+          <div class="lobby-bottom-btns">
+            <button id="openCustomBtn" class="custom-open-btn">🎨 태초인 외형 꾸미기</button>
+            <button id="startBtn" class="primary-btn">⚔️ 게임 시작하기</button>
+          </div>
+          <div id="customSummary" class="custom-summary hidden"></div>
           <div id="outfitList" class="outfit-grid hidden"></div>
-        </div>
-
-        <button id="startBtn" class="primary-btn">⚔️ 게임 시작하기</button>
-
-        <div class="how-to">
-          <div><b>1단계 (탕탕 웨이브):</b> 화면 드래그 / WASD로 이동하며 자동 공격 &amp; 증강 선택</div>
-          <div><b>2단계 (보스전):</b> 손가락(또는 마우스)을 <b>→ ↑ ↓ ← 슬라이드 &amp; 탭</b>해서 콤보!</div>
         </div>
       </div>
     </div>
@@ -203,6 +208,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=11"></script>
+  <script src="game.js?v=12"></script>
 </body>
 </html>

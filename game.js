@@ -112,6 +112,8 @@
   });
 
   const openCustomBtn = document.getElementById('openCustomBtn');
+  const weaponSideList = document.getElementById('weaponSideList');
+  const weaponDetailBox = document.getElementById('weaponDetailBox');
   const customSummary = document.getElementById('customSummary');
   const customOverlay = document.getElementById('customOverlay');
   const customOptionsEl = document.getElementById('customOptions');
@@ -221,19 +223,68 @@
     return found ? found.color : '#ff2d55';
   }
 
-  // --- Weapon Gameplay Traits (Real Combat Differences!) ---
+  // --- Weapon Gameplay Traits + Connection Synergies (Real Balance & Combo Evolutions!) ---
   const WEAPON_STATS = {
-    fist:       { dmg: 1.0,  reach: 0.95, spd: 0.78, knock: 1.0,  stun: 1.0,  crit: 0.12, multi: 1, gauge: 1.35, trait: '초고속 연타 & 각성 게이지 +35%' },
-    katana:     { dmg: 1.1,  reach: 1.15, spd: 0.9,  knock: 1.0,  stun: 1.0,  crit: 0.28, multi: 1, gauge: 1.05, trait: '치명타 28% & 균형 잡힌 검기' },
-    greatsword: { dmg: 1.45, reach: 1.4,  spd: 1.18, knock: 1.35, stun: 1.25, crit: 0.15, multi: 1, gauge: 1.0,  trait: '초광역 대검기 & 묵직한 한방' },
-    axe:        { dmg: 1.55, reach: 1.25, spd: 1.15, knock: 1.3,  stun: 1.2,  crit: 0.2,  multi: 1, gauge: 1.05, trait: '방어 파괴 & 찍기 폭딜 1.55배' },
-    club:       { dmg: 1.35, reach: 1.15, spd: 1.1,  knock: 1.75, stun: 1.65, crit: 0.1,  multi: 1, gauge: 1.1,  trait: '벽 바운드 1.75배 & 기절 최강!' },
-    nunchuck:   { dmg: 0.72, reach: 1.05, spd: 0.75, knock: 0.9,  stun: 1.0,  crit: 0.15, multi: 2, gauge: 1.25, trait: '모든 공격 2연타 다단히트!' },
-    staff:      { dmg: 1.15, reach: 1.45, spd: 0.95, knock: 1.15, stun: 1.15, crit: 0.15, multi: 1, gauge: 1.1,  trait: '최장 사거리 & 기본 번개 스파크' }
+    fist:       { icon: '🥊', name: '붕대 맨주먹',   role: '초고속 연타 · 각성 특화',   dmg: 1.0,  reach: 0.95, spd: 0.78, knock: 1.0,  stun: 1.0,  crit: 0.12, multi: 1, gauge: 1.35, trait: '초고속 연타 & 각성 게이지 +35%', synergyName: '🔥 태초 백렬연격', synergyDesc: '→ + ↑ + ↓ 증강 연결 시: 공중 콤보 마지막 찍기가 지진 바운드 + 1.5배 폭딜!' },
+    katana:     { icon: '⚔️', name: '카타나 (도)',   role: '초고속 치명타 · 발도술',   dmg: 1.1,  reach: 1.15, spd: 0.9,  knock: 1.0,  stun: 1.0,  crit: 0.28, multi: 1, gauge: 1.05, trait: '치명타 28% & 균형 잡힌 검기',   synergyName: '⚡ 월하 일도양단', synergyDesc: '→ + ↑ + ↓ 증강 연결 시: 발도 → 올려베기 → 내려베기 연계 시 무조건 치명타 + 연쇄 번개!' },
+    greatsword: { icon: '🗡️', name: '무식한 대검',   role: '켄파치식 압도적 한 방!',   dmg: 1.45, reach: 1.4,  spd: 1.18, knock: 1.35, stun: 1.25, crit: 0.15, multi: 1, gauge: 1.0,  trait: '초광역 대검기 & 묵직한 한방',   synergyName: '💀 태초 단두대 참격', synergyDesc: '→ + ↑ + ↓ 증강 연결 시: 내려찍기가 화면을 가르는 초거대 단두대 폭발로 진화!' },
+    axe:        { icon: '🪓', name: '무식한 도끼',   role: '광전사 · 방어 파괴 폭딜',  dmg: 1.55, reach: 1.25, spd: 1.15, knock: 1.3,  stun: 1.2,  crit: 0.2,  multi: 1, gauge: 1.05, trait: '방어 파괴 & 찍기 폭딜 1.55배',  synergyName: '🌋 광전사 대지 분열', synergyDesc: '→ + ↑ + ↓ 증강 연결 시: 출혈 + 1.4초 빙결 경직이 동시에 터지며 피해 1.6배!' },
+    club:       { icon: '🏏', name: '무식한 곤봉',   role: '벽 바운드 · 기절 최강!',   dmg: 1.35, reach: 1.15, spd: 1.1,  knock: 1.75, stun: 1.65, crit: 0.1,  multi: 1, gauge: 1.1,  trait: '벽 바운드 1.75배 & 기절 최강!', synergyName: '⚾ 도깨비 홈런 지진', synergyDesc: '→ + ↑ + ↓ 증강 연결 시: 벽에 처박은 뒤 지진 찍기로 다시 공중 바운드 무한 콤보!' },
+    nunchuck:   { icon: '⛓️', name: '무식한 쌍절곤', role: '모든 공격 2연타 다단히트!', dmg: 0.72, reach: 1.05, spd: 0.75, knock: 0.9,  stun: 1.0,  crit: 0.15, multi: 2, gauge: 1.25, trait: '모든 공격 2연타 다단히트!',     synergyName: '🌀 폭풍 사슬 난무', synergyDesc: '→ + ↑ + ↓ 증강 연결 시: 초고속 다단히트 + 감전 경직으로 SSS 랭크 초고속 달성!' },
+    staff:      { icon: '⚡', name: '천둥 봉',       role: '최장 사거리 · 광역 번개',  dmg: 1.15, reach: 1.45, spd: 0.95, knock: 1.15, stun: 1.15, crit: 0.15, multi: 1, gauge: 1.1,  trait: '최장 사거리 & 기본 번개 스파크', synergyName: '⛈️ 제천대성 뇌신강림', synergyDesc: '→ + ↑ + ↓ 증강 연결 시: 찌르기·찍기마다 낙뢰 충격파가 연쇄 폭발!' }
   };
 
   function getWepStats() {
     return WEAPON_STATS[playerCustom.weapon] || WEAPON_STATS.fist;
+  }
+
+  function renderWeaponSidebar() {
+    if (!weaponSideList) return;
+    weaponSideList.innerHTML = '';
+    Object.keys(WEAPON_STATS).forEach(id => {
+      const w = WEAPON_STATS[id];
+      const btn = document.createElement('button');
+      btn.className = 'wep-side-card' + (playerCustom.weapon === id ? ' selected' : '');
+      btn.innerHTML = `
+        <div class="wep-side-icon">${w.icon}</div>
+        <div class="wep-side-info">
+          <b>${w.name}</b>
+          <span>${w.role}</span>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        playerCustom.weapon = id;
+        localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
+        renderWeaponSidebar();
+        renderWeaponDetail();
+        updateCustomSummary();
+      });
+      weaponSideList.appendChild(btn);
+    });
+  }
+
+  function renderWeaponDetail() {
+    if (!weaponDetailBox) return;
+    const w = getWepStats();
+    const pool = getWeaponAugmentPool();
+    const augTags = pool.map(a => `${a.icon} ${a.name}`).join('  •  ');
+    const spdScore = Math.round((1.5 - w.spd) * 100);
+    weaponDetailBox.innerHTML = `
+      <div class="wep-detail-head">
+        <h3>${w.icon} ${w.name} — ${w.role}</h3>
+      </div>
+      <div class="wep-stats-row">
+        <div class="wep-stat-pill">파괴력<b>${Math.round(w.dmg * (w.multi || 1) * 100)}</b></div>
+        <div class="wep-stat-pill">공격속도<b>${spdScore}</b></div>
+        <div class="wep-stat-pill">사거리<b>${Math.round(w.reach * 100)}</b></div>
+        <div class="wep-stat-pill">넉백/기절<b>${Math.round(w.knock * 100)}</b></div>
+      </div>
+      <div class="wep-synergy-box">
+        <div><b>🔗 연결 시너지 — ${w.synergyName}</b></div>
+        <div>${w.synergyDesc}</div>
+        <div style="margin-top:4px;color:#9bb0d6;font-size:11px;">전용 증강: ${augTags}</div>
+      </div>
+    `;
   }
 
   function updateCustomSummary() {
@@ -283,6 +334,8 @@
     saveCustomBtn.addEventListener('click', () => {
       localStorage.setItem('neonImmortal_custom', JSON.stringify(playerCustom));
       updateCustomSummary();
+      renderWeaponSidebar();
+      renderWeaponDetail();
       customOverlay.classList.add('hidden');
       lobbyOverlay.classList.remove('hidden');
     });
@@ -461,6 +514,9 @@
   function getWeaponAugmentPool() {
     return WEAPON_AUGMENTS[playerCustom.weapon] || WEAPON_AUGMENTS.fist;
   }
+
+  renderWeaponSidebar();
+  renderWeaponDetail();
 
   // --- Game State ---
   let W = window.innerWidth;
@@ -926,7 +982,7 @@
     }
   });
 
-  // --- Level Up Augment Picker (Weapon-Exclusive + Silver/Gold/Prism Tiers!) ---
+  // --- Level Up Augment Picker (Clean No-Tier Weapon Augments + Synergy Preview!) ---
   function openAugmentChoice() {
     state = 'augment';
     augmentOverlay.classList.remove('hidden');
@@ -934,17 +990,17 @@
 
     const pool = getWeaponAugmentPool();
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-    const tierLabels = { silver: 'SILVER', gold: 'GOLD', prism: '✦ PRISM (태초)' };
+    const ownedCount = ['right', 'up', 'down'].filter(s => !!player.augments[s]).length;
     shuffled.forEach(aug => {
-      const tier = aug.tier || 'silver';
+      const willCompleteSynergy = !player.augments[aug.slot] && ['right', 'up', 'down'].includes(aug.slot) && ownedCount === 2;
       const card = document.createElement('div');
-      card.className = `aug-card tier-${tier}`;
+      card.className = 'aug-card';
       card.innerHTML = `
-        <div class="aug-tier">${tierLabels[tier]}</div>
         <div class="aug-icon">${aug.icon}</div>
         <div class="aug-slot">${aug.slotLabel}</div>
         <div class="aug-title">${aug.name}</div>
         <div class="aug-desc">${aug.desc}</div>
+        ${willCompleteSynergy ? `<div style="margin-top:6px;font-size:11px;font-weight:900;color:#ffd166;">🔗 선택 시 [${getWepStats().synergyName}] 시너지 완성!</div>` : ''}
       `;
       card.addEventListener('click', () => {
         player.augments[aug.slot] = aug;
@@ -952,6 +1008,10 @@
         updateAugmentTags();
         augmentOverlay.classList.add('hidden');
         state = 'wave';
+        if (player.augments.right && player.augments.up && player.augments.down) {
+          addFloatText(player.x, player.y - 50, `🔗 시너지 완성: ${getWepStats().synergyName}!!`, '#ffd166', 21);
+          shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 240, color: '#ffd166', life: 0.4, maxLife: 0.4 });
+        }
         SFX.win();
       });
       augmentCards.appendChild(card);
@@ -1263,12 +1323,18 @@
       player.y = Math.min(boss.groundY, boss.y - 10);
       player.vy = 780;
       const wasAir = boss.airborne;
-      const mult = (aug ? aug.dmgMult : 1) * (wasAir ? 1.5 : 1);
-      const label = wasAir
-        ? `공중 ${aug ? aug.shortName : '내려찍기'}!!`
-        : (aug ? aug.shortName : '강타 내려찍기');
+      const hasFullSynergy = !!(player.augments.right && player.augments.up && player.augments.down);
+      const mult = (aug ? aug.dmgMult : 1) * (wasAir ? 1.5 : 1) * (hasFullSynergy ? 1.45 : 1);
+      const label = hasFullSynergy && wasAir
+        ? `🔗 ${getWepStats().synergyName}!!`
+        : wasAir
+          ? `공중 ${aug ? aug.shortName : '내려찍기'}!!`
+          : (aug ? aug.shortName : '강타 내려찍기');
 
-      slashes.push({ type: 'slam', x: boss.x, y: boss.groundY, color: col, life: 0.35, maxLife: 0.35 });
+      slashes.push({ type: 'slam', x: boss.x, y: boss.groundY, color: hasFullSynergy ? '#ffd166' : col, life: 0.35, maxLife: 0.35 });
+      if (hasFullSynergy && wasAir) {
+        shockwaves.push({ x: boss.x, y: boss.groundY, r: 24, maxR: 260, color: '#ffd166', life: 0.4, maxLife: 0.4 });
+      }
       if (wasAir) {
         flashAlpha = 0.45;
         flashColor = '#ffffff';
