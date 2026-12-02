@@ -846,20 +846,22 @@
         id: 'wave',
         icon: '🌊',
         name: '검기 뿌리 (원거리)',
+        triggerTag: '⚡ 평타 3타 발동',
         steps: [
-          { step: 1, name: '검기 1단 (초급)', desc: '대검을 휘두를 때 전방으로 짧은 검기가 날아감 (근~중거리)' },
-          { step: 2, name: '검기 2단 (장거리)', desc: '검기가 더 굵고 강해져 화면 절반 이상 멀리 관통하며 날아감' },
-          { step: 3, name: '검기 3단 (대왕 검기!)', desc: '화면 끝까지 모든 적을 뚫고 가르는 압도적인 초거대 검기!!' }
+          { step: 1, name: '검기 1단 (초급)', desc: '3번째 휘두르기(막타)마다 전방으로 짧은 검기가 날아감 (근~중거리)' },
+          { step: 2, name: '검기 2단 (장거리)', desc: '3타 검기가 더 굵고 강해져 화면 절반 이상 멀리 관통하며 날아감' },
+          { step: 3, name: '검기 3단 (대왕 검기!)', desc: '3타마다 화면 끝까지 모든 적을 뚫고 가르는 압도적인 초거대 검기!!' }
         ]
       },
       dash: {
         id: 'dash',
         icon: '💨',
-        name: '돌진 찌르기 뿌리 (공격 + 회피 겸용)',
+        name: '돌진 찌르기 뿌리 (공격 + 회피)',
+        triggerTag: '🎮 직접 사용 • 쿨타임 7초',
         steps: [
-          { step: 1, name: '돌진 찌르기 1단', desc: '대검을 앞으로 내밀고 빠르게 돌진! 적을 뚫으며 위치 이동(회피)' },
-          { step: 2, name: '무적 돌진 2단', desc: '돌진 중 완전 무적(보스 공격 회피 가능!) + 더 길게 관통 돌파' },
-          { step: 3, name: '잔상 광속 일섬 3단!', desc: '보스 공격을 관통 회피하며 지나간 자리에 대검 잔상 폭발!!' }
+          { step: 1, name: '돌진 찌르기 1단', desc: '[쿨타임 7초] 대검을 앞으로 내밀고 빠르게 돌진! 적을 뚫으며 위치 이동(회피)' },
+          { step: 2, name: '무적 돌진 2단', desc: '[쿨타임 7초] 돌진 중 완전 무적(보스 보로브레스 회피 가능!) + 더 길게 돌파' },
+          { step: 3, name: '잔상 광속 일섬 3단!', desc: '[쿨타임 7초] 관통 회피하며 지나간 자리에 대검 잔상 폭발! (저스트 회피 시 쿨감 보너스)' }
         ]
       }
     };
@@ -901,7 +903,7 @@
         <div class="mm-node-wrap">
           <div class="mm-drop-line"></div>
           <div class="mm-node ${tr.id === selectedTreeId ? 'expanded' : ''}" data-tree="${tr.id}">
-            <span class="slot-pill">기술 뿌리</span>
+            <span class="slot-pill">${tr.triggerTag}</span>
             <b>${tr.icon} ${tr.name}</b>
             <div class="click-tip">${tr.id === selectedTreeId ? '▼ 1·2·3단 펼쳐짐' : '클릭해서 뿌리 전환 ▾'}</div>
           </div>
@@ -924,7 +926,7 @@
         <div class="mm-node-wrap">
           <div class="mm-drop-line sub"></div>
           <div class="mm-node ${el.id === selectedElemId ? 'expanded' : ''}" style="border-color:${el.id === selectedElemId ? el.color : 'rgba(255,255,255,0.16)'}" data-elem="${el.id}">
-            <span class="slot-pill" style="background:${el.color};color:#090b12;">속성 부여</span>
+            <span class="slot-pill" style="background:${el.color};color:#090b12;">✨ 자동 적용 (패시브)</span>
             <b>${el.icon} ${el.name}</b>
             <p>${el.desc}</p>
             <div class="click-tip" style="color:${el.color};">${el.id === selectedElemId ? '▼ 연결 중!' : '클릭해서 속성 연결 ▾'}</div>
