@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON BLADE: STICK COMBO (프로토타입)</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -163,6 +163,18 @@
       </div>
     </div>
 
+    <!-- 스토리 대화 컷신 오버레이 -->
+    <div id="storyOverlay" class="story-overlay hidden">
+      <div class="story-box">
+        <div class="story-top">
+          <span id="storySpeaker" class="story-speaker">태초인</span>
+          <button id="storySkipBtn" class="mini-btn">건너뛰기 ⏭️</button>
+        </div>
+        <div id="storyText" class="story-text"></div>
+        <div class="story-hint">클릭 또는 Space / Enter 로 다음 대사 ▶</div>
+      </div>
+    </div>
+
     <!-- 보스전 전환 배너 -->
     <div id="bossBanner" class="banner hidden">
       <div id="bannerSub" class="banner-sub">EPISODE 1 FINAL BOSS • UNIT-01 강철 사자왕</div>
@@ -183,13 +195,14 @@
         </div>
 
         <div class="result-actions">
+          <button id="nextEpBtn" class="primary-btn hidden">▶ 다음 에피소드 도전!</button>
           <button id="retryBtn" class="primary-btn">🔄 다시 한 판!</button>
-          <button id="lobbyBtn" class="secondary-btn">👕 옷장으로 가기</button>
+          <button id="lobbyBtn" class="secondary-btn">👕 로비 / 꾸미기로 가기</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="game.js?v=9"></script>
+  <script src="game.js?v=10"></script>
 </body>
 </html>

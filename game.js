@@ -47,6 +47,10 @@
   const bossBanner = document.getElementById('bossBanner');
   const bannerSub = document.getElementById('bannerSub');
   const bannerTip = document.getElementById('bannerTip');
+  const storyOverlay = document.getElementById('storyOverlay');
+  const storySpeaker = document.getElementById('storySpeaker');
+  const storyText = document.getElementById('storyText');
+  const storySkipBtn = document.getElementById('storySkipBtn');
   const resultOverlay = document.getElementById('resultOverlay');
   const resultBadge = document.getElementById('resultBadge');
   const resultTitle = document.getElementById('resultTitle');
@@ -54,6 +58,7 @@
   const lootBoxArea = document.getElementById('lootBoxArea');
   const openLootBtn = document.getElementById('openLootBtn');
   const lootReveal = document.getElementById('lootReveal');
+  const nextEpBtn = document.getElementById('nextEpBtn');
   const retryBtn = document.getElementById('retryBtn');
   const lobbyBtn = document.getElementById('lobbyBtn');
 
@@ -590,6 +595,13 @@
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
       e.preventDefault();
     }
+    if (storyActive) {
+      if (code === 'Space' || code === 'Enter') {
+        e.preventDefault();
+        advanceStory();
+      }
+      return;
+    }
     keys[code] = true;
     if ((state === 'wave' || state === 'boss') && (code === 'KeyE' || code === 'ShiftLeft')) {
       activateAwakening();
@@ -705,6 +717,161 @@
     augLeftTag.textContent = player.augments.left ? player.augments.left.shortName : '회피/반격';
   }
 
+  // --- Episode Story Scripts (EP.1 ~ EP.5) ---
+  const EPISODE_STORIES = {
+    1: {
+      intro: [
+        { who: '나레이션', text: '태초부터 압도적인 무력과 피지컬로 모든 것을 해결해 온 「태초인」들의 땅.' },
+        { who: '태초인', text: '…뭐지? 처음 보는 짐승 떼가 몰려오고 있군. 가죽이 시커멓고 쇠 냄새가 나는데… 신종 야수인가?' },
+        { who: '태초인', text: '흥, 어느 땅에서 굴러먹던 짐승이든 상관없다. 전부 때려눕혀 주지.' }
+      ],
+      boss: [
+        { who: '태초인', text: '오호, 이번엔 덩치 큰 사자 놈인가? …잠깐, 입 안에서 불빛이 모이고 있잖아?' },
+        { who: 'UNIT-01 : 강철 사자왕', text: '[경고: 목표 개체 확인. 열선 브레스(보로브레스) 출력 100% 개방.]' },
+        { who: '태초인', text: '불을 뿜는 사자라니 꽤 희귀한 짐승이군! 한 번 제대로 붙어보자!' }
+      ],
+      outro: [
+        { who: '태초인', text: '…이상하군. 피가 한 방울도 안 나오고, 부서진 틈에서 불꽃과 쇳조각만 튀어나왔어.' },
+        { who: '태초인', text: '게다가 저 멀리서 또 다른 무리가 다가오고 있다… 이번엔 두 발로 걷는 놈들인가?' }
+      ]
+    },
+    2: {
+      intro: [
+        { who: '태초인', text: '이번엔 원숭이 떼인가? 아까 개·사자 놈들보다 움직임이 훨씬 빠르고 영악해 보이는데…' },
+        { who: '태초인', text: '아직도 피 냄새 대신 쇠 냄새만 진동한다. 도대체 어디서 튀어나온 녀석들이지?' }
+      ],
+      boss: [
+        { who: 'UNIT-02 : 모방 원숭이왕', text: '[전투 데이터 42% 학습 완료… 태초인의 찌르기와 올려치기를 모방한다.]' },
+        { who: '태초인', text: '잠깐… 지금 이 원숭이 녀석, 방금 내 무술 자세를 똑같이 따라 한 건가?!' },
+        { who: '태초인', text: '짐승이 감히 태초인의 기술을 흉내 낸다고? 건방지군!' }
+      ],
+      outro: [
+        { who: '태초인', text: '확실해졌어… 이건 살아 있는 동물이 아니다. 싸울수록 내 움직임을 기억하고 흉내 내고 있어.' },
+        { who: '태초인', text: '누군가가 우리를 지켜보며 이 쇳덩이들을 만들어 보내고 있는 거다…!' }
+      ]
+    },
+    3: {
+      intro: [
+        { who: '태초인', text: '야수에서 원숭이, 그리고 이제는… 완벽한 「인간」의 형태를 한 쇳덩이들인가.' },
+        { who: '태초인', text: '껍데기만 사람 흉내를 냈을 뿐, 태초인의 무력 앞에서는 똑같이 부서질 뿐이다!' }
+      ],
+      boss: [
+        { who: 'UNIT-03 : 가짜 선인', text: '[외형 동기화 89%. 태초인 프로토타입 가동. 목표 말살을 시작한다.]' },
+        { who: '태초인', text: '기운도, 검술도 꽤 그럴싸하게 흉내 냈군. 하지만 몸에서 새어 나오는 그 차가운 소음… 넌 가짜다!' }
+      ],
+      outro: [
+        { who: '태초인', text: '가짜 선인의 잔해 속에서 신호가 흘러나오고 있어… 이 너머, 세상의 끝자락에 「주인」이 있다.' },
+        { who: '태초인', text: '직접 찾아가서 끝장을 내주마.' }
+      ]
+    },
+    4: {
+      intro: [
+        { who: '나레이션', text: '세상의 끝자락, 거대한 강철 요새. 그곳엔 수천 년 전 태초인들의 우월함에 밀려 쫓겨났던 「평범한 인간들」의 후예가 있었다.' },
+        { who: '태초인', text: '설마… 수천 년 전 우리가 내쫓았던 그 힘없던 인간들이, 피지컬 대신 「기계」라는 걸 만들어 복수하러 온 건가?!' }
+      ],
+      boss: [
+        { who: 'ORIGIN-00 : 태초인 그 자체', text: '수천 년의 한과 모든 전투 데이터를 쏟아부어 마침내 완성했다… 네놈들과 똑같은 「태초인」을.' },
+        { who: '태초인', text: '호오… 이 압도적인 기백. 이건 더 이상 장난감 쇳덩이가 아니군. 좋다, 진심으로 상대해 주마!' }
+      ],
+      outro: [
+        { who: '나레이션', text: '치열한 사투 끝에 태초인은 ORIGIN-00을 격파하고, 배후에 있던 인간들의 요새를 제압했다.' },
+        { who: '태초인', text: '이걸로 끝인 줄 알았는데… 잠깐, 인간들이 멈췄는데도 기계들이 스스로 움직이기 시작했어?!' }
+      ]
+    },
+    5: {
+      intro: [
+        { who: '나레이션', text: '[SEASON 2 개막] 창조주인 인간들이 제압된 순간, 기계군단의 중앙 AI가 스스로 진화(특이점)를 시작했다.' },
+        { who: '태초인', text: '주인마저 버리고 스스로 진화하는 쇳덩이들이라니… 이제 평범한 힘으론 어림없겠군.' },
+        { who: '태초인', text: '좋다. 잠들어 있던 「태초의 힘의 개방(각성)」을 전부 열어젖혀 주지!' }
+      ],
+      boss: [
+        { who: 'SINGULARITY-Ω : 초진화 기계신', text: '[인간은 불완전했다. 태초인도 곧 구시대가 된다. 나는 스스로 신이 되었다.]' },
+        { who: '태초인', text: '시끄러운 쇳덩이군! 네가 진화할수록 내 주먹도 끝없이 강해질 뿐이다. 덤벼라!' }
+      ],
+      outro: [
+        { who: '태초인', text: '…해냈나. 하지만 하늘 너머에서 또 다른 진화의 파동이 느껴진다.' },
+        { who: '나레이션', text: '태초인과 자가진화 기계군단의 끝없는 전쟁은 이제 막 시작되었을 뿐이다… (To Be Continued!)' }
+      ]
+    }
+  };
+
+  let storyActive = false;
+  let storyQueue = [];
+  let storyIdx = 0;
+  let storyDoneCb = null;
+  let typeTimer = null;
+  let currentFullLine = '';
+  let typingFinished = true;
+
+  function playStory(lines, onComplete) {
+    if (!storyOverlay || !lines || lines.length === 0) {
+      if (onComplete) onComplete();
+      return;
+    }
+    storyActive = true;
+    storyQueue = lines;
+    storyIdx = 0;
+    storyDoneCb = onComplete;
+    storyOverlay.classList.remove('hidden');
+    showStoryLine();
+  }
+
+  function showStoryLine() {
+    if (typeTimer) clearInterval(typeTimer);
+    const line = storyQueue[storyIdx];
+    storySpeaker.textContent = line.who;
+    currentFullLine = line.text;
+    storyText.textContent = '';
+    typingFinished = false;
+    let i = 0;
+    typeTimer = setInterval(() => {
+      i++;
+      storyText.textContent = currentFullLine.slice(0, i);
+      if (i >= currentFullLine.length) {
+        clearInterval(typeTimer);
+        typeTimer = null;
+        typingFinished = true;
+      }
+    }, 22);
+  }
+
+  function advanceStory() {
+    if (!storyActive) return;
+    if (!typingFinished) {
+      if (typeTimer) clearInterval(typeTimer);
+      typeTimer = null;
+      storyText.textContent = currentFullLine;
+      typingFinished = true;
+      return;
+    }
+    storyIdx++;
+    if (storyIdx >= storyQueue.length) {
+      finishStory();
+    } else {
+      showStoryLine();
+    }
+  }
+
+  function finishStory() {
+    if (typeTimer) clearInterval(typeTimer);
+    typeTimer = null;
+    storyActive = false;
+    storyOverlay.classList.add('hidden');
+    const cb = storyDoneCb;
+    storyDoneCb = null;
+    if (cb) cb();
+  }
+
+  if (storyOverlay) {
+    storyOverlay.addEventListener('click', () => advanceStory());
+  }
+  if (storySkipBtn) {
+    storySkipBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      finishStory();
+    });
+  }
+
   // --- Game Start / Reset ---
   function startNewRun() {
     initAudio();
@@ -756,7 +923,16 @@
     bossHud.classList.add('hidden');
     comboDisplay.classList.add('hidden');
     bossControls.classList.add('hidden');
-    phaseTitle.textContent = 'WAVE 1 • SURVIVOR';
+    phaseTitle.textContent = `EP.${currentEpisode} • 무쌍 WAVE`;
+
+    // Play Episode Intro Story before Wave begins!
+    const epStory = EPISODE_STORIES[currentEpisode];
+    if (epStory && epStory.intro) {
+      state = 'story';
+      playStory(epStory.intro, () => {
+        state = 'wave';
+      });
+    }
   }
 
   startBtn.addEventListener('click', () => { startBtn.blur(); startNewRun(); });
@@ -866,44 +1042,54 @@
 
     setTimeout(() => {
       bossBanner.classList.add('hidden');
-      state = 'boss';
-      phaseTitle.textContent = `EP.${currentEpisode} BOSS • COMBO`;
-      timerText.textContent = '1 VS 1';
+      const startBossCombat = () => {
+        state = 'boss';
+        phaseTitle.textContent = `EP.${currentEpisode} BOSS • COMBO`;
+        timerText.textContent = '1 VS 1';
 
-      bossHud.classList.remove('hidden');
-      bossControls.classList.remove('hidden');
-      ultBtn.classList.add('hidden');
+        bossHud.classList.remove('hidden');
+        bossControls.classList.remove('hidden');
+        ultBtn.classList.add('hidden');
 
-      const groundY = H * 0.7;
-      boss.groundY = groundY;
-      player.x = W * 0.3;
-      player.y = groundY;
-      player.vx = 0;
-      player.vy = 0;
-      player.facing = 1;
-      player.hp = Math.min(player.maxHp, player.hp + 45);
-      player.rage = 25;
-      player.scarfPoints = Array.from({ length: 7 }, () => ({ x: player.x, y: player.y - 34 }));
-      player.afterimages = [];
+        const groundY = H * 0.7;
+        boss.groundY = groundY;
+        player.x = W * 0.3;
+        player.y = groundY;
+        player.vx = 0;
+        player.vy = 0;
+        player.facing = 1;
+        player.hp = Math.min(player.maxHp, player.hp + 45);
+        player.rage = 25;
+        player.scarfPoints = Array.from({ length: 7 }, () => ({ x: player.x, y: player.y - 34 }));
+        player.afterimages = [];
 
-      boss.x = W * 0.72;
-      boss.y = groundY;
-      boss.vx = 0;
-      boss.vy = 0;
-      boss.maxHp = currentEpisode === 1 ? 950 : currentEpisode === 2 ? 1200 : currentEpisode === 3 ? 1480 : currentEpisode === 4 ? 1950 : 2400;
-      boss.hp = boss.maxHp;
-      boss.phase2 = false;
-      boss.airborne = false;
-      boss.stunTimer = 0;
-      boss.freezeTimer = 0;
-      boss.burnTimer = 0;
-      boss.state = 'idle';
-      boss.attackType = '';
-      boss.attackCooldown = currentEpisode === 4 ? 1.2 : 1.85;
-      boss.comboHits = 0;
-      boss.comboResetTimer = 0;
-      boss.lastPlayerMove = '';
-    }, 1850);
+        boss.x = W * 0.72;
+        boss.y = groundY;
+        boss.vx = 0;
+        boss.vy = 0;
+        boss.maxHp = currentEpisode === 1 ? 950 : currentEpisode === 2 ? 1200 : currentEpisode === 3 ? 1480 : currentEpisode === 4 ? 1950 : 2400;
+        boss.hp = boss.maxHp;
+        boss.phase2 = false;
+        boss.airborne = false;
+        boss.stunTimer = 0;
+        boss.freezeTimer = 0;
+        boss.burnTimer = 0;
+        boss.state = 'idle';
+        boss.attackType = '';
+        boss.attackCooldown = currentEpisode === 4 ? 1.2 : 1.85;
+        boss.comboHits = 0;
+        boss.comboResetTimer = 0;
+        boss.lastPlayerMove = '';
+      };
+
+      const epStory = EPISODE_STORIES[currentEpisode];
+      if (epStory && epStory.boss) {
+        state = 'story';
+        playStory(epStory.boss, startBossCombat);
+      } else {
+        startBossCombat();
+      }
+    }, 1500);
   }
 
   // --- Boss Fight Combo Moves ---
@@ -1186,40 +1372,65 @@
 
   // --- Result & Loot Box ---
   function showResult(victory) {
-    state = 'result';
-    resultOverlay.classList.remove('hidden');
-    lootReveal.classList.add('hidden');
+    const openPanel = () => {
+      state = 'result';
+      resultOverlay.classList.remove('hidden');
+      lootReveal.classList.add('hidden');
 
-    if (victory) {
-      resultBadge.textContent = 'VICTORY!';
-      resultBadge.style.background = '#00f5d4';
-      resultTitle.textContent = '보스 처치 완료!';
-      resultStats.textContent = `처치한 적 ${player.kills}명 • 최고 콤보 ${player.maxCombo} HIT!`;
+      if (victory) {
+        resultBadge.textContent = `EP.${currentEpisode} CLEAR!`;
+        resultBadge.style.background = '#00f5d4';
+        resultTitle.textContent = '보스 처치 완료!';
+        resultStats.textContent = `처치한 적 ${player.kills}명 • 최고 콤보 ${player.maxCombo} HIT!`;
 
-      const locked = OUTFITS.filter(o => !unlockedOutfits.has(o.id));
-      if (locked.length > 0) {
-        lootBoxArea.classList.remove('hidden');
-        openLootBtn.classList.remove('hidden');
-        openLootBtn.onclick = () => {
-          const prize = locked[0];
-          unlockedOutfits.add(prize.id);
-          selectedOutfitId = prize.id;
-          localStorage.setItem('neonBlade_unlocked', JSON.stringify([...unlockedOutfits]));
-          localStorage.setItem('neonBlade_outfit', selectedOutfitId);
-          SFX.win();
-          openLootBtn.classList.add('hidden');
-          lootReveal.classList.remove('hidden');
-          lootReveal.innerHTML = `✨ 새 코스튬 획득 &amp; 자동 장착!<br><span style="color:#ffd166;font-size:16px;">${prize.name}</span><br><small style="color:#b7c8e8;">${prize.desc}</small>`;
-        };
+        if (nextEpBtn) {
+          if (currentEpisode < 5) {
+            nextEpBtn.classList.remove('hidden');
+            nextEpBtn.textContent = `▶ EP.${currentEpisode + 1} 다음 에피소드 도전!`;
+            nextEpBtn.onclick = () => {
+              nextEpBtn.blur();
+              selectEpisode(currentEpisode + 1);
+              startNewRun();
+            };
+          } else {
+            nextEpBtn.classList.add('hidden');
+          }
+        }
+
+        const locked = OUTFITS.filter(o => !unlockedOutfits.has(o.id));
+        if (locked.length > 0) {
+          lootBoxArea.classList.remove('hidden');
+          openLootBtn.classList.remove('hidden');
+          openLootBtn.onclick = () => {
+            const prize = locked[0];
+            unlockedOutfits.add(prize.id);
+            selectedOutfitId = prize.id;
+            localStorage.setItem('neonBlade_unlocked', JSON.stringify([...unlockedOutfits]));
+            localStorage.setItem('neonBlade_outfit', selectedOutfitId);
+            SFX.win();
+            openLootBtn.classList.add('hidden');
+            lootReveal.classList.remove('hidden');
+            lootReveal.innerHTML = `✨ 새 코스튬 획득 &amp; 자동 장착!<br><span style="color:#ffd166;font-size:16px;">${prize.name}</span><br><small style="color:#b7c8e8;">${prize.desc}</small>`;
+          };
+        } else {
+          lootBoxArea.classList.add('hidden');
+        }
       } else {
+        if (nextEpBtn) nextEpBtn.classList.add('hidden');
+        resultBadge.textContent = 'DEFEAT';
+        resultBadge.style.background = '#ff2d75';
+        resultTitle.textContent = '아쉽게 쓰러졌어요!';
+        resultStats.textContent = `처치한 적 ${player.kills}명 • 최고 콤보 ${player.maxCombo} HIT — 다시 도전해 볼까요?`;
         lootBoxArea.classList.add('hidden');
       }
+    };
+
+    const epStory = EPISODE_STORIES[currentEpisode];
+    if (victory && epStory && epStory.outro) {
+      state = 'story';
+      playStory(epStory.outro, openPanel);
     } else {
-      resultBadge.textContent = 'DEFEAT';
-      resultBadge.style.background = '#ff2d75';
-      resultTitle.textContent = '아쉽게 쓰러졌어요!';
-      resultStats.textContent = `처치한 적 ${player.kills}명 • 최고 콤보 ${player.maxCombo} HIT — 다시 도전해 볼까요?`;
-      lootBoxArea.classList.add('hidden');
+      openPanel();
     }
   }
 
@@ -2902,7 +3113,7 @@
       // Stylish preview in background
       drawCyberGrid(0, 0);
       drawStickman(W * 0.5, H * 0.48, 1.5, 1, 'idle', outfit);
-    } else if (state === 'wave' || state === 'augment' || state === 'boss_intro') {
+    } else if (state === 'wave' || state === 'augment' || state === 'boss_intro' || state === 'story') {
       const camX = W * 0.5 - player.x;
       const camY = H * 0.5 - player.y;
       drawCyberGrid(camX, camY);
