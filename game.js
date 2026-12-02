@@ -20,8 +20,12 @@
   const bossHpFill = document.getElementById('bossHpFill');
   const rageFill = document.getElementById('rageFill');
   const comboDisplay = document.getElementById('comboDisplay');
+  const comboRankEl = document.getElementById('comboRank');
   const comboCountEl = document.getElementById('comboCount');
   const comboMoveNameEl = document.getElementById('comboMoveName');
+  const awakenWrap = document.getElementById('awakenWrap');
+  const awakenBtn = document.getElementById('awakenBtn');
+  const awakenFill = document.getElementById('awakenFill');
   const bossControls = document.getElementById('bossControls');
   const ultBtn = document.getElementById('ultBtn');
 
@@ -35,6 +39,7 @@
   const ep2Btn = document.getElementById('ep2Btn');
   const ep3Btn = document.getElementById('ep3Btn');
   const ep4Btn = document.getElementById('ep4Btn');
+  const ep5Btn = document.getElementById('ep5Btn');
   const outfitList = document.getElementById('outfitList');
   const startBtn = document.getElementById('startBtn');
   const augmentOverlay = document.getElementById('augmentOverlay');
@@ -211,6 +216,21 @@
     return found ? found.color : '#ff2d55';
   }
 
+  // --- Weapon Gameplay Traits (Real Combat Differences!) ---
+  const WEAPON_STATS = {
+    fist:       { dmg: 1.0,  reach: 0.95, spd: 0.78, knock: 1.0,  stun: 1.0,  crit: 0.12, multi: 1, gauge: 1.35, trait: '초고속 연타 & 각성 게이지 +35%' },
+    katana:     { dmg: 1.1,  reach: 1.15, spd: 0.9,  knock: 1.0,  stun: 1.0,  crit: 0.28, multi: 1, gauge: 1.05, trait: '치명타 28% & 균형 잡힌 검기' },
+    greatsword: { dmg: 1.45, reach: 1.4,  spd: 1.18, knock: 1.35, stun: 1.25, crit: 0.15, multi: 1, gauge: 1.0,  trait: '초광역 대검기 & 묵직한 한방' },
+    axe:        { dmg: 1.55, reach: 1.25, spd: 1.15, knock: 1.3,  stun: 1.2,  crit: 0.2,  multi: 1, gauge: 1.05, trait: '방어 파괴 & 찍기 폭딜 1.55배' },
+    club:       { dmg: 1.35, reach: 1.15, spd: 1.1,  knock: 1.75, stun: 1.65, crit: 0.1,  multi: 1, gauge: 1.1,  trait: '벽 바운드 1.75배 & 기절 최강!' },
+    nunchuck:   { dmg: 0.72, reach: 1.05, spd: 0.75, knock: 0.9,  stun: 1.0,  crit: 0.15, multi: 2, gauge: 1.25, trait: '모든 공격 2연타 다단히트!' },
+    staff:      { dmg: 1.15, reach: 1.45, spd: 0.95, knock: 1.15, stun: 1.15, crit: 0.15, multi: 1, gauge: 1.1,  trait: '최장 사거리 & 기본 번개 스파크' }
+  };
+
+  function getWepStats() {
+    return WEAPON_STATS[playerCustom.weapon] || WEAPON_STATS.fist;
+  }
+
   function updateCustomSummary() {
     if (!customSummary) return;
     const labelOf = (k) => {
@@ -218,7 +238,7 @@
       const it = g && g.items.find(x => x.id === playerCustom[k]);
       return it ? it.label : '';
     };
-    customSummary.textContent = `${labelOf('build')} • ${labelOf('hair')} • ${labelOf('cloth')} • ${labelOf('weapon')}`;
+    customSummary.textContent = `${labelOf('build')} • ${labelOf('weapon')} (${getWepStats().trait})`;
   }
 
   function renderCustomUI() {
@@ -505,8 +525,35 @@
     kills: 0,
     maxCombo: 0,
     rage: 0,
+    awakenGauge: 0,
+    awakenTimer: 0,
+    smoothJoints: null,
     augments: { right: null, up: null, down: null, left: null }
   };
+
+  function activateAwakening() {
+    if ((state !== 'wave' && state !== 'boss') || player.awakenGauge < 100 || player.awakenTimer > 0) return;
+    player.awakenGauge = 0;
+    player.awakenTimer = 10.0;
+    player.hp = Math.min(player.maxHp, player.hp + 20);
+    player.invuln = Math.max(player.invuln, 0.7);
+    slowMo = 0.45;
+    flashAlpha = 0.65;
+    flashColor = '#ffd166';
+    shake = 20;
+    SFX.ult();
+    shockwaves.push({ x: player.x, y: state === 'boss' ? player.y - 45 : player.y, r: 20, maxR: 260, color: '#ffd166', life: 0.45, maxLife: 0.45 });
+    spawnParticles(player.x, state === 'boss' ? player.y - 45 : player.y, '#ffd166', 36, 360);
+    addFloatText(player.x, (state === 'boss' ? player.y - 125 : player.y - 50), '🔥 태초의 힘 개방!! (10초)', '#ffd166', 23);
+  }
+
+  if (awakenBtn) {
+    awakenBtn.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      initAudio();
+      activateAwakening();
+    });
+  }
 
   let enemies = [];
   let gems = [];
@@ -544,6 +591,9 @@
       e.preventDefault();
     }
     keys[code] = true;
+    if ((state === 'wave' || state === 'boss') && (code === 'KeyE' || code === 'ShiftLeft')) {
+      activateAwakening();
+    }
     if (state === 'wave' && code === 'Space') {
       doWaveDashSlash();
     } else if (state === 'boss') {
@@ -686,6 +736,9 @@
     player.kills = 0;
     player.maxCombo = 0;
     player.rage = 0;
+    player.awakenGauge = 35;
+    player.awakenTimer = 0;
+    player.smoothJoints = null;
     player.augments = { right: null, up: null, down: null, left: null };
     player.scarfPoints = Array.from({ length: 7 }, () => ({ x: 0, y: 0 }));
     player.afterimages = [];
@@ -697,6 +750,7 @@
     augmentOverlay.classList.add('hidden');
     bossBanner.classList.add('hidden');
     hud.classList.remove('hidden');
+    if (awakenWrap) awakenWrap.classList.remove('hidden');
     xpBarWrap.classList.remove('hidden');
     skipBossBtn.classList.remove('hidden');
     bossHud.classList.add('hidden');
@@ -756,18 +810,20 @@
     });
   }
 
-  let currentEpisode = 1; // 1: 야수형 | 2: 원숭이형 | 3: 인간형(가짜 선인) | 4: 태초인 그 자체
+  let currentEpisode = 1; // 1: 야수형 | 2: 원숭이형 | 3: 인간형(가짜 선인) | 4: 태초인 그 자체 | 5: 자가진화 기계신
   function selectEpisode(ep) {
     currentEpisode = ep;
     ep1Btn.classList.toggle('selected', ep === 1);
     ep2Btn.classList.toggle('selected', ep === 2);
     ep3Btn.classList.toggle('selected', ep === 3);
     ep4Btn.classList.toggle('selected', ep === 4);
+    if (ep5Btn) ep5Btn.classList.toggle('selected', ep === 5);
   }
   ep1Btn.addEventListener('click', () => selectEpisode(1));
   ep2Btn.addEventListener('click', () => selectEpisode(2));
   ep3Btn.addEventListener('click', () => selectEpisode(3));
   ep4Btn.addEventListener('click', () => selectEpisode(4));
+  if (ep5Btn) ep5Btn.addEventListener('click', () => selectEpisode(5));
 
   // --- Enter Boss Fight (Side-view Tekken Mode) ---
   function enterBossIntro() {
@@ -791,11 +847,16 @@
       bannerTip.textContent = '🤖 "인간형 동기화 89%… 선인의 기운을 흉내 내지만, 아직 가짜다."';
       if (bossTagEl) bossTagEl.textContent = 'EP.3 BOSS';
       if (bossNameEl) bossNameEl.textContent = 'UNIT-03 : 프로토타입 선인 (가짜)';
-    } else {
+    } else if (currentEpisode === 4) {
       bannerSub.textContent = 'EPISODE 4 TRUE BOSS • ORIGIN-00 태초인';
       bannerTip.textContent = '👑 "수천 년의 끝… 태초인 그 자체의 무력을 감당할 수 있겠나?" (극악 난이도!)';
       if (bossTagEl) bossTagEl.textContent = 'TRUE BOSS';
       if (bossNameEl) bossNameEl.textContent = 'ORIGIN-00 : 태초인 그 자체';
+    } else {
+      bannerSub.textContent = 'EPISODE 5 [SEASON 2] • SINGULARITY-Ω 초진화 기계신';
+      bannerTip.textContent = '👁️ "창조주(인간)를 초월했다… 🔥 힘의 개방(E)으로 자가진화 기계신을 파괴하라!"';
+      if (bossTagEl) bossTagEl.textContent = 'SEASON 2 GOD';
+      if (bossNameEl) bossNameEl.textContent = 'SINGULARITY-Ω : 초진화 기계신';
     }
 
     bossBanner.classList.remove('hidden');
@@ -829,7 +890,7 @@
       boss.y = groundY;
       boss.vx = 0;
       boss.vy = 0;
-      boss.maxHp = currentEpisode === 1 ? 950 : currentEpisode === 2 ? 1200 : currentEpisode === 3 ? 1480 : 1950;
+      boss.maxHp = currentEpisode === 1 ? 950 : currentEpisode === 2 ? 1200 : currentEpisode === 3 ? 1480 : currentEpisode === 4 ? 1950 : 2400;
       boss.hp = boss.maxHp;
       boss.phase2 = false;
       boss.airborne = false;
@@ -846,39 +907,69 @@
   }
 
   // --- Boss Fight Combo Moves ---
-  function registerBossHit(dmg, knockX, knockY, moveLabel, effectColor) {
-    boss.hp = Math.max(0, boss.hp - dmg);
-    boss.hitFlash = 0.14;
-    boss.comboHits++;
-    boss.comboResetTimer = 2.1;
-    if (boss.comboHits > player.maxCombo) player.maxCombo = boss.comboHits;
+  function getComboRank(hits) {
+    if (hits >= 30) return { txt: 'SSS', col: '#ffd166' };
+    if (hits >= 22) return { txt: 'SS', col: '#ff2d75' };
+    if (hits >= 15) return { txt: 'S', col: '#ff9f1c' };
+    if (hits >= 10) return { txt: 'A', col: '#00f5d4' };
+    if (hits >= 6) return { txt: 'B', col: '#72efdd' };
+    if (hits >= 3) return { txt: 'C', col: '#b388ff' };
+    return { txt: 'D', col: '#9bb0d6' };
+  }
 
-    // Tekken-style air juggle!
+  function registerBossHit(dmg, knockX, knockY, moveLabel, effectColor) {
+    const wep = getWepStats();
+    const isAwakened = player.awakenTimer > 0;
+    const isCrit = Math.random() < wep.crit;
+    const finalDmg = dmg * wep.dmg * (isAwakened ? 1.55 : 1) * (isCrit ? 1.55 : 1);
+    const totalHits = wep.multi || 1;
+
+    for (let h = 0; h < totalHits; h++) {
+      boss.hp = Math.max(0, boss.hp - finalDmg);
+      boss.comboHits++;
+      if (boss.comboHits > player.maxCombo) player.maxCombo = boss.comboHits;
+      addFloatText(
+        boss.x + (Math.random() - 0.5) * 44,
+        boss.y - 82 - h * 24,
+        `${isCrit ? '💥' : ''}${Math.round(finalDmg)}${isAwakened ? '!' : ''}`,
+        isCrit ? '#ffd166' : (isAwakened ? '#ffd166' : effectColor),
+        isCrit ? 26 : 22
+      );
+    }
+
+    boss.hitFlash = 0.14;
+    boss.comboResetTimer = 2.25;
+
+    // Tekken-style air juggle + weapon knockback/stun traits!
     if (knockY < 0) {
       boss.vy = knockY;
       boss.airborne = true;
     } else if (boss.airborne && knockY === 0) {
-      // Keep juggling in air!
-      boss.vy = -210;
+      boss.vy = -215;
     } else if (knockY > 0) {
       boss.vy = knockY;
     }
 
-    boss.vx = knockX;
-    boss.stunTimer = Math.max(boss.stunTimer, 0.55);
+    boss.vx = knockX * wep.knock;
+    boss.stunTimer = Math.max(boss.stunTimer, 0.55 * wep.stun);
     boss.state = 'hurt';
 
-    player.rage = Math.min(100, player.rage + 9);
+    player.rage = Math.min(100, player.rage + 9 * wep.gauge);
+    if (!isAwakened) player.awakenGauge = Math.min(100, player.awakenGauge + 7.5 * wep.gauge);
     if (player.rage >= 100) ultBtn.classList.remove('hidden');
 
-    hitStop = 0.045;
-    shake = Math.min(16, shake + 6);
-    spawnParticles(boss.x, boss.y - 45, effectColor, 14, 280);
-    addFloatText(boss.x + (Math.random() - 0.5) * 30, boss.y - 85, `${Math.round(dmg)}`, effectColor, 22);
+    hitStop = wep.dmg >= 1.4 ? 0.062 : 0.045;
+    shake = Math.min(18, shake + (wep.dmg >= 1.4 ? 8 : 6));
+    spawnParticles(boss.x, boss.y - 45, isAwakened ? '#ffd166' : effectColor, isAwakened ? 20 : 14, 290);
 
     comboDisplay.classList.remove('hidden');
     comboCountEl.textContent = boss.comboHits;
-    comboMoveNameEl.textContent = moveLabel;
+    comboMoveNameEl.textContent = isCrit ? `${moveLabel} (CRITICAL!)` : moveLabel;
+    if (comboRankEl) {
+      const rk = getComboRank(boss.comboHits);
+      comboRankEl.textContent = rk.txt;
+      comboRankEl.style.color = rk.col;
+    }
 
     if (boss.hp <= 0) {
       slowMo = 0.7;
@@ -1230,7 +1321,9 @@
         if (d < minD) { minD = d; nearest = e; }
       }
       if (nearest) {
-        player.attackTimer = 0.34;
+        const wep = getWepStats();
+        const isAwk = player.awakenTimer > 0;
+        player.attackTimer = 0.34 * wep.spd * (isAwk ? 0.7 : 1);
         waveSlashCount++;
         const isSpin = waveSlashCount % 3 === 0;
         const ang = Math.atan2(nearest.y - player.y, nearest.x - player.x);
@@ -1240,20 +1333,20 @@
         SFX.slash();
 
         const outfit = getOutfit();
-        const slashColor = player.augments.right ? player.augments.right.color : outfit.glowColor;
-        const hitRadius = isSpin ? 145 : 118;
+        const slashColor = isAwk ? '#ffd166' : (player.augments.right ? player.augments.right.color : getAuraColor());
+        const hitRadius = (isSpin ? 145 : 118) * wep.reach * (isAwk ? 1.25 : 1);
         const cx = isSpin ? player.x : player.x + Math.cos(ang) * 44;
         const cy = isSpin ? player.y : player.y + Math.sin(ang) * 44;
 
         if (isSpin) {
-          shockwaves.push({ x: player.x, y: player.y, r: 28, maxR: 150, color: slashColor, life: 0.22, maxLife: 0.22 });
-          slashes.push({ x: player.x, y: player.y, r: 120, a: ang, color: slashColor, life: 0.18, maxLife: 0.18 });
-          slashes.push({ x: player.x, y: player.y, r: 120, a: ang + Math.PI, color: slashColor, life: 0.18, maxLife: 0.18 });
+          shockwaves.push({ x: player.x, y: player.y, r: 28, maxR: hitRadius, color: slashColor, life: 0.22, maxLife: 0.22 });
+          slashes.push({ x: player.x, y: player.y, r: hitRadius * 0.85, a: ang, color: slashColor, life: 0.18, maxLife: 0.18 });
+          slashes.push({ x: player.x, y: player.y, r: hitRadius * 0.85, a: ang + Math.PI, color: slashColor, life: 0.18, maxLife: 0.18 });
         } else {
-          slashes.push({ x: cx, y: cy, r: 92, a: ang, color: slashColor, life: 0.16, maxLife: 0.16 });
+          slashes.push({ x: cx, y: cy, r: 92 * wep.reach, a: ang, color: slashColor, life: 0.16, maxLife: 0.16 });
         }
 
-        const dmg = (32 + player.lv * 7) * (isSpin ? 1.35 : 1);
+        const dmg = (32 + player.lv * 7) * wep.dmg * (wep.multi || 1) * (isSpin ? 1.35 : 1) * (isAwk ? 1.55 : 1);
         let hits = 0;
         for (const e of enemies) {
           const d = Math.hypot(e.x - cx, e.y - cy);
@@ -1262,15 +1355,16 @@
             e.hitFlash = 0.1;
             hits++;
             const pushA = Math.atan2(e.y - player.y, e.x - player.x);
-            e.x += Math.cos(pushA) * 24;
-            e.y += Math.sin(pushA) * 24;
+            e.x += Math.cos(pushA) * 24 * wep.knock;
+            e.y += Math.sin(pushA) * 24 * wep.knock;
             if (hits <= 6) spawnParticles(e.x, e.y, slashColor, 4, 190);
           }
         }
+        if (hits > 0 && !isAwk) player.awakenGauge = Math.min(100, player.awakenGauge + Math.min(8, hits * 1.3) * wep.gauge);
         if (hits >= 5) shake = Math.min(10, shake + 3.5);
 
-        // Chain Lightning if Lightning augment picked
-        if (player.augments.right && player.augments.right.id === 'right_lightning' && nearest) {
+        // Chain Lightning if Lightning augment OR Thunder Staff equipped!
+        if (((player.augments.right && player.augments.right.id === 'right_lightning') || playerCustom.weapon === 'staff') && nearest) {
           let curr = nearest;
           const hitSet = new Set([curr]);
           for (let c = 0; c < 4; c++) {
@@ -1494,8 +1588,8 @@
     boss.x = Math.max(75, Math.min(W - 70, boss.x));
     player.x = Math.max(60, Math.min(W - 60, player.x));
 
-    // EP.4 True Immortal Phase 2 Awakening at 50% HP!
-    if (currentEpisode === 4 && !boss.phase2 && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5) {
+    // EP.4 & EP.5 Phase 2 Awakening at 50% HP!
+    if (currentEpisode >= 4 && !boss.phase2 && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5) {
       boss.phase2 = true;
       boss.stunTimer = 0;
       boss.airborne = false;
@@ -1505,11 +1599,17 @@
       boss.attackCooldown = 0.55;
       slowMo = 0.5;
       flashAlpha = 0.7;
-      flashColor = '#ffd166';
+      flashColor = currentEpisode === 5 ? '#00f5ff' : '#ffd166';
       shake = 22;
       SFX.ult();
-      spawnParticles(boss.x, boss.y - 60, '#ffd166', 40, 380);
-      addFloatText(boss.x, boss.y - 165, '👑 [2페이즈 각성] 태초의 힘 개방!!', '#ffd166', 23);
+      spawnParticles(boss.x, boss.y - 60, currentEpisode === 5 ? '#00f5ff' : '#ffd166', 40, 380);
+      addFloatText(
+        boss.x,
+        boss.y - 165,
+        currentEpisode === 5 ? '👁️ [특이점 각성] 자가진화 완료!!' : '👑 [2페이즈 각성] 태초의 힘 개방!!',
+        currentEpisode === 5 ? '#00f5ff' : '#ffd166',
+        23
+      );
     }
 
     // Boss AI (EP.1 Lion | EP.2 Mimic Ape | EP.3 Fake Immortal | EP.4 True Immortal!)
@@ -1562,7 +1662,7 @@
             };
             addFloatText(boss.x, boss.y - 145, labels[boss.attackType], '#ff2d75', 19);
             SFX.thrust();
-          } else {
+          } else if (currentEpisode === 4) {
             // EP.4 TRUE IMMORTAL (ㅈㄴ 쎔!)
             const ep4Pool = boss.phase2
               ? ['origin_ult', 'mimic_thrust', 'mimic_slam', 'mimic_upper']
@@ -1576,6 +1676,21 @@
               origin_ult: '👑⚡ [태초 오의] 무한 난무!! ← 회피!'
             };
             addFloatText(boss.x, boss.y - 155, labels[boss.attackType], '#ffd166', 20);
+            SFX.ult();
+          } else {
+            // EP.5 SINGULARITY-Ω (Self-Evolving Machine God — combines Laser + Ult + Slams!)
+            const ep5Pool = boss.phase2
+              ? ['laser', 'origin_ult', 'mimic_slam', 'mimic_thrust']
+              : ['laser', 'mimic_thrust', 'mimic_slam'];
+            boss.attackType = ep5Pool[(ep5Pool.indexOf(boss.attackType) + 1) % ep5Pool.length];
+            boss.stateTimer = boss.attackType === 'laser' ? 0.85 : (boss.phase2 ? 0.48 : 0.56);
+            const labels = {
+              laser: '👁️ [특이점] 초신성 레이저! ← 회피!',
+              mimic_thrust: '👁️ [특이점] 차원 관통! ← 회피!',
+              mimic_slam: '👁️ [특이점] 중력 붕괴! ← 회피!',
+              origin_ult: '👁️⚡ [특이점 오의] 공간 절단!! ← 회피!'
+            };
+            addFloatText(boss.x, boss.y - 165, labels[boss.attackType], '#00f5ff', 20);
             SFX.ult();
           }
         }
@@ -1723,6 +1838,12 @@
 
   function updateCommon(dt) {
     if (player.invuln > 0) player.invuln -= dt;
+    if (player.awakenTimer > 0) {
+      player.awakenTimer = Math.max(0, player.awakenTimer - dt);
+      if (Math.random() < 0.45) {
+        spawnParticles(player.x + (Math.random() - 0.5) * 40, (state === 'boss' ? player.y - 40 : player.y) + (Math.random() - 0.5) * 40, '#ffd166', 1, 90);
+      }
+    }
     if (player.poseTimer > 0) {
       player.poseTimer -= dt;
       if (player.poseTimer <= 0 && state === 'boss') player.pose = 'idle';
@@ -1787,6 +1908,26 @@
     xpFill.style.width = `${(player.xp / player.nextXp) * 100}%`;
     bossHpFill.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
     rageFill.style.width = `${player.rage}%`;
+
+    // Awakening HUD Bar & Button State
+    if (awakenFill && awakenBtn) {
+      if (player.awakenTimer > 0) {
+        awakenFill.style.width = `${(player.awakenTimer / 10) * 100}%`;
+        awakenBtn.textContent = `⚡ 힘의 개방 중! (${player.awakenTimer.toFixed(1)}s)`;
+        awakenBtn.classList.remove('ready');
+        awakenBtn.classList.add('active-mode');
+      } else {
+        awakenFill.style.width = `${player.awakenGauge}%`;
+        awakenBtn.classList.remove('active-mode');
+        if (player.awakenGauge >= 100) {
+          awakenBtn.textContent = '🔥 힘의 개방! (E / 클릭)';
+          awakenBtn.classList.add('ready');
+        } else {
+          awakenBtn.textContent = `힘의 개방 ${Math.floor(player.awakenGauge)}%`;
+          awakenBtn.classList.remove('ready');
+        }
+      }
+    }
   }
 
   // --- Articulated Character Drawing (Supports Custom Gritty Overman + Stickman!) ---
@@ -1958,6 +2099,48 @@
       fElbow = { x: -4, y: -48 };
       fHand = { x: 10, y: -44 };
       swordTip = { x: -28, y: -74 };
+    }
+
+    // 60fps Smooth Joint Interpolation for Fluid Martial Arts Motion!
+    if (useCustom && c === ctx && alpha >= 0.9) {
+      const targetJ = { hip, shoulder, head, lKnee, lFoot, rKnee, rFoot, bElbow, bHand, fElbow, fHand, swordTip };
+      if (!player.smoothJoints) {
+        player.smoothJoints = {};
+        for (const k of Object.keys(targetJ)) player.smoothJoints[k] = { x: targetJ[k].x, y: targetJ[k].y };
+      } else {
+        const rate = 0.34;
+        for (const k of Object.keys(targetJ)) {
+          player.smoothJoints[k].x += (targetJ[k].x - player.smoothJoints[k].x) * rate;
+          player.smoothJoints[k].y += (targetJ[k].y - player.smoothJoints[k].y) * rate;
+        }
+      }
+      hip = player.smoothJoints.hip;
+      shoulder = player.smoothJoints.shoulder;
+      head = player.smoothJoints.head;
+      lKnee = player.smoothJoints.lKnee;
+      lFoot = player.smoothJoints.lFoot;
+      rKnee = player.smoothJoints.rKnee;
+      rFoot = player.smoothJoints.rFoot;
+      bElbow = player.smoothJoints.bElbow;
+      bHand = player.smoothJoints.bHand;
+      fElbow = player.smoothJoints.fElbow;
+      fHand = player.smoothJoints.fHand;
+      swordTip = player.smoothJoints.swordTip;
+    }
+
+    // Blazing Golden-Crimson Awakening Mode Aura!
+    if (useCustom && player.awakenTimer > 0 && c === ctx) {
+      c.save();
+      c.strokeStyle = '#ffd166';
+      c.fillStyle = 'rgba(255, 209, 102, 0.22)';
+      c.shadowColor = '#ff9f1c';
+      c.shadowBlur = 30;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(shoulder.x, (shoulder.y + hip.y) * 0.5, 58 + Math.sin(time * 20) * 6, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
     }
 
     // Jagged Gritty Overman Ki Aura behind body!
@@ -2600,6 +2783,90 @@
     ctx.restore();
   }
 
+  // --- EP.5 Boss Renderer: SINGULARITY-Ω (Self-Evolving Cosmic Machine God!) ---
+  function drawSingularityBoss(x, y, facing) {
+    ctx.save();
+    const hover = Math.sin(time * 4) * 10;
+    ctx.translate(x, y - 85 + hover);
+    ctx.scale(facing, 1);
+
+    const glowCol = boss.phase2 ? '#ff2d75' : '#00f5ff';
+    const coreCol = boss.hitFlash > 0 ? '#ffffff' : (boss.freezeTimer > 0 ? '#72efdd' : '#0d1022');
+    ctx.shadowColor = glowCol;
+    ctx.shadowBlur = 28;
+
+    // Rotating Outer Orbital Rings
+    for (let r = 0; r < 2; r++) {
+      ctx.save();
+      ctx.rotate(time * (r === 0 ? 1.6 : -2.2));
+      ctx.strokeStyle = r === 0 ? glowCol : '#ffd166';
+      ctx.lineWidth = r === 0 ? 3.5 : 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 74 - r * 14, 24 + r * 36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // Orbiting laser nodes
+      for (let n = 0; n < 4; n++) {
+        const a = (n / 4) * Math.PI * 2;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * (74 - r * 14), Math.sin(a) * (24 + r * 36), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Floating Armored Deity Monolith Body
+    ctx.fillStyle = coreCol;
+    ctx.strokeStyle = glowCol;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -56);
+    ctx.lineTo(36, -12);
+    ctx.lineTo(22, 48);
+    ctx.lineTo(0, 62);
+    ctx.lineTo(-22, 48);
+    ctx.lineTo(-36, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // All-Seeing Singularity Eye
+    ctx.fillStyle = glowCol;
+    ctx.beginPath();
+    ctx.ellipse(6, -8, 16, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(10, -8, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Supernova Laser Charging / Firing
+    const isCharging = boss.state === 'telegraph' && boss.attackType === 'laser';
+    const isFiring = boss.state === 'attack' && boss.attackType === 'laser';
+    if (isCharging) {
+      const orbR = 14 + Math.sin(time * 38) * 5;
+      ctx.fillStyle = glowCol;
+      ctx.beginPath();
+      ctx.arc(38, -8, orbR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(38, -8, orbR * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isFiring) {
+      const beamLen = W + 220;
+      const pulse = Math.sin(time * 70) * 8;
+      ctx.fillStyle = 'rgba(0, 245, 255, 0.35)';
+      ctx.fillRect(30, -46 - pulse * 0.5, beamLen, 76 + pulse);
+      ctx.fillStyle = glowCol;
+      ctx.fillRect(30, -26 - pulse * 0.3, beamLen, 36 + pulse * 0.6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(30, -14, beamLen, 12);
+    }
+
+    ctx.restore();
+  }
+
   function drawScarf(offsetX, offsetY, outfit) {
     if (!outfit.scarfColor || player.scarfPoints.length < 2) return;
     ctx.save();
@@ -2903,7 +3170,7 @@
             wings: false
           };
           drawStickman(boss.x + glitchX, boss.y, 1.48, bFacing, bPose, fakeOutfit, 1, true);
-        } else {
+        } else if (currentEpisode === 4) {
           // EP.4: TRUE IMMORTAL (ORIGIN-00 — Golden + Crimson Aura, Crown & Wings!)
           const bPose = boss.attackType === 'mimic_thrust' && boss.state !== 'idle' ? 'thrust'
             : boss.attackType === 'mimic_upper' && boss.state !== 'idle' ? 'upper'
@@ -2915,7 +3182,6 @@
             hat: 'crown',
             wings: true
           };
-          // Blazing aura ring behind True Immortal in Phase 2
           if (boss.phase2) {
             ctx.save();
             ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
@@ -2928,6 +3194,9 @@
             ctx.restore();
           }
           drawStickman(boss.x, boss.y, 1.55, bFacing, bPose, trueOutfit, 1, true);
+        } else {
+          // EP.5: SINGULARITY-Ω (Self-Evolving Machine God!)
+          drawSingularityBoss(boss.x, boss.y, bFacing);
         }
       }
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON BLADE: STICK COMBO (프로토타입)</title>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -46,11 +46,18 @@
         </div>
       </div>
 
-      <!-- 보스전 콤보 카운터 -->
+      <!-- 보스전 콤보 카운터 + 스타일 랭크 -->
       <div id="comboDisplay" class="hidden">
+        <div id="comboRank" class="combo-rank">B</div>
         <div id="comboCount">0</div>
         <div class="combo-label">HIT COMBO!</div>
         <div id="comboMoveName"></div>
+      </div>
+
+      <!-- 태초인 힘의 개방 (각성) 버튼 -->
+      <div id="awakenWrap" class="awaken-wrap hidden">
+        <button id="awakenBtn" class="awaken-btn">🔥 힘의 개방! (E / 터치)</button>
+        <div class="awaken-bar-bg"><div id="awakenFill" class="awaken-fill"></div></div>
       </div>
 
       <!-- 보스전 하단 조작 가이드 + 필살기 버튼 -->
@@ -69,12 +76,12 @@
     <!-- 시작 로비 화면 -->
     <div id="lobbyOverlay" class="overlay">
       <div class="panel lobby-panel">
-        <div class="badge" id="lobbyBadge">EPISODE 1 ~ 4 • 기계군단 진화록</div>
+        <div class="badge" id="lobbyBadge">EPISODE 1 ~ 5 • 태초인 각성 업데이트</div>
         <h1 class="title">NEON <span>IMMORTAL</span></h1>
-        <p class="subtitle">태초의 선인 vs 쫓겨난 인류의 기계군단</p>
+        <p class="subtitle">태초의 선인 vs 쫓겨난 인류의 기계군단 (v0.5)</p>
 
         <div class="episode-section">
-          <div class="section-title">🗺️ 에피소드 선택</div>
+          <div class="section-title">🗺️ 에피소드 선택 (시즌 1 → 시즌 2)</div>
           <div class="episode-grid">
             <button id="ep1Btn" class="ep-btn selected" data-ep="1">
               <b>EP.1 야수형 기계군단</b>
@@ -90,7 +97,11 @@
             </button>
             <button id="ep4Btn" class="ep-btn ep4-btn" data-ep="4">
               <b>EP.4 태초인 그 자체</b>
-              <span>👑 ORIGIN-00 (극악 난이도 · 2페이즈)</span>
+              <span>👑 ORIGIN-00 (2페이즈 각성)</span>
+            </button>
+            <button id="ep5Btn" class="ep-btn ep5-btn" data-ep="5">
+              <b>⚡ EP.5 [시즌2] 자가진화 AI 군단</b>
+              <span>👁️ SINGULARITY-Ω (초진화 기계신 • 힘의 개방 필수!)</span>
             </button>
           </div>
         </div>
@@ -179,6 +190,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=8"></script>
+  <script src="game.js?v=9"></script>
 </body>
 </html>
