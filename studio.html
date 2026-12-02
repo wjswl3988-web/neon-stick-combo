@@ -840,29 +840,154 @@
       outfitGrid.appendChild(card);
     });
 
-    // --- Interactive Mind-Map Augment Tree (기술 선택 + 1~3단 성장 + 4대 속성 연결!) ---
-    const SKILL_TREES = {
-      wave: {
-        id: 'wave',
-        icon: '🌊',
-        name: '검기 뿌리 (원거리)',
-        triggerTag: '⚡ 평타 3타 발동',
-        steps: [
-          { step: 1, name: '검기 1단 (초급)', desc: '3번째 휘두르기(막타)마다 전방으로 짧은 검기가 날아감 (근~중거리)' },
-          { step: 2, name: '검기 2단 (장거리)', desc: '3타 검기가 더 굵고 강해져 화면 절반 이상 멀리 관통하며 날아감' },
-          { step: 3, name: '검기 3단 (대왕 검기!)', desc: '3타마다 화면 끝까지 모든 적을 뚫고 가르는 압도적인 초거대 검기!!' }
-        ]
+    // --- Weapon-Specific Mind-Map Trees (무기 7종마다 완전히 다른 고유 뿌리!) ---
+    const WEAPON_SKILL_TREES = {
+      greatsword: {
+        basicAttack: '묵직하게 대검 휘두르기 (베기)',
+        trees: {
+          t1: {
+            id: 't1', icon: '🌊', name: '검기 뿌리 (원거리)', triggerTag: '⚡ 평타 3타 발동',
+            steps: [
+              { step: 1, name: '검기 1단 (초급)', desc: '3번째 휘두르기(막타)마다 전방으로 짧은 검기가 날아감 (근~중거리)' },
+              { step: 2, name: '검기 2단 (장거리)', desc: '3타 검기가 더 굵고 강해져 화면 절반 이상 멀리 관통하며 날아감' },
+              { step: 3, name: '검기 3단 (대왕 검기!)', desc: '3타마다 화면 끝까지 모든 적을 뚫고 가르는 압도적인 초거대 검기!!' }
+            ]
+          },
+          t2: {
+            id: 't2', icon: '💨', name: '돌진 찌르기 뿌리 (공격 + 회피)', triggerTag: '🎮 직접 사용 • 쿨타임 7초',
+            steps: [
+              { step: 1, name: '돌진 찌르기 1단', desc: '[쿨타임 7초] 대검을 앞으로 내밀고 빠르게 돌진! 적을 뚫으며 위치 이동(회피)' },
+              { step: 2, name: '무적 돌진 2단', desc: '[쿨타임 7초] 돌진 중 완전 무적(보스 보로브레스 회피 가능!) + 더 길게 돌파' },
+              { step: 3, name: '잔상 광속 일섬 3단!', desc: '[쿨타임 7초] 관통 회피하며 지나간 자리에 대검 잔상 폭발! (저스트 회피 시 쿨감)' }
+            ]
+          }
+        }
       },
-      dash: {
-        id: 'dash',
-        icon: '💨',
-        name: '돌진 찌르기 뿌리 (공격 + 회피)',
-        triggerTag: '🎮 직접 사용 • 쿨타임 7초',
-        steps: [
-          { step: 1, name: '돌진 찌르기 1단', desc: '[쿨타임 7초] 대검을 앞으로 내밀고 빠르게 돌진! 적을 뚫으며 위치 이동(회피)' },
-          { step: 2, name: '무적 돌진 2단', desc: '[쿨타임 7초] 돌진 중 완전 무적(보스 보로브레스 회피 가능!) + 더 길게 돌파' },
-          { step: 3, name: '잔상 광속 일섬 3단!', desc: '[쿨타임 7초] 관통 회피하며 지나간 자리에 대검 잔상 폭발! (저스트 회피 시 쿨감 보너스)' }
-        ]
+      fist: {
+        basicAttack: '초고속 원투 스트레이트 연타',
+        trees: {
+          t1: {
+            id: 't1', icon: '💥', name: '파동 펀치 뿌리 (충격파)', triggerTag: '⚡ 평타 3타 발동',
+            steps: [
+              { step: 1, name: '충격 펀치 1단', desc: '3타마다 주먹 앞 공기를 터뜨려 짧은 충격파 발사' },
+              { step: 2, name: '관통 장풍 2단', desc: '압축된 기백 충격파가 화면 절반을 뚫고 날아감' },
+              { step: 3, name: '태초 파동권 3단!', desc: '화면 끝까지 적들을 날려버리는 초거대 기백 파동 발사!!' }
+            ]
+          },
+          t2: {
+            id: 't2', icon: '🥊', name: '위빙 돌진 어퍼 (회피 + 카운터)', triggerTag: '🎮 직접 사용 • 쿨타임 7초',
+            steps: [
+              { step: 1, name: '위빙 스텝 1단', desc: '[쿨타임 7초] 낮게 숙이며 빠르게 파고들어 턱에 어퍼컷' },
+              { step: 2, name: '무적 위빙 2단', desc: '[쿨타임 7초] 스텝 중 완전 무적! 보스 공격을 스치며 회피' },
+              { step: 3, name: '태초 승룡 카운터 3단!', desc: '[쿨타임 7초] 회피 직후 보스를 초고공으로 띄우는 필살 승룡권!' }
+            ]
+          }
+        }
+      },
+      katana: {
+        basicAttack: '빠르고 날카로운 연속 발도 베기',
+        trees: {
+          t1: {
+            id: 't1', icon: '⚡', name: '월아 검기 뿌리 (치명타)', triggerTag: '⚡ 평타 3타 발동',
+            steps: [
+              { step: 1, name: '초승달 베기 1단', desc: '3타마다 날카로운 초승달 검기 1줄기 발사' },
+              { step: 2, name: 'X자 쌍검기 2단', desc: '교차하는 X자 검기 2줄기가 멀리 날아가며 치명타 확률 상승' },
+              { step: 3, name: '공간 절단 3단!', desc: '화면 끝까지 순식간에 베어 가르는 극딜 발도 검기!!' }
+            ]
+          },
+          t2: {
+            id: 't2', icon: '👻', name: '시차 발도 일섬 (회피 + 지연폭발)', triggerTag: '🎮 직접 사용 • 쿨타임 7초',
+            steps: [
+              { step: 1, name: '발도 돌파 1단', desc: '[쿨타임 7초] 적을 스쳐 지나가며 베고 반대편으로 이동' },
+              { step: 2, name: '무적 일섬 2단', desc: '[쿨타임 7초] 통과하는 동안 완전 무적! 보스 공격 정면 돌파' },
+              { step: 3, name: '시차 3연속 폭발 3단!', desc: '[쿨타임 7초] 스쳐 지나간 0.5초 뒤 보스 몸에서 3줄기 검기가 시간차 폭발!' }
+            ]
+          }
+        }
+      },
+      axe: {
+        basicAttack: '무식하게 찍고 베는 광전사 도끼질',
+        trees: {
+          t1: {
+            id: 't1', icon: '🌀', name: '광전사 회전 뿌리 (360° 믹서기)', triggerTag: '⚡ 평타 3타 발동',
+            steps: [
+              { step: 1, name: '회전 베기 1단', desc: '3타마다 제자리에서 360° 크게 한 바퀴 회전 베기' },
+              { step: 2, name: '쌍회전 2단', desc: '2연속 고속 회전하며 주변 잡몹을 싹 끌어모아 갈아버림' },
+              { step: 3, name: '광전사 대폭풍 3단!', desc: '거대한 도끼 회오리가 터지며 화면 주변 전체를 초토화!!' }
+            ]
+          },
+          t2: {
+            id: 't2', icon: '🌋', name: '도약 대지 분열 (회피 + 찍기)', triggerTag: '🎮 직접 사용 • 쿨타임 7초',
+            steps: [
+              { step: 1, name: '점프 찍기 1단', desc: '[쿨타임 7초] 공중으로 뛰어올라 전방 바닥을 도끼로 강타' },
+              { step: 2, name: '무적 도약 2단', desc: '[쿨타임 7초] 공중 도약 중 완전 무적! 보스 레이저를 뛰어넘어 회피' },
+              { step: 3, name: '대지 두 동강 3단!', desc: '[쿨타임 7초] 착지 순간 땅이 갈라지며 초특대 방어 파괴 폭발!' }
+            ]
+          }
+        }
+      },
+      club: {
+        basicAttack: '묵직한 강철 도깨비 철퇴 휘두르기',
+        trees: {
+          t1: {
+            id: 't1', icon: '⚾', name: '홈런 강타 뿌리 (벽 바운드 특화)', triggerTag: '⚡ 평타 3타 발동',
+            steps: [
+              { step: 1, name: '강타 스윙 1단', desc: '3타마다 적을 강하게 밀쳐내는 묵직한 풀스윙' },
+              { step: 2, name: '벽 바운드 스윙 2단', desc: '보스를 벽 끝까지 날려 벽 충돌(WALL SMASH) 유도!' },
+              { step: 3, name: '태초 만루 홈런 3단!', desc: '화면 끝 벽에 처박으며 거대 충격파 + 보스 1.5초 기절!!' }
+            ]
+          },
+          t2: {
+            id: 't2', icon: '💥', name: '지진 도약 찍기 (회피 + 바운드)', triggerTag: '🎮 직접 사용 • 쿨타임 7초',
+            steps: [
+              { step: 1, name: '철퇴 찍기 1단', desc: '[쿨타임 7초] 앞으로 뛰어 찍으며 주변 적들을 튕겨 올림' },
+              { step: 2, name: '무적 철벽 도약 2단', desc: '[쿨타임 7초] 도약 중 완전 무적! 보스 공격을 넘겨 찍기' },
+              { step: 3, name: '3연속 지진 바운드 3단!', desc: '[쿨타임 7초] 땅이 3번 울리며 보스를 공중에 튕겨 무한 콤보 찬스!' }
+            ]
+          }
+        }
+      },
+      nunchuck: {
+        basicAttack: '모든 공격 2연타 초고속 쌍절곤 난무',
+        trees: {
+          t1: {
+            id: 't1', icon: '⛓️', name: '폭풍 다단히트 뿌리 (SSS 랭크)', triggerTag: '⚡ 평타 3타 발동',
+            steps: [
+              { step: 1, name: '연속 4타 1단', desc: '3타마다 쌍절곤을 빠르게 돌려 4연타 추가 타격' },
+              { step: 2, name: '회오리 8타 2단', desc: '전방에 쌍절곤 잔상 회오리가 생기며 8연타 다단히트' },
+              { step: 3, name: '초고속 15연타 난무 3단!', desc: '눈이 안 따라가는 속도로 15연타를 꽂아 콤보 랭크 폭주!!' }
+            ]
+          },
+          t2: {
+            id: 't2', icon: '🔄', name: '사슬 회피 채찍 (회피 + 끌어당김)', triggerTag: '🎮 직접 사용 • 쿨타임 7초',
+            steps: [
+              { step: 1, name: '사슬 회피 1단', desc: '[쿨타임 7초] 쌍절곤을 돌리며 빠르게 뒤·앞으로 이탈' },
+              { step: 2, name: '무적 튕겨내기 2단', desc: '[쿨타임 7초] 회전 중 완전 무적! 보스 공격을 흘려냄' },
+              { step: 3, name: '사슬 채찍 띄우기 3단!', desc: '[쿨타임 7초] 회피 직후 사슬을 길게 휘둘러 보스를 공중으로 낚아챔!' }
+            ]
+          }
+        }
+      },
+      staff: {
+        basicAttack: '최장 사거리 여의봉 휘두르기',
+        trees: {
+          t1: {
+            id: 't1', icon: '☁️', name: '여의봉 확장 뿌리 (초장거리)', triggerTag: '⚡ 평타 3타 발동',
+            steps: [
+              { step: 1, name: '봉 확장 1단', desc: '3타마다 여의봉이 2배 길어지며 일직선 관통 찌르기' },
+              { step: 2, name: '거대 여의봉 2단', desc: '봉이 굵고 길어져 화면 절반 이상의 적을 한 번에 휩씀' },
+              { step: 3, name: '하늘 뚫는 여의봉 3단!', desc: '화면 끝까지 순식간에 늘어나 모든 적을 날려버리는 초장거리 일격!!' }
+            ]
+          },
+          t2: {
+            id: 't2', icon: '🌩️', name: '근두운 분신 돌진 (회피 + 분신)', triggerTag: '🎮 직접 사용 • 쿨타임 7초',
+            steps: [
+              { step: 1, name: '봉 도약 1단', desc: '[쿨타임 7초] 봉을 땅에 짚고 빠르게 전방으로 뛰어넘기' },
+              { step: 2, name: '무적 근두운 2단', desc: '[쿨타임 7초] 도약 중 완전 무적! 보스 패턴 완벽 회피' },
+              { step: 3, name: '분신 협공 3단!', desc: '[쿨타임 7초] 지나간 자리에 분신 2체가 남아 보스를 함께 찌름!' }
+            ]
+          }
+        }
       }
     };
 
@@ -874,7 +999,7 @@
     ];
 
     let treeWeaponId = 'greatsword';
-    let selectedTreeId = 'dash';
+    let selectedTreeId = 't1';
     let selectedStep = 3;
     let selectedElemId = 'fire';
 
@@ -889,17 +1014,19 @@
         btn.textContent = `${w.icon} ${w.name}`;
         btn.addEventListener('click', () => {
           treeWeaponId = w.id;
+          selectedTreeId = 't1';
           renderMindMap();
         });
         treeWeaponBar.appendChild(btn);
       });
 
       const cur = WEAPONS.find(w => w.id === treeWeaponId);
-      const activeTree = SKILL_TREES[selectedTreeId] || SKILL_TREES.wave;
+      const wepTreeData = WEAPON_SKILL_TREES[treeWeaponId] || WEAPON_SKILL_TREES.greatsword;
+      const activeTree = wepTreeData.trees[selectedTreeId] || wepTreeData.trees.t1;
       const stepObj = activeTree.steps.find(s => s.step === selectedStep) || activeTree.steps[0];
       const elemObj = ELEMENTS.find(e => e.id === selectedElemId) || ELEMENTS[0];
 
-      const treeSwitchHtml = Object.values(SKILL_TREES).map(tr => `
+      const treeSwitchHtml = Object.values(wepTreeData.trees).map(tr => `
         <div class="mm-node-wrap">
           <div class="mm-drop-line"></div>
           <div class="mm-node ${tr.id === selectedTreeId ? 'expanded' : ''}" data-tree="${tr.id}">
@@ -938,11 +1065,11 @@
         <div class="mm-level-label">ROOT • 기본 무기 &amp; 공격</div>
         <div class="mm-root-node">
           <b>${cur.icon} ${cur.name}</b>
-          <span>기본 공격: 묵직하게 휘두르기 (베기)</span>
+          <span>기본 공격: ${wepTreeData.basicAttack}</span>
         </div>
 
         <div class="mm-stem"></div>
-        <div class="mm-level-label">1단계 • 무기 기술 뿌리 선택 (클릭해서 전환!)</div>
+        <div class="mm-level-label">1단계 • [${cur.name}] 전용 기술 뿌리 선택 (클릭해서 전환!)</div>
         <div class="mm-branch-bar" style="width:52%;"></div>
         <div class="mm-row sub-row">${treeSwitchHtml}</div>
 
