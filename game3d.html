@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>태초인 3D: 기계군단 쓱삭</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0a0c14; color: #fff;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      touch-action: none;
+    }
+    #canvasWrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    /* Top HUD */
+    #hud {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 14px 18px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+    }
+    .hearts { font-size: 28px; display: flex; gap: 6px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.8)); }
+    .hearts .lost { opacity: 0.22; filter: grayscale(1); }
+    .stage-pill {
+      background: rgba(14, 16, 28, 0.85);
+      border: 1.5px solid rgba(255, 209, 102, 0.55);
+      border-radius: 999px; padding: 6px 16px;
+      font-size: 13px; font-weight: 900; color: #ffd166; text-align: center;
+    }
+    .tags { margin-top: 6px; display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+    .tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.2); }
+    .score-box { text-align: right; }
+    .score-num { font-size: 32px; font-weight: 900; -webkit-text-stroke: 1.5px #000; font-variant-numeric: tabular-nums; }
+    .best-num { font-size: 12px; font-weight: 800; color: #ffd166; }
+
+    /* Boss HP */
+    #bossBar {
+      position: absolute; top: 74px; left: 50%; transform: translateX(-50%);
+      width: min(460px, 90vw);
+      background: rgba(16, 8, 22, 0.88);
+      border: 2px solid #ff2d55; border-radius: 12px; padding: 7px 12px;
+      pointer-events: none; z-index: 10;
+    }
+    .boss-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 900; color: #ffd166; margin-bottom: 5px; }
+    .boss-track { height: 11px; background: rgba(255,255,255,0.14); border-radius: 999px; overflow: hidden; }
+    #bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff2d55, #ff9f1c); transition: width 0.08s; }
+
+    /* Giant Combo */
+    #comboBox {
+      position: absolute; top: 125px; right: 24px;
+      text-align: right; pointer-events: none; z-index: 10;
+      transition: transform 0.06s;
+    }
+    #comboNum {
+      font-size: clamp(42px, 7vw, 68px); font-weight: 900; font-style: italic; line-height: 0.95;
+      color: #fff; -webkit-text-stroke: 2.5px #000;
+      text-shadow: 0 4px 0 #ff2d55, 0 0 22px rgba(255, 209, 102, 0.8);
+    }
+    #comboSub { font-size: 14px; font-weight: 900; color: #ffd166; margin-top: 3px; }
+
+    /* Alert Toast */
+    #toast {
+      position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+      font-size: 24px; font-weight: 900; color: #ffd166;
+      -webkit-text-stroke: 1.5px #000;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.9);
+      pointer-events: none; z-index: 15; opacity: 0; transition: opacity 0.2s;
+      text-align: center;
+    }
+
+    /* Bottom Action Buttons */
+    #controls {
+      position: absolute; bottom: 18px; right: 18px;
+      display: flex; gap: 10px; z-index: 12;
+    }
+    .act-btn {
+      position: relative; overflow: hidden;
+      width: 96px; height: 76px;
+      border: 2.5px solid rgba(255,255,255,0.28);
+      border-radius: 16px; color: #fff; font-weight: 900; font-size: 14px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.5);
+    }
+    .act-btn:active { transform: translateY(3px); }
+    .act-btn small { font-size: 10px; opacity: 0.85; }
+    #guardBtn { background: linear-gradient(180deg, #2563eb, #1d4ed8); border-color: #60a5fa; }
+    #dashBtn  { background: linear-gradient(180deg, #9333ea, #6b21a8); border-color: #c084fc; }
+    #atkBtn   { background: linear-gradient(180deg, #ff2d55, #c81e3f); border-color: #ffd166; width: 118px; font-size: 16px; }
+    #dashOverlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); width: 0%; pointer-events: none; }
+    #dashBtn > span, #dashBtn > small { position: relative; z-index: 1; }
+
+    /* Mobile Joystick Hint */
+    #joyHint {
+      position: absolute; bottom: 24px; left: 22px;
+      background: rgba(14, 16, 28, 0.72); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px; padding: 8px 12px; font-size: 11.5px; color: #cbd5e1;
+      pointer-events: none; z-index: 10; line-height: 1.5;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(8, 10, 18, 0.82); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px; z-index: 25;
+    }
+    .card {
+      width: min(490px, 100%); background: #141828;
+      border: 2px solid rgba(255, 209, 102, 0.55);
+      border-radius: 22px; padding: 26px 22px; text-align: center;
+      box-shadow: 0 0 42px rgba(0,0,0,0.8);
+    }
+    .badge {
+      display: inline-block; background: #00f5d4; color: #080b14;
+      font-size: 11px; font-weight: 900; padding: 4px 12px;
+      border-radius: 999px; margin-bottom: 10px; letter-spacing: 1px;
+    }
+    .card h1 { font-size: 32px; font-weight: 900; margin-bottom: 6px; }
+    .card h1 span { color: #ffd166; }
+    .sub { font-size: 13.5px; color: #a5b4d4; margin-bottom: 18px; line-height: 1.55; }
+    .big-btn {
+      width: 100%; border: none; border-radius: 14px; padding: 15px;
+      font-size: 18px; font-weight: 900; color: #090b12; cursor: pointer;
+      background: linear-gradient(90deg, #ffd166, #ff9f1c);
+      box-shadow: 0 5px 0 #b45309;
+    }
+    .big-btn:active { transform: translateY(3px); }
+    .tip-box {
+      margin-top: 14px; font-size: 12px; color: #94a3b8;
+      background: rgba(0,0,0,0.32); padding: 10px 12px; border-radius: 10px; line-height: 1.65;
+    }
+
+    .aug-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 520px) { .aug-list { grid-template-columns: 1fr; } }
+    .aug-btn {
+      background: #1b2138; border: 1.5px solid rgba(0, 245, 212, 0.45);
+      border-radius: 14px; padding: 14px 10px; color: #fff; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .aug-btn:hover { border-color: #ffd166; transform: translateY(-2px); }
+    .aug-btn .ico { font-size: 28px; }
+    .aug-btn b { font-size: 14px; color: #ffd166; }
+    .aug-btn span { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div id="canvasWrap">
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hearts" id="heartsEl">❤️❤️❤️</div>
+      <div>
+        <div class="stage-pill" id="stagePill">EP.1 3D 야수형 기계군단</div>
+        <div class="tags" id="tagsEl"></div>
+      </div>
+      <div class="score-box">
+        <div class="score-num" id="scoreEl">0</div>
+        <div class="best-num" id="bestEl">BEST 0</div>
+      </div>
+    </div>
+
+    <div id="bossBar" class="hidden">
+      <div class="boss-head"><span id="bossNameEl">🦁 UNIT-01 강철 사자왕</span><span id="bossHpTxt">100%</span></div>
+      <div class="boss-track"><div id="bossFill"></div></div>
+    </div>
+
+    <div id="comboBox" class="hidden">
+      <div id="comboNum">0 콤보</div>
+      <div id="comboSub"></div>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="joyHint" class="hidden">
+      <b>이동:</b> WASD / 방향키 (모바일 화면 드래그)<br>
+      <b>공격:</b> Space / 좌클릭 &nbsp;|&nbsp; <b>방어:</b> Shift / Q &nbsp;|&nbsp; <b>돌진(7초):</b> E / 우클릭
+    </div>
+
+    <div id="controls" class="hidden">
+      <button id="guardBtn" class="act-btn"><span>🛡️ 방어</span><small>Shift / Q</small></button>
+      <button id="dashBtn" class="act-btn">
+        <div id="dashOverlay"></div>
+        <span id="dashTxt">💨 돌진</span>
+        <small>E (쿨 7초)</small>
+      </button>
+      <button id="atkBtn" class="act-btn"><span>⚔️ 공격!</span><small>Space (3타 검기)</small></button>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <div class="badge">3D ACTION PROTOTYPE</div>
+        <h1>태초인 <span>3D 쓱삭!</span></h1>
+        <p class="sub">넓은 <b>3D 고대 경기장</b>을 자유롭게 뛰어다니며<br>기계군단을 썰고, <b>3D 대왕 검기 · 방어 · 7초 돌진</b>으로 사자왕을 박살 내세요!</p>
+        <button id="startBtn" class="big-btn">🧊 3D 전투 시작하기!</button>
+        <div class="tip-box">
+          <b>이동:</b> W A S D / 방향키 (모바일: 왼쪽 화면 드래그)<br>
+          <b>⚔️ 공격:</b> Space / 마우스 클릭 (3타마다 <b>3D 대왕 검기!</b>)<br>
+          <b>🛡️ 방어:</b> Shift / Q &nbsp;|&nbsp; <b>💨 무적 돌진(7초):</b> E / 우클릭
+        </div>
+      </div>
+    </div>
+
+    <!-- Augment Popup -->
+    <div id="augOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge">BOSS CLEAR • POWER UP!</div>
+        <h2 style="font-size:22px;margin-bottom:6px;">증강을 선택하세요!</h2>
+        <p class="sub" style="margin-bottom:14px;">3D 검기 강화 또는 4대 속성(물·불·바람·번개)을 부여합니다!</p>
+        <div id="augList" class="aug-list"></div>
+      </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="overOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge" style="background:#ff2d55;color:#fff;">GAME OVER</div>
+        <h2 style="font-size:28px;margin-bottom:8px;">아깝다, 한 판만 더!!</h2>
+        <p id="overStats" class="sub"></p>
+        <button id="retryBtn" class="big-btn">🔄 1초 만에 다시 도전!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    (() => {
+      if (typeof THREE === 'undefined') {
+        alert('3D 엔진(Three.js) 로딩에 실패했습니다. 인터넷 연결을 확인 후 새로고침해 주세요.');
+        return;
+      }
+
+      const wrap = document.getElementById('canvasWrap');
+      const hud = document.getElementById('hud');
+      const heartsEl = document.getElementById('heartsEl');
+      const stagePill = document.getElementById('stagePill');
+      const tagsEl = document.getElementById('tagsEl');
+      const scoreEl = document.getElementById('scoreEl');
+      const bestEl = document.getElementById('bestEl');
+      const bossBar = document.getElementById('bossBar');
+      const bossNameEl = document.getElementById('bossNameEl');
+      const bossHpTxt = document.getElementById('bossHpTxt');
+      const bossFill = document.getElementById('bossFill');
+      const comboBox = document.getElementById('comboBox');
+      const comboNum = document.getElementById('comboNum');
+      const comboSub = document.getElementById('comboSub');
+      const toastEl = document.getElementById('toast');
+      const joyHint = document.getElementById('joyHint');
+      const controls = document.getElementById('controls');
+      const guardBtn = document.getElementById('guardBtn');
+      const dashBtn = document.getElementById('dashBtn');
+      const dashOverlay = document.getElementById('dashOverlay');
+      const dashTxt = document.getElementById('dashTxt');
+      const atkBtn = document.getElementById('atkBtn');
+      const startOverlay = document.getElementById('startOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const augOverlay = document.getElementById('augOverlay');
+      const augList = document.getElementById('augList');
+      const overOverlay = document.getElementById('overOverlay');
+      const overStats = document.getElementById('overStats');
+      const retryBtn = document.getElementById('retryBtn');
+
+      // --- Sound Engine ---
+      let audioCtx = null;
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      }
+      function sfx(f1, f2, dur, type = 'sawtooth', vol = 0.09) {
+        if (!audioCtx) return;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), audioCtx.currentTime + dur);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      }
+      const SND = {
+        hit: () => { sfx(260, 75, 0.08, 'square', 0.1); sfx(640, 170, 0.06, 'sawtooth', 0.06); },
+        bigWave: () => { sfx(420, 85, 0.22, 'sawtooth', 0.13); sfx(160, 45, 0.24, 'square', 0.12); },
+        parry: () => { sfx(920, 1850, 0.14, 'triangle', 0.13); sfx(520, 1200, 0.1, 'sine', 0.09); },
+        dash: () => sfx(880, 210, 0.16, 'sawtooth', 0.11),
+        hurt: () => sfx(140, 40, 0.22, 'sawtooth', 0.15),
+        laser: () => sfx(480, 105, 0.35, 'sawtooth', 0.13)
+      };
+
+      // --- Three.js Scene Setup ---
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0e1a);
+      scene.fog = new THREE.FogExp2(0x0b0e1a, 0.018);
+
+      const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(0, 14, 17);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Dramatic Lighting
+      scene.add(new THREE.AmbientLight(0x8899cc, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffeedd, 1.35);
+      dirLight.position.set(16, 28, 18);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+      const rimLight = new THREE.PointLight(0xff4d6d, 2.2, 45);
+      rimLight.position.set(-14, 8, -12);
+      scene.add(rimLight);
+
+      // 3D Ruined Stone Arena Floor + Glowing Cyber Grid + Pillars
+      const ARENA_R = 24;
+      const floorGeo = new THREE.CylinderGeometry(ARENA_R, ARENA_R + 1.5, 1.2, 48);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x161926, roughness: 0.85, metalness: 0.15 });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.position.y = -0.6;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      const gridHelper = new THREE.GridHelper(44, 22, 0xffd166, 0x26304d);
+      gridHelper.position.y = 0.02;
+      scene.add(gridHelper);
+
+      // Ruined Temple Pillars around the Arena Edge
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x24283b, roughness: 0.9 });
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const h = 4 + (i % 3) * 2.2;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, h, 1.4), pillarMat);
+        p.position.set(Math.cos(a) * (ARENA_R - 1.2), h / 2, Math.sin(a) * (ARENA_R - 1.2));
+        scene.add(p);
+      }
+
+      // --- Build 3D Muscular Primordial Hero ---
+      function createHero3D() {
+        const g = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xc98f65, roughness: 0.6 });
+        const pantMat = new THREE.MeshStandardMaterial({ color: 0x1d2230, roughness: 0.8 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x0b0c12, roughness: 0.9 });
+        const swordMat = new THREE.MeshStandardMaterial({ color: 0x3b4254, metalness: 0.7, roughness: 0.3, emissive: 0x442200 });
+        const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+
+        // Legs (pivoted at hip)
+        const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.15, 0.42), pantMat);
+        lLeg.position.set(-0.28, 0.58, 0);
+        const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.15, 0.42), pantMat);
+        rLeg.position.set(0.28, 0.58, 0);
+        g.add(lLeg, rLeg);
+
+        // Broad Muscular V-Taper Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.25, 0.62), skinMat);
+        torso.position.y = 1.72;
+        g.add(torso);
+
+        // Sculpted Broad Shoulders
+        const lSh = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), skinMat);
+        lSh.position.set(-0.72, 2.18, 0);
+        const rSh = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), skinMat);
+        rSh.position.set(0.72, 2.18, 0);
+        g.add(lSh, rSh);
+
+        // Head + Wild Spiky Black Hair
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 14), skinMat);
+        head.position.y = 2.68;
+        g.add(head);
+        const hair = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.85, 7), hairMat);
+        hair.position.set(0, 2.75, -0.35);
+        hair.rotation.x = -0.85;
+        g.add(hair);
+
+        // Left Arm
+        const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.0, 0.34), skinMat);
+        lArm.position.set(-0.82, 1.65, 0.15);
+        g.add(lArm);
+
+        // Right Sword Arm Pivot (Swings the Giant Greatsword!)
+        const swordPivot = new THREE.Group();
+        swordPivot.position.set(0.78, 2.0, 0.1);
+        const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.95, 0.36), skinMat);
+        rArm.position.set(0, -0.35, 0.22);
+        rArm.rotation.x = 0.7;
+        swordPivot.add(rArm);
+
+        // Massive 3D Greatsword (무식한 대검!)
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 3.2), swordMat);
+        blade.position.set(0, -0.25, 2.0);
+        const glowEdge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 3.25), edgeMat);
+        glowEdge.position.set(0, -0.02, 2.0);
+        swordPivot.add(blade, glowEdge);
+        g.add(swordPivot);
+
+        // 3D Guard Shield Sphere
+        const shieldMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1.9, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32, wireframe: true })
+        );
+        shieldMesh.position.y = 1.5;
+        shieldMesh.visible = false;
+        g.add(shieldMesh);
+
+        g.userData = { lLeg, rLeg, lArm, swordPivot, shieldMesh, swingAnim: 0 };
+        scene.add(g);
+        return g;
+      }
+
+      const hero = createHero3D();
+
+      // --- Build 3D Mechanical Beast Enemy ---
+      function createBeast3D() {
+        const g = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x26293a, metalness: 0.6, roughness: 0.4 });
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2d55 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 1.75), bodyMat);
+        body.position.y = 0.85;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.6, 0.8), bodyMat);
+        head.position.set(0, 1.15, 1.05);
+        g.add(head);
+        const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.16, 0.12), eyeMat);
+        eyes.position.set(0, 1.25, 1.45);
+        g.add(eyes);
+        // 4 Legs
+        const legs = [];
+        [[-0.45, 0.6], [0.45, 0.6], [-0.45, -0.6], [0.45, -0.6]].forEach(([lx, lz]) => {
+          const lg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.24), bodyMat);
+          lg.position.set(lx, 0.38, lz);
+          g.add(lg); legs.push(lg);
+        });
+        g.userData = { bodyMat, legs };
+        scene.add(g);
+        return g;
+      }
+
+      // --- Build 3D Cyber Lion Boss (with 3D Boro Breath Laser!) ---
+      function createBossLion3D() {
+        const g = new THREE.Group();
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x1d162a, metalness: 0.75, roughness: 0.35 });
+        const maneMat = new THREE.MeshStandardMaterial({ color: 0xff2d55, emissive: 0xaa1133, roughness: 0.4 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.9, 4.0), armorMat);
+        body.position.y = 2.0;
+        g.add(body);
+        const mane = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 0), maneMat);
+        mane.position.set(0, 2.5, 2.0);
+        g.add(mane);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.4, 1.7), armorMat);
+        head.position.set(0, 2.35, 2.75);
+        g.add(head);
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 0.2), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+        eye.position.set(0, 2.65, 3.6);
+        g.add(eye);
+        // 4 Heavy Legs
+        [[-1.05, 1.4], [1.05, 1.4], [-1.05, -1.4], [1.05, -1.4]].forEach(([lx, lz]) => {
+          const lg = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.6, 0.65), armorMat);
+          lg.position.set(lx, 0.8, lz);
+          g.add(lg);
+        });
+        // Boro Breath Charge Orb + 3D Laser Cylinder!
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff9f1c }));
+        orb.position.set(0, 2.1, 3.85);
+        orb.visible = false;
+        g.add(orb);
+
+        const laserGeo = new THREE.CylinderGeometry(0.7, 0.7, 36, 14);
+        laserGeo.rotateX(Math.PI / 2);
+        const laser = new THREE.Mesh(laserGeo, new THREE.MeshBasicMaterial({ color: 0xff6b35, transparent: true, opacity: 0.88 }));
+        laser.position.set(0, 2.1, 21.8);
+        laser.visible = false;
+        g.add(laser);
+
+        g.userData = { armorMat, orb, laser };
+        scene.add(g);
+        return g;
+      }
+
+      // --- Game State ---
+      let mode = 'start'; // start | play | aug | over
+      let time = 0, hitStop = 0, shake = 0;
+      let score = 0, bestScore = Number(localStorage.getItem('primordial3D_best') || '0');
+      let combo = 0, maxCombo = 0, kills = 0, stage = 1, hearts = 3;
+      let atkStep = 0, waveLv = 1;
+      let elems = { water: false, fire: false, wind: false, bolt: false };
+      let dashCd = 0; const DASH_MAX = 7.0;
+      let guardTimer = 0, guardCd = 0, playerInvuln = 0;
+      let killsToBoss = 14, spawnCd = 0.4;
+
+      let enemies = [];
+      let bossObj = null;
+      let waves = [];
+      let shards = [];
+
+      const keys = {};
+      window.addEventListener('keydown', e => {
+        const c = e.code;
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
+        keys[c] = true;
+        if (mode === 'play') {
+          if (c === 'Space') doAttack();
+          else if (c === 'ShiftLeft' || c === 'KeyQ') doGuard();
+          else if (c === 'KeyE') doDash();
+        }
+      });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+      // Mouse click attack / right-click dash + Touch Drag Joystick
+      const joy = { active: false, sx: 0, sy: 0, cx: 0, cy: 0 };
+      renderer.domElement.addEventListener('pointerdown', e => {
+        if (mode !== 'play') return;
+        initAudio();
+        if (e.pointerType === 'mouse') {
+          if (e.button === 2) doDash();
+          else doAttack();
+        } else if (e.clientX < window.innerWidth * 0.55) {
+          joy.active = true; joy.sx = joy.cx = e.clientX; joy.sy = joy.cy = e.clientY;
+        }
+      });
+      window.addEventListener('pointermove', e => {
+        if (joy.active) { joy.cx = e.clientX; joy.cy = e.clientY; }
+      });
+      window.addEventListener('pointerup', () => { joy.active = false; });
+      window.addEventListener('contextmenu', e => e.preventDefault());
+
+      atkBtn.addEventListener('pointerdown', e => { e.stopPropagation(); doAttack(); });
+      guardBtn.addEventListener('pointerdown', e => { e.stopPropagation(); doGuard(); });
+      dashBtn.addEventListener('pointerdown', e => { e.stopPropagation(); doDash(); });
+
+      let toastTimer = null;
+      function showToast(msg, col = '#ffd166') {
+        toastEl.textContent = msg;
+        toastEl.style.color = col;
+        toastEl.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 1100);
+      }
+
+      function updateHUD() {
+        let h = '';
+        for (let i = 0; i < 3; i++) h += i < hearts ? '❤️' : '<span class="lost">❤️</span>';
+        heartsEl.innerHTML = h;
+        scoreEl.textContent = score.toLocaleString();
+        if (score > bestScore) { bestScore = score; localStorage.setItem('primordial3D_best', String(bestScore)); }
+        bestEl.textContent = `BEST ${bestScore.toLocaleString()}`;
+        stagePill.textContent = `EP.${stage} 3D 기계군단 (처치 ${kills})`;
+        const t = [`🌊검기 ${waveLv}단`];
+        if (elems.water) t.push('💧물'); if (elems.fire) t.push('🔥불');
+        if (elems.wind) t.push('🌪️바람'); if (elems.bolt) t.push('⚡번개');
+        tagsEl.innerHTML = t.map(x => `<span class="tag">${x}</span>`).join('');
+
+        if (bossObj && bossObj.hp > 0) {
+          bossBar.classList.remove('hidden');
+          const pct = Math.max(0, Math.ceil((bossObj.hp / bossObj.maxHp) * 100));
+          bossHpTxt.textContent = `${pct}%`;
+          bossFill.style.width = `${pct}%`;
+        } else {
+          bossBar.classList.add('hidden');
+        }
+
+        if (dashCd > 0) {
+          dashOverlay.style.width = `${(dashCd / DASH_MAX) * 100}%`;
+          dashTxt.textContent = `💨 ${dashCd.toFixed(1)}s`;
+        } else {
+          dashOverlay.style.width = '0%';
+          dashTxt.textContent = '💨 돌진';
+        }
+      }
+
+      function addCombo(n = 1, label = '') {
+        combo += n; if (combo > maxCombo) maxCombo = combo;
+        comboBox.classList.remove('hidden');
+        comboNum.textContent = `${combo} 콤보`;
+        comboSub.textContent = label || (combo >= 40 ? '🔥 3D 무쌍 폭발!!' : combo >= 15 ? '⚡ 멈출 수 없다!' : '');
+        comboBox.style.transform = 'scale(1.18)';
+        setTimeout(() => { comboBox.style.transform = 'scale(1)'; }, 70);
+      }
+
+      const shardGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+      function spawn3DShards(pos, hexCol = 0xff4d6d, count = 10) {
+        const mat = new THREE.MeshBasicMaterial({ color: hexCol });
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(shardGeo, mat);
+          m.position.copy(pos);
+          m.position.y += 0.9;
+          scene.add(m);
+          const a = Math.random() * Math.PI * 2;
+          const sp = 4 + Math.random() * 9;
+          shards.push({
+            mesh: m,
+            vx: Math.cos(a) * sp, vy: 5 + Math.random() * 7, vz: Math.sin(a) * sp,
+            life: 0.7 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function clearEntities() {
+        enemies.forEach(e => scene.remove(e.mesh)); enemies = [];
+        if (bossObj) { scene.remove(bossObj.mesh); bossObj = null; }
+        waves.forEach(w => scene.remove(w.mesh)); waves = [];
+        shards.forEach(s => scene.remove(s.mesh)); shards = [];
+      }
+
+      function startGame() {
+        initAudio();
+        clearEntities();
+        mode = 'play';
+        score = 0; combo = 0; maxCombo = 0; kills = 0; stage = 1; hearts = 3;
+        atkStep = 0; waveLv = 1; elems = { water: false, fire: false, wind: false, bolt: false };
+        dashCd = 0; guardTimer = 0; guardCd = 0; playerInvuln = 0;
+        killsToBoss = 14; spawnCd = 0.3;
+        hero.position.set(0, 0, 0);
+        hero.rotation.y = 0;
+
+        startOverlay.classList.add('hidden');
+        overOverlay.classList.add('hidden');
+        augOverlay.classList.add('hidden');
+        hud.classList.remove('hidden');
+        controls.classList.remove('hidden');
+        joyHint.classList.remove('hidden');
+        comboBox.classList.add('hidden');
+        updateHUD();
+      }
+      startBtn.addEventListener('click', startGame);
+      retryBtn.addEventListener('click', startGame);
+
+      function openAugmentPopup() {
+        mode = 'aug';
+        augOverlay.classList.remove('hidden');
+        augList.innerHTML = '';
+        const pool = [];
+        if (waveLv < 3) {
+          pool.push({
+            icon: '🌊',
+            title: waveLv === 1 ? '3D 검기 2단 (장거리)' : '3D 검기 3단 (경기장 끝 대왕검기!)',
+            desc: waveLv === 1 ? '3타 검기가 훨씬 커지고 멀리 날아감!' : '3타마다 경기장 끝까지 가르는 초대형 3D 검기!',
+            apply: () => { waveLv++; }
+          });
+        }
+        if (!elems.fire) pool.push({ icon: '🔥', title: '불 속성 (화상)', desc: '맞은 기계들이 활활 불타오르며 지속 피해!', apply: () => { elems.fire = true; } });
+        if (!elems.water) pool.push({ icon: '💧', title: '물 속성 (느려짐)', desc: '맞은 기계들이 크게 느려짐!', apply: () => { elems.water = true; } });
+        if (!elems.wind) pool.push({ icon: '🌪️', title: '바람 속성 (밀쳐내기)', desc: '맞은 기계들을 시원하게 멀리 날려버림!', apply: () => { elems.wind = true; } });
+        if (!elems.bolt) pool.push({ icon: '⚡', title: '번개 속성 (마비)', desc: '맞은 기계들을 찌지직 마비시킴!', apply: () => { elems.bolt = true; } });
+        if (hearts < 3) pool.push({ icon: '❤️', title: '하트 +1 회복', desc: '잃은 하트 1개 즉시 회복!', apply: () => { hearts = Math.min(3, hearts + 1); } });
+        const picks = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+        if (picks.length === 0) picks.push({ icon: '💥', title: '태초 괴력 보너스', desc: '+2000점 & 공격력 강화!', apply: () => { score += 2000; } });
+
+        picks.forEach(p => {
+          const btn = document.createElement('button');
+          btn.className = 'aug-btn';
+          btn.innerHTML = `<div class="ico">${p.icon}</div><b>${p.title}</b><span>${p.desc}</span>`;
+          btn.addEventListener('click', () => {
+            p.apply(); augOverlay.classList.add('hidden'); mode = 'play'; SND.parry(); updateHUD();
+          });
+          augList.appendChild(btn);
+        });
+      }
+
+      function applyElem(t, dirX, dirZ, isBoss = false) {
+        if (elems.water) t.slow = 2.8;
+        if (elems.fire) t.burn = 3.0;
+        if (elems.bolt) t.stun = Math.max(t.stun || 0, isBoss ? 0.6 : 1.0);
+        if (elems.wind) {
+          const push = isBoss ? 2.2 : 4.2;
+          t.mesh.position.x += dirX * push;
+          t.mesh.position.z += dirZ * push;
+        }
+      }
+
+      function spawn3DWave(colorHex, dmg, speed, maxDist, width) {
+        const geo = new THREE.TorusGeometry(width, 0.24, 8, 20, Math.PI * 0.78);
+        geo.rotateX(Math.PI / 2);
+        geo.rotateY(-Math.PI * 0.39);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorHex }));
+        const fx = Math.sin(hero.rotation.y), fz = Math.cos(hero.rotation.y);
+        mesh.position.set(hero.position.x + fx * 2, 1.35, hero.position.z + fz * 2);
+        mesh.rotation.y = hero.rotation.y;
+        scene.add(mesh);
+        waves.push({ mesh, vx: fx * speed, vz: fz * speed, dist: 0, maxDist, dmg, radius: width + 1.2, col: colorHex, hitSet: new Set() });
+      }
+
+      function doAttack() {
+        if (mode !== 'play') return;
+        initAudio();
+        atkStep = (atkStep + 1) % 3;
+        const isThird = atkStep === 0;
+        hero.userData.swingAnim = 1.0;
+
+        // Auto-face nearest enemy for silky 3D lock-on feel!
+        let nearest = null, bestD = 9.5;
+        for (const e of enemies) {
+          const d = hero.position.distanceTo(e.mesh.position);
+          if (d < bestD) { bestD = d; nearest = e.mesh; }
+        }
+        if (bossObj && bossObj.hp > 0) {
+          const bd = hero.position.distanceTo(bossObj.mesh.position);
+          if (bd < 13) nearest = bossObj.mesh;
+        }
+        if (nearest) {
+          hero.rotation.y = Math.atan2(nearest.position.x - hero.position.x, nearest.position.z - hero.position.z);
+        }
+
+        const fx = Math.sin(hero.rotation.y), fz = Math.cos(hero.rotation.y);
+        const colHex = elems.fire ? 0xff6b35 : elems.bolt ? 0xfacc15 : elems.water ? 0x38bdf8 : elems.wind ? 0x34d399 : 0xffd166;
+
+        if (isThird) {
+          SND.bigWave();
+          shake = Math.min(1.1, shake + 0.55);
+          const dist = waveLv === 1 ? 12 : waveLv === 2 ? 22 : 42;
+          const width = waveLv === 1 ? 2.2 : waveLv === 2 ? 3.5 : 5.4;
+          spawn3DWave(colHex, 52 + waveLv * 24, 34, dist, width);
+          showToast(waveLv === 3 ? '🌊 3D 대왕 검기!!' : `🌊 검기 ${waveLv}단!`, '#ffd166');
+        } else {
+          SND.hit();
+          // Quick short melee crescent visual
+          spawn3DWave(0xffffff, 0, 14, 2.5, 2.1);
+        }
+
+        // Melee 3D Cone Hit
+        const meleeDmg = isThird ? 55 : 36;
+        for (const e of enemies) {
+          const d = hero.position.distanceTo(e.mesh.position);
+          if (d < 5.0) {
+            e.hp -= meleeDmg;
+            e.flash = 0.12;
+            applyElem(e, fx, fz, false);
+            addCombo(1); score += 140 + combo * 5;
+            spawn3DShards(e.mesh.position, colHex, 7);
+          }
+        }
+        if (bossObj && bossObj.hp > 0 && hero.position.distanceTo(bossObj.mesh.position) < 6.5) {
+          const mult = bossObj.parryStun > 0 ? 2.0 : 1.0;
+          bossObj.hp -= meleeDmg * mult;
+          bossObj.flash = 0.12;
+          applyElem(bossObj, fx, fz, true);
+          addCombo(1, mult > 1 ? '💥 반격 2배 폭딜!!' : '');
+          score += 220 + combo * 8;
+          spawn3DShards(bossObj.mesh.position, 0xffd166, 10);
+          hitStop = 0.03; shake = Math.min(1.2, shake + 0.4);
+        }
+        updateHUD();
+      }
+
+      function doGuard() {
+        if (mode !== 'play' || guardCd > 0) return;
+        initAudio();
+        guardTimer = 0.4;
+        guardCd = 0.55;
+        hero.userData.shieldMesh.visible = true;
+        sfx(520, 760, 0.08, 'triangle', 0.08);
+      }
+
+      function doDash() {
+        if (mode !== 'play' || dashCd > 0) return;
+        initAudio();
+        dashCd = DASH_MAX; // 7s cooldown!
+        playerInvuln = 0.7;
+        SND.dash();
+        shake = 0.75;
+        const fx = Math.sin(hero.rotation.y), fz = Math.cos(hero.rotation.y);
+        spawn3DShards(hero.position, 0xc084fc, 14);
+        hero.position.x += fx * 7.5;
+        hero.position.z += fz * 7.5;
+        clampToArena(hero.position);
+        spawn3DWave(0xc084fc, 115 + stage * 25, 42, 18, 2.8);
+        addCombo(3, '💨 3D 무적 돌진 일섬!!');
+        showToast('💨 무적 돌진 찌르기!', '#c084fc');
+        updateHUD();
+      }
+
+      function hurtPlayer(reason) {
+        if (playerInvuln > 0) return;
+        if (guardTimer > 0) {
+          SND.parry();
+          hitStop = 0.065; shake = 0.85;
+          addCombo(5, '🛡️ 팅!! 3D 완벽 방어!!');
+          score += 600;
+          showToast('🛡️ 팅!! 완벽 방어! (2배 반격 찬스!)', '#38bdf8');
+          spawn3DShards(hero.position, 0x38bdf8, 18);
+          for (const e of enemies) {
+            if (hero.position.distanceTo(e.mesh.position) < 8) {
+              const dx = e.mesh.position.x - hero.position.x, dz = e.mesh.position.z - hero.position.z;
+              const l = Math.hypot(dx, dz) || 1;
+              e.mesh.position.x += (dx / l) * 6; e.mesh.position.z += (dz / l) * 6;
+              e.stun = 1.5;
+            }
+          }
+          if (bossObj) { bossObj.parryStun = 2.0; bossObj.state = 'walk'; bossObj.atkCd = 2.2; }
+          updateHUD();
+          return;
+        }
+        hearts--;
+        combo = 0; comboBox.classList.add('hidden');
+        playerInvuln = 1.1; shake = 1.1; SND.hurt();
+        showToast(`💔 ${reason}`, '#ff2d55');
+        updateHUD();
+        if (hearts <= 0) {
+          mode = 'over';
+          overOverlay.classList.remove('hidden');
+          overStats.innerHTML = `최종 점수 <b>${score.toLocaleString()}</b>점 (최고 ${bestScore.toLocaleString()}점)<br>최고 <b>${maxCombo} 콤보</b> • 처치 <b>${kills}</b>마리 (EP.${stage})`;
+        }
+      }
+
+      function clampToArena(pos) {
+        const d = Math.hypot(pos.x, pos.z);
+        if (d > ARENA_R - 2) {
+          pos.x = (pos.x / d) * (ARENA_R - 2);
+          pos.z = (pos.z / d) * (ARENA_R - 2);
+        }
+      }
+
+      function spawnBoss3D() {
+        const mesh = createBossLion3D();
+        const a = Math.random() * Math.PI * 2;
+        mesh.position.set(Math.cos(a) * 16, 0, Math.sin(a) * 16);
+        const maxHp = 520 + stage * 280;
+        bossObj = {
+          mesh, hp: maxHp, maxHp,
+          flash: 0, slow: 0, burn: 0, stun: 0, parryStun: 0,
+          state: 'walk', stateTimer: 0, atkCd: 2.0
+        };
+        bossNameEl.textContent = `🦁 EP.${stage} 강철 사자왕 (3D)`;
+        showToast(`⚠️ EP.${stage} 강철 사자왕 출현!!`, '#ff2d55');
+        SND.bigWave();
+        updateHUD();
+      }
+
+      // --- Main 3D Update Loop ---
+      let lastTs = performance.now();
+      function animate(ts) {
+        requestAnimationFrame(animate);
+        let dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        time += dt;
+
+        if (hitStop > 0) { hitStop -= dt; renderer.render(scene, camera); return; }
+
+        if (mode === 'play') {
+          if (dashCd > 0) dashCd = Math.max(0, dashCd - dt);
+          if (guardCd > 0) guardCd = Math.max(0, guardCd - dt);
+          if (guardTimer > 0) {
+            guardTimer = Math.max(0, guardTimer - dt);
+            if (guardTimer <= 0) hero.userData.shieldMesh.visible = false;
+          }
+          if (playerInvuln > 0) playerInvuln = Math.max(0, playerInvuln - dt);
+          if (shake > 0) shake = Math.max(0, shake - 3.2 * dt);
+
+          // 3D Hero Running Movement (WASD / Arrows / Touch Drag)
+          let mx = 0, mz = 0;
+          if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+          if (joy.active) {
+            const dx = joy.cx - joy.sx, dy = joy.cy - joy.sy;
+            if (Math.hypot(dx, dy) > 10) { mx = dx; mz = dy; }
+          }
+          const mLen = Math.hypot(mx, mz);
+          if (mLen > 0) {
+            mx /= mLen; mz /= mLen;
+            hero.position.x += mx * 11.5 * dt;
+            hero.position.z += mz * 11.5 * dt;
+            clampToArena(hero.position);
+            hero.rotation.y = Math.atan2(mx, mz);
+            // Dynamic 3D Running Leg/Arm Swing!
+            const s = Math.sin(time * 16) * 0.65;
+            hero.userData.lLeg.rotation.x = s;
+            hero.userData.rLeg.rotation.x = -s;
+            hero.userData.lArm.rotation.x = -s * 0.7;
+            hero.position.y = Math.abs(Math.cos(time * 16)) * 0.22;
+          } else {
+            hero.userData.lLeg.rotation.x *= 0.8;
+            hero.userData.rLeg.rotation.x *= 0.8;
+            hero.position.y *= 0.8;
+          }
+
+          // Sword Swing 3D Animation
+          if (hero.userData.swingAnim > 0) {
+            hero.userData.swingAnim = Math.max(0, hero.userData.swingAnim - dt * 5.5);
+            const swingP = 1 - hero.userData.swingAnim;
+            hero.userData.swordPivot.rotation.y = -1.6 + swingP * 3.2;
+          } else {
+            hero.userData.swordPivot.rotation.y *= 0.82;
+          }
+
+          // Spawn 3D Mechanical Beasts
+          if (!bossObj) {
+            spawnCd -= dt;
+            if (spawnCd <= 0 && enemies.length < 18) {
+              spawnCd = Math.max(0.35, 0.85 - stage * 0.08);
+              const mesh = createBeast3D();
+              const a = Math.random() * Math.PI * 2;
+              mesh.position.set(Math.cos(a) * (ARENA_R - 2.5), 0, Math.sin(a) * (ARENA_R - 2.5));
+              enemies.push({ mesh, hp: 38 + stage * 18, spd: 4.5 + Math.random() * 2 + stage * 0.4, flash: 0, slow: 0, burn: 0, stun: 0 });
+            }
+            if (kills >= killsToBoss) spawnBoss3D();
+          }
+
+          // Update 3D Enemies
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            if (e.flash > 0) { e.flash -= dt; e.mesh.userData.bodyMat.emissive.setHex(e.flash > 0 ? 0xffffff : 0x000000); }
+            if (e.slow > 0) e.slow -= dt;
+            if (e.stun > 0) e.stun -= dt;
+            if (e.burn > 0) { e.burn -= dt; e.hp -= 22 * dt; }
+
+            if (e.hp <= 0) {
+              kills++; score += 260 + combo * 6;
+              spawn3DShards(e.mesh.position, 0xff2d55, 11);
+              scene.remove(e.mesh); enemies.splice(i, 1);
+              continue;
+            }
+            if (e.stun <= 0) {
+              const dx = hero.position.x - e.mesh.position.x;
+              const dz = hero.position.z - e.mesh.position.z;
+              const d = Math.hypot(dx, dz) || 1;
+              const sp = e.spd * (e.slow > 0 ? 0.45 : 1);
+              e.mesh.rotation.y = Math.atan2(dx, dz);
+              if (d > 1.8) {
+                e.mesh.position.x += (dx / d) * sp * dt;
+                e.mesh.position.z += (dz / d) * sp * dt;
+                const ls = Math.sin(time * 18 + i) * 0.6;
+                e.mesh.userData.legs[0].rotation.x = ls; e.mesh.userData.legs[1].rotation.x = -ls;
+                e.mesh.userData.legs[2].rotation.x = -ls; e.mesh.userData.legs[3].rotation.x = ls;
+              } else {
+                hurtPlayer('기계 야수 습격!');
+                e.mesh.position.x -= (dx / d) * 3.5; e.mesh.position.z -= (dz / d) * 3.5;
+              }
+            }
+          }
+
+          // Update 3D Boss (Cyber Lion + 3D Boro Breath!)
+          if (bossObj) {
+            const b = bossObj;
+            if (b.flash > 0) { b.flash -= dt; b.mesh.userData.armorMat.emissive.setHex(b.flash > 0 ? 0xffffff : 0x000000); }
+            if (b.slow > 0) b.slow -= dt;
+            if (b.stun > 0) b.stun -= dt;
+            if (b.parryStun > 0) b.parryStun -= dt;
+            if (b.burn > 0) { b.burn -= dt; b.hp -= 30 * dt; }
+
+            if (b.hp <= 0) {
+              score += 3500 + combo * 30;
+              kills++; killsToBoss = kills + 16; stage++;
+              SND.bigWave(); shake = 1.4;
+              spawn3DShards(b.mesh.position, 0xffd166, 35);
+              scene.remove(b.mesh); bossObj = null;
+              showToast('💥 3D 보스 격파!! +3500', '#ffd166');
+              updateHUD();
+              setTimeout(() => { if (mode === 'play') openAugmentPopup(); }, 700);
+            } else if (b.parryStun <= 0 && b.stun <= 0) {
+              const dx = hero.position.x - b.mesh.position.x;
+              const dz = hero.position.z - b.mesh.position.z;
+              const d = Math.hypot(dx, dz) || 1;
+              if (b.state === 'walk') {
+                b.mesh.userData.orb.visible = false;
+                b.mesh.userData.laser.visible = false;
+                b.mesh.rotation.y = Math.atan2(dx, dz);
+                if (d > 6.5) {
+                  b.mesh.position.x += (dx / d) * 4.2 * dt;
+                  b.mesh.position.z += (dz / d) * 4.2 * dt;
+                }
+                b.atkCd -= dt;
+                if (b.atkCd <= 0) {
+                  b.state = 'charge'; b.stateTimer = 1.05;
+                  b.mesh.userData.orb.visible = true;
+                  showToast('🔥 3D 보로브레스 충전! 🛡️방어 / 💨돌진!', '#ff9f1c');
+                }
+              } else if (b.state === 'charge') {
+                b.stateTimer -= dt;
+                const sc = 1 + Math.sin(time * 35) * 0.25;
+                b.mesh.userData.orb.scale.set(sc, sc, sc);
+                if (b.stateTimer <= 0) {
+                  b.state = 'laser'; b.stateTimer = 0.6; b.atkCd = 2.6;
+                  b.mesh.userData.orb.visible = false;
+                  b.mesh.userData.laser.visible = true;
+                  SND.laser(); shake = 0.9;
+                  // Check if hero is inside boss's forward laser line
+                  const bfx = Math.sin(b.mesh.rotation.y), bfz = Math.cos(b.mesh.rotation.y);
+                  const rx = hero.position.x - b.mesh.position.x, rz = hero.position.z - b.mesh.position.z;
+                  const proj = rx * bfx + rz * bfz;
+                  const perp = Math.abs(rx * bfz - rz * bfx);
+                  if (proj > 0 && perp < 2.2) hurtPlayer('3D 보로브레스 레이저!');
+                }
+              } else if (b.state === 'laser') {
+                b.stateTimer -= dt;
+                if (b.stateTimer <= 0) { b.mesh.userData.laser.visible = false; b.state = 'walk'; }
+              }
+            }
+          }
+
+          // Update 3D Sword Waves
+          for (let i = waves.length - 1; i >= 0; i--) {
+            const w = waves[i];
+            w.mesh.position.x += w.vx * dt;
+            w.mesh.position.z += w.vz * dt;
+            w.dist += Math.hypot(w.vx, w.vz) * dt;
+
+            if (w.dmg > 0) {
+              for (const e of enemies) {
+                if (!w.hitSet.has(e) && w.mesh.position.distanceTo(e.mesh.position) < w.radius) {
+                  w.hitSet.add(e); e.hp -= w.dmg; e.flash = 0.14;
+                  applyElem(e, w.vx / 34, w.vz / 34, false);
+                  addCombo(1); score += 160 + combo * 5;
+                  spawn3DShards(e.mesh.position, w.col, 8);
+                }
+              }
+              if (bossObj && bossObj.hp > 0 && !w.hitSet.has(bossObj) && w.mesh.position.distanceTo(bossObj.mesh.position) < w.radius + 1.8) {
+                w.hitSet.add(bossObj); bossObj.hp -= w.dmg; bossObj.flash = 0.14;
+                applyElem(bossObj, w.vx / 34, w.vz / 34, true);
+                addCombo(2, '🌊 3D 대왕 검기 명중!!'); score += 300 + combo * 8;
+                spawn3DShards(bossObj.mesh.position, w.col, 14);
+              }
+            }
+            if (w.dist >= w.maxDist) { scene.remove(w.mesh); waves.splice(i, 1); }
+          }
+
+          // Update 3D Shards Physics (Bounce on Arena Floor!)
+          for (let i = shards.length - 1; i >= 0; i--) {
+            const s = shards[i];
+            s.vy -= 22 * dt;
+            s.mesh.position.x += s.vx * dt;
+            s.mesh.position.y += s.vy * dt;
+            s.mesh.position.z += s.vz * dt;
+            if (s.mesh.position.y < 0.16) { s.mesh.position.y = 0.16; s.vy = -s.vy * 0.45; }
+            s.mesh.rotation.x += 10 * dt; s.mesh.rotation.y += 8 * dt;
+            s.life -= dt;
+            if (s.life <= 0) { scene.remove(s.mesh); shards.splice(i, 1); }
+          }
+
+          updateHUD();
+        }
+
+        // Smooth 3rd-Person Dynamic Action Camera + Shake!
+        const targetCamX = hero.position.x + (Math.random() - 0.5) * shake;
+        const targetCamY = 13.5 + (Math.random() - 0.5) * shake;
+        const targetCamZ = hero.position.z + 15.5 + (Math.random() - 0.5) * shake;
+        camera.position.x += (targetCamX - camera.position.x) * 0.12;
+        camera.position.y += (targetCamY - camera.position.y) * 0.12;
+        camera.position.z += (targetCamZ - camera.position.z) * 0.12;
+        camera.lookAt(hero.position.x, 1.4, hero.position.z - 1.5);
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
