@@ -412,86 +412,55 @@
   }
   renderWardrobe();
 
-  // --- Augment Pool (Gesture-based Roguelite Upgrades) ---
-  const AUGMENTS = [
-    {
-      id: 'right_lightning',
-      slot: 'right',
-      slotLabel: '→ 찌르기 증강',
-      icon: '⚡',
-      name: '번개 관통',
-      shortName: '⚡번개 찌르기',
-      color: '#00f5ff',
-      desc: '→ 찌르기 시 번개 충격이 터져 추가 피해 + 웨이브 연쇄 번개!',
-      dmgMult: 1.55
-    },
-    {
-      id: 'right_fire',
-      slot: 'right',
-      slotLabel: '→ 찌르기 증강',
-      icon: '🔥',
-      name: '화염 돌진',
-      shortName: '🔥화염 찌르기',
-      color: '#ff6b35',
-      desc: '→ 찌르기에 화염 폭발 추가! 보스에게 지속 화상 피해!',
-      dmgMult: 1.45
-    },
-    {
-      id: 'up_tornado',
-      slot: 'up',
-      slotLabel: '↑ 올려베기 증강',
-      icon: '🌪️',
-      name: '회오리 어퍼',
-      shortName: '🌪️회오리 띄우기',
-      color: '#00f5d4',
-      desc: '↑ 올려베기 시 보스를 더 높고 오래 공중에 띄워 콤보 연장!',
-      dmgMult: 1.4
-    },
-    {
-      id: 'up_thunder',
-      slot: 'up',
-      slotLabel: '↑ 올려베기 증강',
-      icon: '🌩️',
-      name: '뇌전 승룡',
-      shortName: '🌩️뇌전 띄우기',
-      color: '#b388ff',
-      desc: '↑ 올려베기 시 낙뢰가 함께 떨어져 강력한 공중 폭딜!',
-      dmgMult: 1.65
-    },
-    {
-      id: 'down_ice',
-      slot: 'down',
-      slotLabel: '↓ 내려찍기 증강',
-      icon: '❄️',
-      name: '빙결 충격파',
-      shortName: '❄️빙결 찍기',
-      color: '#72efdd',
-      desc: '↓ 내려찍기 시 보스를 1.2초 얼려 후속 콤보 찬스 생성!',
-      dmgMult: 1.45
-    },
-    {
-      id: 'down_meteor',
-      slot: 'down',
-      slotLabel: '↓ 내려찍기 증강',
-      icon: '💥',
-      name: '메테오 강타',
-      shortName: '💥메테오 찍기',
-      color: '#ff2d75',
-      desc: '↓ 공중 내려찍기 피해 2배 + 화면을 뒤흔드는 폭발!',
-      dmgMult: 1.9
-    },
-    {
-      id: 'left_shadow',
-      slot: 'left',
-      slotLabel: '← 회피 증강',
-      icon: '👻',
-      name: '잔상 카운터',
-      shortName: '👻잔상 반격',
-      color: '#c77dff',
-      desc: '← 회피 시 그림자 분신이 남아 보스를 자동 반격 + 게이지 대폭 충전!',
-      dmgMult: 1.5
-    }
-  ];
+  // --- Weapon-Exclusive Augment Pools (무기마다 완전히 다른 전용 증강 28종!) ---
+  const WEAPON_AUGMENTS = {
+    fist: [
+      { id: 'fist_sonic', slot: 'right', slotLabel: '→ 맨주먹 전용', tier: 'gold', icon: '💨', name: '음속 돌파 스트레이트', shortName: '💨음속 펀치', color: '#00f5ff', desc: '공기를 찢는 소닉붐 돌진! 보스를 벽 끝까지 날려 벽 바운드 유발!', dmgMult: 1.55, knockMult: 1.6 },
+      { id: 'fist_dragon', slot: 'up', slotLabel: '↑ 맨주먹 전용', tier: 'prism', icon: '🐉', name: '태초 승룡권', shortName: '🐉승룡권', color: '#ffd166', desc: '초고공으로 띄워 올리는 필살 어퍼컷! 각성 게이지 대폭 충전!', dmgMult: 1.75, highLaunch: true },
+      { id: 'fist_quake', slot: 'down', slotLabel: '↓ 맨주먹 전용', tier: 'gold', icon: '🪨', name: '대지 분쇄 철퇴권', shortName: '🪨대지 분쇄', color: '#ff6b35', desc: '바닥에 꽂힌 보스를 충격파로 다시 공중에 튕겨 무한 콤보 연결!', dmgMult: 1.6, bounceAir: true },
+      { id: 'fist_weave', slot: 'left', slotLabel: '← 맨주먹 전용', tier: 'silver', icon: '🥊', name: '위빙 카운터', shortName: '🥊위빙 반격', color: '#c77dff', desc: '회피 즉시 카운터 훅 작렬 + 웨이브 회전 기백 구슬 소환!', dmgMult: 1.5, shadowCounter: true }
+    ],
+    katana: [
+      { id: 'kat_iai', slot: 'right', slotLabel: '→ 카타나 전용', tier: 'prism', icon: '⚡', name: '발도 일섬', shortName: '⚡발도 일섬', color: '#00f5ff', desc: '눈에 보이지 않는 발도 베기! 웨이브 연쇄 번개 + 보스 극딜 관통!', dmgMult: 1.8, lightning: true },
+      { id: 'kat_moon', slot: 'up', slotLabel: '↑ 카타나 전용', tier: 'gold', icon: '🌙', name: '월아 올려베기', shortName: '🌙월아 베기', color: '#72efdd', desc: '초승달 검기로 보스를 높고 우아하게 띄워 공중 연타 찬스!', dmgMult: 1.55, highLaunch: true },
+      { id: 'kat_petal', slot: 'down', slotLabel: '↓ 카타나 전용', tier: 'gold', icon: '🌸', name: '낙화 내려베기', shortName: '🌸낙화 베기', color: '#ff2d75', desc: '공중에서 적을 찢어내리는 극딜 일도양단! (화상 출혈 부여)', dmgMult: 1.75, burn: true },
+      { id: 'kat_parry', slot: 'left', slotLabel: '← 카타나 전용', tier: 'silver', icon: '🗡️', name: '간파 베기', shortName: '🗡️간파 반격', color: '#b388ff', desc: '회피 시 검기 잔상을 남겨 자동 반격 + 게이지 급속 충전!', dmgMult: 1.55, shadowCounter: true }
+    ],
+    greatsword: [
+      { id: 'gs_charge', slot: 'right', slotLabel: '→ 대검 전용', tier: 'gold', icon: '🔥', name: '화염 파쇄 돌진', shortName: '🔥파쇄 돌진', color: '#ff6b35', desc: '거대한 대검으로 밀고 나가며 화염 폭발 + 지속 화상!', dmgMult: 1.65, burn: true, knockMult: 1.45 },
+      { id: 'gs_sky', slot: 'up', slotLabel: '↑ 대검 전용', tier: 'gold', icon: '🌪️', name: '지축 올려치기', shortName: '🌪️지축 치기', color: '#ffd166', desc: '땅을 긁어 올리는 거대 회오리 참격으로 보스를 하늘로 날림!', dmgMult: 1.65, highLaunch: true },
+      { id: 'gs_guillotine', slot: 'down', slotLabel: '↓ 대검 전용', tier: 'prism', icon: '💀', name: '단두대 처형', shortName: '💀단두대 찍기', color: '#ff2d55', desc: '공중 내려찍기 피해 2배 + 화면을 가르는 처형 충격파!', dmgMult: 2.05 },
+      { id: 'gs_guard', slot: 'left', slotLabel: '← 대검 전용', tier: 'silver', icon: '🛡️', name: '강철 막기 반격', shortName: '🛡️강철 반격', color: '#94a3b8', desc: '대검으로 충격을 튕겨내며 묵직한 역습 검기 발사!', dmgMult: 1.55, shadowCounter: true }
+    ],
+    axe: [
+      { id: 'axe_spin', slot: 'right', slotLabel: '→ 도끼 전용', tier: 'gold', icon: '🪓', name: '광전사 회전 돌진', shortName: '🪓광전사 돌진', color: '#ff2d55', desc: '도끼를 휘두르며 돌진! 적에게 치명적인 출혈(지속 피해) 부여!', dmgMult: 1.7, burn: true },
+      { id: 'axe_hook', slot: 'up', slotLabel: '↑ 도끼 전용', tier: 'silver', icon: '🪝', name: '갈고리 찍어올리기', shortName: '🪝찍어올리기', color: '#ff9f1c', desc: '도끼날로 보스를 낚아채 강제로 공중에 띄워버림!', dmgMult: 1.6, highLaunch: true },
+      { id: 'axe_split', slot: 'down', slotLabel: '↓ 도끼 전용', tier: 'prism', icon: '🌋', name: '대지 분열 도끼찍기', shortName: '🌋대지 분열', color: '#ff4d00', desc: '바닥을 두 동강 내는 초특대 폭딜 + 보스 1.4초 기절 빙결!', dmgMult: 2.0, freeze: true },
+      { id: 'axe_blood', slot: 'left', slotLabel: '← 도끼 전용', tier: 'gold', icon: '🩸', name: '피의 반격', shortName: '🩸피의 반격', color: '#e63946', desc: '회피 즉시 분노의 도끼 투척 반격 + 체력 소량 회복!', dmgMult: 1.65, shadowCounter: true }
+    ],
+    club: [
+      { id: 'club_homerun', slot: 'right', slotLabel: '→ 곤봉 전용', tier: 'prism', icon: '⚾', name: '태초 홈런 스윙', shortName: '⚾홈런 강타', color: '#ffd166', desc: '보스를 경기장 끝 벽에 처박는 2.2배 초강력 넉백! 벽 바운드 특화!', dmgMult: 1.75, knockMult: 2.2 },
+      { id: 'club_thunder', slot: 'up', slotLabel: '↑ 곤봉 전용', tier: 'gold', icon: '🌩️', name: '도깨비 천둥 올려치기', shortName: '🌩️천둥 치기', color: '#b388ff', desc: '곤봉으로 올려치며 낙뢰 소환! 보스를 높게 띄워 콤보 연장!', dmgMult: 1.7, highLaunch: true },
+      { id: 'club_quake', slot: 'down', slotLabel: '↓ 곤봉 전용', tier: 'gold', icon: '💥', name: '지진 바운드 찍기', shortName: '💥지진 바운드', color: '#ff9f1c', desc: '땅을 내려쳐 보스를 다시 공중으로 튕겨 올림 + 빙결 경직!', dmgMult: 1.75, freeze: true, bounceAir: true },
+      { id: 'club_iron', slot: 'left', slotLabel: '← 곤봉 전용', tier: 'silver', icon: '🗿', name: '철벽 버티기', shortName: '🗿철벽 반격', color: '#72efdd', desc: '회피 후 무거운 곤봉 반격으로 보스 자세를 무너뜨림!', dmgMult: 1.55, shadowCounter: true }
+    ],
+    nunchuck: [
+      { id: 'nun_fury', slot: 'right', slotLabel: '→ 쌍절곤 전용', tier: 'prism', icon: '⛓️', name: '초고속 5연타 돌진', shortName: '⛓️폭풍 연타', color: '#00f5d4', desc: '번개 같은 쌍절곤 난무 돌진! 콤보 랭크 SSS 초고속 달성!', dmgMult: 1.75, lightning: true },
+      { id: 'nun_whirl', slot: 'up', slotLabel: '↑ 쌍절곤 전용', tier: 'gold', icon: '🌀', name: '회오리 쌍절곤', shortName: '🌀회오리 띄우기', color: '#00bbf9', desc: '쌍절곤을 고속 회전시켜 보스를 회오리 속으로 높이 띄움!', dmgMult: 1.6, highLaunch: true },
+      { id: 'nun_whip', slot: 'down', slotLabel: '↓ 쌍절곤 전용', tier: 'gold', icon: '⚡', name: '사슬 채찍 찍기', shortName: '⚡사슬 찍기', color: '#ffd166', desc: '공중의 보스를 사슬 채찍으로 바닥에 내리꽂아 감전 경직!', dmgMult: 1.7, freeze: true },
+      { id: 'nun_deflect', slot: 'left', slotLabel: '← 쌍절곤 전용', tier: 'silver', icon: '🔄', name: '사슬 튕겨내기', shortName: '🔄사슬 반격', color: '#ff6bd6', desc: '쌍절곤을 돌려 적 공격을 흘리고 자동 연타 반격!', dmgMult: 1.55, shadowCounter: true }
+    ],
+    staff: [
+      { id: 'stf_bolt', slot: 'right', slotLabel: '→ 천둥봉 전용', tier: 'prism', icon: '⚡', name: '뇌신 관통 찌르기', shortName: '⚡뇌신 관통', color: '#00f5ff', desc: '여의봉이 길어지며 찌르기 + 웨이브 초광역 연쇄 번개!', dmgMult: 1.8, lightning: true },
+      { id: 'stf_heaven', slot: 'up', slotLabel: '↑ 천둥봉 전용', tier: 'gold', icon: '☁️', name: '여의봉 하늘 찌르기', shortName: '☁️하늘 찌르기', color: '#ffd166', desc: '봉을 하늘로 뻗어 보스를 초고공으로 띄워 올림!', dmgMult: 1.65, highLaunch: true },
+      { id: 'stf_storm', slot: 'down', slotLabel: '↓ 천둥봉 전용', tier: 'gold', icon: '⛈️', name: '낙뢰 내려찍기', shortName: '⛈️낙뢰 찍기', color: '#72efdd', desc: '천둥과 함께 내려찍어 보스를 1.4초 감전(빙결) 상태로 만듦!', dmgMult: 1.8, freeze: true },
+      { id: 'stf_clone', slot: 'left', slotLabel: '← 천둥봉 전용', tier: 'silver', icon: '👻', name: '근두운 분신 회피', shortName: '👻분신 반격', color: '#c77dff', desc: '분신을 남겨 자동 반격 + 웨이브 회전 번개 구슬 2개 소환!', dmgMult: 1.6, shadowCounter: true }
+    ]
+  };
+
+  function getWeaponAugmentPool() {
+    return WEAPON_AUGMENTS[playerCustom.weapon] || WEAPON_AUGMENTS.fist;
+  }
 
   // --- Game State ---
   let W = window.innerWidth;
@@ -948,27 +917,30 @@
   skipBossBtn.addEventListener('click', () => {
     skipBossBtn.blur();
     if (state === 'wave') {
-      // Give 2 random starter augments if player skipped immediately so they can feel the combo!
-      if (!player.augments.right) player.augments.right = AUGMENTS[0];
-      if (!player.augments.up) player.augments.up = AUGMENTS[2];
-      if (!player.augments.down) player.augments.down = AUGMENTS[5];
+      const pool = getWeaponAugmentPool();
+      if (!player.augments.right) player.augments.right = pool.find(a => a.slot === 'right') || pool[0];
+      if (!player.augments.up) player.augments.up = pool.find(a => a.slot === 'up') || pool[1];
+      if (!player.augments.down) player.augments.down = pool.find(a => a.slot === 'down') || pool[2];
       updateAugmentTags();
       enterBossIntro();
     }
   });
 
-  // --- Level Up Augment Picker ---
+  // --- Level Up Augment Picker (Weapon-Exclusive + Silver/Gold/Prism Tiers!) ---
   function openAugmentChoice() {
     state = 'augment';
     augmentOverlay.classList.remove('hidden');
     augmentCards.innerHTML = '';
 
-    // Pick 3 distinct augments
-    const shuffled = [...AUGMENTS].sort(() => Math.random() - 0.5).slice(0, 3);
+    const pool = getWeaponAugmentPool();
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    const tierLabels = { silver: 'SILVER', gold: 'GOLD', prism: '✦ PRISM (태초)' };
     shuffled.forEach(aug => {
+      const tier = aug.tier || 'silver';
       const card = document.createElement('div');
-      card.className = 'aug-card';
+      card.className = `aug-card tier-${tier}`;
       card.innerHTML = `
+        <div class="aug-tier">${tierLabels[tier]}</div>
         <div class="aug-icon">${aug.icon}</div>
         <div class="aug-slot">${aug.slotLabel}</div>
         <div class="aug-title">${aug.name}</div>
@@ -1245,11 +1217,11 @@
 
       const baseDmg = 55 * (aug ? aug.dmgMult : 1);
       const label = aug ? aug.shortName + '!' : '대시 찌르기!';
-      // Strong knockback so it can trigger WALL SMASH!
-      registerBossHit(baseDmg, player.facing * 480, 0, label, col);
-      if (aug && aug.id === 'right_fire') {
-        boss.burnTimer = 3.0;
-        addFloatText(boss.x, boss.y - 110, '🔥 화상!', '#ff6b35', 16);
+      const kMult = aug && aug.knockMult ? aug.knockMult : 1;
+      registerBossHit(baseDmg, player.facing * 480 * kMult, 0, label, col);
+      if (aug && aug.burn) {
+        boss.burnTimer = 3.2;
+        addFloatText(boss.x, boss.y - 110, '🔥 출혈/화상!', '#ff6b35', 16);
       }
       boss.lastPlayerMove = 'right';
     }
@@ -1269,7 +1241,7 @@
 
       const isChain = boss.lastPlayerMove === 'right';
       const mult = (aug ? aug.dmgMult : 1) * (isChain ? 1.35 : 1);
-      const launchVel = aug && aug.id === 'up_tornado' ? -720 : -610;
+      const launchVel = aug && aug.highLaunch ? -730 : -610;
       const label = isChain
         ? `찌르고 ${aug ? aug.shortName : '올려베기'}!! (연계!)`
         : (aug ? aug.shortName + '!' : '어퍼 올려베기!');
@@ -1303,12 +1275,16 @@
         hitStop = 0.075;
         floorCracks.push({ x: boss.x, y: boss.groundY + 2, color: col, life: 3.5, maxLife: 3.5 });
       }
-      registerBossHit(68 * mult, player.facing * 120, wasAir ? 860 : 0, label, col);
+      registerBossHit(68 * mult, player.facing * 120, wasAir ? (aug && aug.bounceAir ? -480 : 860) : (aug && aug.bounceAir ? -420 : 0), label, col);
       shake = Math.min(22, shake + 11);
 
-      if (aug && aug.id === 'down_ice') {
+      if (aug && aug.freeze) {
         boss.freezeTimer = 1.4;
-        addFloatText(boss.x, boss.y - 115, '❄️ 빙결!', '#72efdd', 18);
+        addFloatText(boss.x, boss.y - 115, '❄️ 경직/빙결!', '#72efdd', 18);
+      }
+      if (aug && aug.burn) {
+        boss.burnTimer = 3.0;
+        addFloatText(boss.x, boss.y - 115, '🔥 출혈!', '#ff6b35', 17);
       }
       boss.lastPlayerMove = 'down';
     }
@@ -1334,12 +1310,12 @@
         boss.stunTimer = 1.2;
         boss.state = 'hurt';
 
-        if (aug && aug.id === 'left_shadow') {
-          registerBossHit(85, 40, -320, '👻 잔상 카운터!!', aug.color);
+        if (aug && aug.shadowCounter) {
+          registerBossHit(85, 40, -320, `${aug.shortName}!!`, aug.color);
         }
-      } else if (aug && aug.id === 'left_shadow') {
+      } else if (aug && aug.shadowCounter) {
         slashes.push({ x: boss.x, y: boss.y - 40, r: 55, a: 0, color: aug.color, life: 0.2, maxLife: 0.2 });
-        registerBossHit(32, 20, 0, '👻 잔상 베기', aug.color);
+        registerBossHit(34, 20, 0, aug.shortName, aug.color);
       }
       boss.lastPlayerMove = 'left';
     }
@@ -1574,8 +1550,8 @@
         if (hits > 0 && !isAwk) player.awakenGauge = Math.min(100, player.awakenGauge + Math.min(8, hits * 1.3) * wep.gauge);
         if (hits >= 5) shake = Math.min(10, shake + 3.5);
 
-        // Chain Lightning if Lightning augment OR Thunder Staff equipped!
-        if (((player.augments.right && player.augments.right.id === 'right_lightning') || playerCustom.weapon === 'staff') && nearest) {
+        // Chain Lightning if weapon augment has lightning OR Thunder Staff equipped!
+        if (((player.augments.right && player.augments.right.lightning) || playerCustom.weapon === 'staff') && nearest) {
           let curr = nearest;
           const hitSet = new Set([curr]);
           for (let c = 0; c < 4; c++) {

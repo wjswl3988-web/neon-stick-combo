@@ -639,6 +639,33 @@ html, body {
   box-shadow: 0 0 20px rgba(255, 209, 102, 0.35);
 }
 
+.aug-card.tier-silver {
+  border-color: rgba(180, 200, 230, 0.55);
+}
+
+.aug-card.tier-gold {
+  border-color: #ffd166;
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.28);
+}
+
+.aug-card.tier-prism {
+  border-color: #ff6bd6;
+  background: linear-gradient(155deg, rgba(38, 16, 62, 0.96), rgba(14, 28, 52, 0.96));
+  box-shadow: 0 0 22px rgba(255, 107, 214, 0.45);
+}
+
+.aug-tier {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.tier-silver .aug-tier { background: #94a3b8; color: #090b12; }
+.tier-gold .aug-tier { background: #ffd166; color: #090b12; }
+.tier-prism .aug-tier { background: linear-gradient(90deg, #00f5d4, #ff6bd6, #ffd166); color: #090b12; }
+
 .aug-icon {
   font-size: 28px;
 }
