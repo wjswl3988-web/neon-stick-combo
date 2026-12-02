@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>태초인: 기계군단 쓱삭 (아케이드)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0d0f18; color: #fff;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      touch-action: none;
+    }
+    #wrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hidden { display: none !important; }
+
+    /* Top Arcade HUD */
+    #hud {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 14px 18px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none;
+    }
+    .hearts {
+      display: flex; gap: 6px; font-size: 28px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.7));
+    }
+    .hearts .lost { opacity: 0.22; filter: grayscale(1); }
+    .score-box { text-align: right; }
+    .score-num {
+      font-size: 34px; font-weight: 900; line-height: 1;
+      color: #fff;
+      -webkit-text-stroke: 1.5px #000;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.8);
+      font-variant-numeric: tabular-nums;
+    }
+    .best-num { font-size: 12px; font-weight: 800; color: #ffd166; margin-top: 3px; }
+    .stage-pill {
+      background: rgba(15, 18, 32, 0.85);
+      border: 1.5px solid rgba(255, 209, 102, 0.5);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 13px; font-weight: 900; color: #ffd166;
+      text-align: center;
+    }
+    .active-tags {
+      margin-top: 6px; display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;
+    }
+    .a-tag {
+      font-size: 11px; font-weight: 900; padding: 2px 8px;
+      border-radius: 999px; background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(255,255,255,0.22); color: #e2e8f0;
+    }
+
+    /* Boss HP Bar */
+    #bossBarWrap {
+      position: absolute; top: 76px; left: 50%; transform: translateX(-50%);
+      width: min(460px, 90vw);
+      background: rgba(15, 8, 22, 0.88);
+      border: 2px solid #ff2d55;
+      border-radius: 12px; padding: 7px 12px;
+      pointer-events: none;
+      box-shadow: 0 0 20px rgba(255, 45, 85, 0.4);
+    }
+    .boss-head {
+      display: flex; justify-content: space-between;
+      font-size: 13px; font-weight: 900; color: #ffd166; margin-bottom: 5px;
+    }
+    .boss-track {
+      height: 12px; background: rgba(255,255,255,0.12);
+      border-radius: 999px; overflow: hidden;
+    }
+    #bossFill {
+      height: 100%; width: 100%;
+      background: linear-gradient(90deg, #ff2d55, #ff9f1c);
+      transition: width 0.08s linear;
+    }
+
+    /* Giant Tower-Breaker Style Combo Counter! */
+    #comboBox {
+      position: absolute; top: 130px; left: 50%; transform: translateX(-50%);
+      text-align: center; pointer-events: none;
+      transition: transform 0.06s ease-out;
+    }
+    #comboNum {
+      font-size: clamp(46px, 10vw, 76px);
+      font-weight: 900; font-style: italic; line-height: 0.95;
+      color: #fff;
+      -webkit-text-stroke: 3px #000;
+      text-shadow: 0 4px 0 #ff2d55, 0 0 24px rgba(255, 209, 102, 0.8);
+    }
+    #comboSub {
+      font-size: 15px; font-weight: 900; color: #ffd166;
+      -webkit-text-stroke: 0.6px #000;
+      margin-top: 2px;
+    }
+
+    /* Bottom 3 Big Arcade Buttons (Mobile + PC Clickable!) */
+    #controls {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      width: min(620px, 95vw);
+      display: grid; grid-template-columns: 1fr 0.95fr 1.35fr; gap: 10px;
+      z-index: 10;
+    }
+    .ctrl-btn {
+      position: relative; overflow: hidden;
+      border: 2.5px solid rgba(255,255,255,0.28);
+      border-radius: 16px;
+      padding: 16px 8px;
+      font-size: 17px; font-weight: 900; color: #fff;
+      cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.45);
+      transition: transform 0.05s;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+    .ctrl-btn small { font-size: 11px; font-weight: 800; opacity: 0.85; }
+
+    #guardBtn { background: linear-gradient(180deg, #2563eb, #1d4ed8); border-color: #60a5fa; }
+    #dashBtn  { background: linear-gradient(180deg, #9333ea, #6b21a8); border-color: #c084fc; }
+    #dashBtn.cooling { opacity: 0.65; filter: saturate(0.4); }
+    #atkBtn   { background: linear-gradient(180deg, #ff2d55, #c81e3f); border-color: #ffd166; font-size: 20px; }
+
+    #dashCdFill {
+      position: absolute; left: 0; bottom: 0; top: 0; width: 0%;
+      background: rgba(0, 0, 0, 0.55); pointer-events: none;
+    }
+    #dashBtn > span, #dashBtn > small { position: relative; z-index: 1; }
+
+    /* Overlays */
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(8, 10, 18, 0.84);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px; z-index: 25;
+    }
+    .card {
+      width: min(500px, 100%);
+      background: #141828;
+      border: 2px solid rgba(255, 209, 102, 0.5);
+      border-radius: 22px; padding: 24px 22px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
+    }
+    .badge {
+      display: inline-block; background: #ffd166; color: #0b0d14;
+      font-size: 11px; font-weight: 900; padding: 4px 11px;
+      border-radius: 999px; margin-bottom: 10px; letter-spacing: 1px;
+    }
+    .card h1 { font-size: 32px; font-weight: 900; margin-bottom: 6px; }
+    .card h1 span { color: #ff4d6d; }
+    .sub { font-size: 13.5px; color: #a5b4d4; margin-bottom: 18px; line-height: 1.5; }
+
+    .wep-pick {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px;
+    }
+    .wp-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(255,255,255,0.14);
+      border-radius: 13px; padding: 12px 6px;
+      color: #fff; cursor: pointer; font-weight: 900; font-size: 13px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .wp-btn b { font-size: 26px; }
+    .wp-btn small { font-size: 10.5px; color: #9bb0d6; font-weight: 700; }
+    .wp-btn.selected {
+      border-color: #ffd166;
+      background: rgba(255, 209, 102, 0.16);
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.3);
+    }
+
+    .big-start {
+      width: 100%; border: none; border-radius: 14px; padding: 15px;
+      font-size: 19px; font-weight: 900; color: #0a0c14; cursor: pointer;
+      background: linear-gradient(90deg, #ffd166, #ff9f1c);
+      box-shadow: 0 5px 0 #b45309, 0 0 24px rgba(255, 209, 102, 0.45);
+    }
+    .big-start:active { transform: translateY(3px); }
+
+    .keys-tip {
+      margin-top: 14px; font-size: 12px; color: #94a3b8;
+      background: rgba(0,0,0,0.3); padding: 10px; border-radius: 10px; line-height: 1.6;
+    }
+
+    /* Augment Choice Popup */
+    .aug-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 520px) { .aug-list { grid-template-columns: 1fr; } }
+    .aug-btn {
+      background: #1b2138; border: 1.5px solid rgba(0, 245, 212, 0.45);
+      border-radius: 14px; padding: 14px 10px; color: #fff; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .aug-btn:hover { transform: translateY(-3px); border-color: #ffd166; }
+    .aug-btn .ico { font-size: 30px; }
+    .aug-btn b { font-size: 14px; color: #ffd166; }
+    .aug-btn span { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="c"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div>
+        <div class="hearts" id="heartsEl">❤️❤️❤️</div>
+      </div>
+      <div>
+        <div class="stage-pill" id="stagePill">EP.1 야수형 기계군단</div>
+        <div class="active-tags" id="activeTags"></div>
+      </div>
+      <div class="score-box">
+        <div class="score-num" id="scoreEl">0</div>
+        <div class="best-num" id="bestEl">BEST 0</div>
+      </div>
+    </div>
+
+    <!-- Boss HP -->
+    <div id="bossBarWrap" class="hidden">
+      <div class="boss-head">
+        <span id="bossNameEl">🦁 UNIT-01 강철 사자왕</span>
+        <span id="bossHpTxt">100%</span>
+      </div>
+      <div class="boss-track"><div id="bossFill"></div></div>
+    </div>
+
+    <!-- Giant Combo -->
+    <div id="comboBox" class="hidden">
+      <div id="comboNum">0 콤보</div>
+      <div id="comboSub"></div>
+    </div>
+
+    <!-- 3 Big Arcade Buttons -->
+    <div id="controls" class="hidden">
+      <button id="guardBtn" class="ctrl-btn">
+        <span>🛡️ 방어</span>
+        <small>A / ← / 터치</small>
+      </button>
+      <button id="dashBtn" class="ctrl-btn">
+        <div id="dashCdFill"></div>
+        <span id="dashLabel">💨 돌진 찌르기</span>
+        <small>S / ↓ (쿨 7초)</small>
+      </button>
+      <button id="atkBtn" class="ctrl-btn">
+        <span>⚔️ 공격 연타!</span>
+        <small>Space / D / → (3타 대왕검기)</small>
+      </button>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <div class="badge">건물 부수기 감성 • 초고속 아케이드</div>
+        <h1>태초인 <span>쓱삭!</span></h1>
+        <p class="sub">복잡한 거 다 뺐습니다. <b>공격 연타 · 타이밍 방어 · 7초 돌진</b> 3개로<br>기계군단을 200콤보로 부숴버리세요!</p>
+
+        <div class="wep-pick" id="wepPick">
+          <button class="wp-btn selected" data-wep="greatsword"><b>🗡️</b>무식한 대검<small>3타 대왕 검기</small></button>
+          <button class="wp-btn" data-wep="fist"><b>🥊</b>붕대 맨주먹<small>초고속 2연타</small></button>
+          <button class="wp-btn" data-wep="club"><b>🏏</b>무식한 곤봉<small>강력 밀쳐내기</small></button>
+        </div>
+
+        <button id="startBtn" class="big-start">⚔️ 바로 쓱삭 시작!</button>
+
+        <div class="keys-tip">
+          <b>⚔️ 공격:</b> Space / D / → 연타 &nbsp;|&nbsp; <b>🛡️ 방어:</b> A / ← &nbsp;|&nbsp; <b>💨 돌진(7초):</b> S / ↓<br>
+          ⚠️ 빨간 <b>「방어!」</b> 표시 뜰 때 <b>🛡️ 방어</b> 누르면 <b>팅! 반격 + 콤보 폭증!</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- Augment Choice Overlay -->
+    <div id="augOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge">POWER UP!</div>
+        <h2 style="font-size:22px;margin-bottom:6px;">증강 1개를 고르세요!</h2>
+        <p class="sub" style="margin-bottom:14px;">먹을수록 3타 검기가 커지고 속성이 자동 적용됩니다!</p>
+        <div id="augList" class="aug-list"></div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge" style="background:#ff2d55;color:#fff;">GAME OVER</div>
+        <h2 style="font-size:28px;margin-bottom:8px;">아깝다, 한 판만 더!!</h2>
+        <p id="overStats" class="sub"></p>
+        <button id="retryBtn" class="big-start">🔄 1초 만에 다시 도전!</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('c');
+      const ctx = canvas.getContext('2d');
+
+      const hud = document.getElementById('hud');
+      const heartsEl = document.getElementById('heartsEl');
+      const stagePill = document.getElementById('stagePill');
+      const activeTags = document.getElementById('activeTags');
+      const scoreEl = document.getElementById('scoreEl');
+      const bestEl = document.getElementById('bestEl');
+      const bossBarWrap = document.getElementById('bossBarWrap');
+      const bossNameEl = document.getElementById('bossNameEl');
+      const bossHpTxt = document.getElementById('bossHpTxt');
+      const bossFill = document.getElementById('bossFill');
+      const comboBox = document.getElementById('comboBox');
+      const comboNum = document.getElementById('comboNum');
+      const comboSub = document.getElementById('comboSub');
+      const controls = document.getElementById('controls');
+      const guardBtn = document.getElementById('guardBtn');
+      const dashBtn = document.getElementById('dashBtn');
+      const dashCdFill = document.getElementById('dashCdFill');
+      const dashLabel = document.getElementById('dashLabel');
+      const atkBtn = document.getElementById('atkBtn');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const augOverlay = document.getElementById('augOverlay');
+      const augList = document.getElementById('augList');
+      const overOverlay = document.getElementById('overOverlay');
+      const overStats = document.getElementById('overStats');
+      const retryBtn = document.getElementById('retryBtn');
+
+      let W = window.innerWidth, H = window.innerHeight;
+      function resize() {
+        W = window.innerWidth; H = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // --- Crunchy Arcade Sound Engine ---
+      let audioCtx = null;
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      }
+      function sfx(f1, f2, dur, type = 'sawtooth', vol = 0.1) {
+        if (!audioCtx) return;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), audioCtx.currentTime + dur);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      }
+      const SND = {
+        hit: () => { sfx(260, 70, 0.08, 'square', 0.11); sfx(680, 180, 0.06, 'sawtooth', 0.07); },
+        bigWave: () => { sfx(420, 90, 0.22, 'sawtooth', 0.14); sfx(160, 45, 0.24, 'square', 0.13); },
+        parry: () => { sfx(920, 1850, 0.14, 'triangle', 0.14); sfx(520, 1200, 0.1, 'sine', 0.1); },
+        dash: () => sfx(880, 220, 0.16, 'sawtooth', 0.12),
+        breakPiece: () => sfx(190, 55, 0.11, 'square', 0.1),
+        hurt: () => sfx(140, 40, 0.22, 'sawtooth', 0.16),
+        laser: () => sfx(500, 110, 0.35, 'sawtooth', 0.14)
+      };
+
+      // --- Game State ---
+      let selectedWeapon = 'greatsword';
+      document.querySelectorAll('.wp-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          selectedWeapon = b.dataset.wep;
+          document.querySelectorAll('.wp-btn').forEach(x => x.classList.toggle('selected', x === b));
+        });
+      });
+
+      let bestScore = Number(localStorage.getItem('primordialArcade_best') || '0');
+      bestEl.textContent = `BEST ${bestScore.toLocaleString()}`;
+
+      let mode = 'start'; // start | play | aug | over
+      let time = 0, hitStop = 0, shake = 0, flashA = 0, flashCol = '#fff';
+      let score = 0, combo = 0, maxCombo = 0, kills = 0, stage = 1;
+      let hearts = 3;
+      let atkStep = 0; // 0, 1, 2 (3rd hit = Wave!)
+      let waveLv = 1;  // 1: short, 2: mid, 3: FULL SCREEN GIANT WAVE!
+      let elems = { water: false, fire: false, wind: false, bolt: false };
+
+      let dashCd = 0;
+      const DASH_MAX_CD = 7.0; // Confirmed 7s cooldown!
+      let guardTimer = 0;
+      let guardCd = 0;
+      let playerPose = 'idle';
+      let poseTimer = 0;
+      let playerInvuln = 0;
+      let playerX = 0;
+
+      let enemies = [];
+      let boss = null;
+      let waves = [];      // Flying Sword Waves!
+      let shards = [];     // Flying steel/rock debris (Tower Breaker feel!)
+      let floatTxts = [];
+      let spawnCd = 0;
+      let killsToBoss = 20;
+
+      const STAGES = [
+        { ep: 1, label: 'EP.1 야수형 기계군단', bossName: '🦁 UNIT-01 강철 사자왕', bossIcon: 'lion' },
+        { ep: 2, label: 'EP.2 원숭이형 기계군단', bossName: '🐒 UNIT-02 모방 원숭이왕', bossIcon: 'ape' },
+        { ep: 3, label: 'EP.3 인간형 (가짜 선인)', bossName: '🤖 UNIT-03 가짜 선인', bossIcon: 'fake' },
+        { ep: 4, label: 'EP.4 태초인 그 자체', bossName: '👑 ORIGIN-00 태초인', bossIcon: 'origin' }
+      ];
+
+      function getStageInfo() {
+        return STAGES[(stage - 1) % STAGES.length];
+      }
+
+      function updateHUD() {
+        let hStr = '';
+        for (let i = 0; i < 3; i++) {
+          hStr += i < hearts ? '❤️' : '<span class="lost">❤️</span>';
+        }
+        heartsEl.innerHTML = hStr;
+        scoreEl.textContent = score.toLocaleString();
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem('primordialArcade_best', String(bestScore));
+        }
+        bestEl.textContent = `BEST ${bestScore.toLocaleString()}`;
+        stagePill.textContent = `${getStageInfo().label} (처치 ${kills})`;
+
+        const tags = [`🌊검기 ${waveLv}단`];
+        if (elems.water) tags.push('💧물');
+        if (elems.fire) tags.push('🔥불');
+        if (elems.wind) tags.push('🌪️바람');
+        if (elems.bolt) tags.push('⚡번개');
+        activeTags.innerHTML = tags.map(t => `<span class="a-tag">${t}</span>`).join('');
+
+        if (boss && boss.hp > 0) {
+          bossBarWrap.classList.remove('hidden');
+          bossNameEl.textContent = boss.name;
+          const pct = Math.max(0, Math.ceil((boss.hp / boss.maxHp) * 100));
+          bossHpTxt.textContent = `${pct}%`;
+          bossFill.style.width = `${pct}%`;
+        } else {
+          bossBarWrap.classList.add('hidden');
+        }
+
+        if (dashCd > 0) {
+          dashBtn.classList.add('cooling');
+          dashCdFill.style.width = `${(dashCd / DASH_MAX_CD) * 100}%`;
+          dashLabel.textContent = `💨 ${dashCd.toFixed(1)}초`;
+        } else {
+          dashBtn.classList.remove('cooling');
+          dashCdFill.style.width = '0%';
+          dashLabel.textContent = '💨 돌진 찌르기';
+        }
+      }
+
+      function addCombo(n = 1, label = '') {
+        combo += n;
+        if (combo > maxCombo) maxCombo = combo;
+        comboBox.classList.remove('hidden');
+        comboNum.textContent = `${combo} 콤보`;
+        comboSub.textContent = label || (combo >= 50 ? '🔥 미친 파괴력!!' : combo >= 20 ? '⚡ 멈출 수 없다!' : '');
+        comboBox.style.transform = 'translateX(-50%) scale(1.22)';
+        setTimeout(() => { comboBox.style.transform = 'translateX(-50%) scale(1)'; }, 70);
+      }
+
+      function spawnShards(x, y, col = '#cbd5e1', count = 10) {
+        for (let i = 0; i < count; i++) {
+          const a = -Math.PI * 0.9 + Math.random() * Math.PI * 0.85;
+          const spd = 180 + Math.random() * 340;
+          shards.push({
+            x, y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 120,
+            rot: Math.random() * 6,
+            vrot: (Math.random() - 0.5) * 14,
+            w: 6 + Math.random() * 10,
+            h: 5 + Math.random() * 8,
+            col,
+            life: 0.75 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function addFloat(x, y, txt, col = '#ffd166', size = 22) {
+        floatTxts.push({ x, y, vy: -95, txt, col, size, life: 0.7, maxLife: 0.7 });
+      }
+
+      function startGame() {
+        initAudio();
+        mode = 'play';
+        score = 0; combo = 0; maxCombo = 0; kills = 0; stage = 1;
+        hearts = 3; atkStep = 0; waveLv = 1;
+        elems = { water: false, fire: false, wind: false, bolt: false };
+        dashCd = 0; guardTimer = 0; guardCd = 0;
+        playerInvuln = 0; playerPose = 'idle'; poseTimer = 0;
+        playerX = Math.max(95, W * 0.24);
+        enemies = []; boss = null; waves = []; shards = []; floatTxts = [];
+        spawnCd = 0.2; killsToBoss = 18;
+
+        startOverlay.classList.add('hidden');
+        overOverlay.classList.add('hidden');
+        augOverlay.classList.add('hidden');
+        hud.classList.remove('hidden');
+        controls.classList.remove('hidden');
+        comboBox.classList.add('hidden');
+        updateHUD();
+      }
+
+      startBtn.addEventListener('click', startGame);
+      retryBtn.addEventListener('click', startGame);
+
+      // --- Augment Picker (Every Boss Defeat!) ---
+      function openAugmentPopup() {
+        mode = 'aug';
+        augOverlay.classList.remove('hidden');
+        augList.innerHTML = '';
+
+        const pool = [];
+        if (waveLv < 3) {
+          pool.push({
+            icon: '🌊',
+            title: waveLv === 1 ? '검기 2단 (장거리)' : '검기 3단 (화면 끝 대왕검기!)',
+            desc: waveLv === 1 ? '3타 검기가 더 굵고 화면 절반까지 관통!' : '3타마다 화면 끝까지 찢어버리는 대왕 검기!',
+            apply: () => { waveLv++; }
+          });
+        }
+        if (!elems.fire) pool.push({ icon: '🔥', title: '불 속성 (화상)', desc: '맞은 적들이 활활 불타오르며 지속 피해!', apply: () => { elems.fire = true; } });
+        if (!elems.water) pool.push({ icon: '💧', title: '물 속성 (느려짐)', desc: '맞은 적들의 속도가 확 느려져 방어가 쉬워짐!', apply: () => { elems.water = true; } });
+        if (!elems.wind) pool.push({ icon: '🌪️', title: '바람 속성 (밀쳐내기)', desc: '맞은 적들이 뒤로 시원하게 쫙 밀려남!', apply: () => { elems.wind = true; } });
+        if (!elems.bolt) pool.push({ icon: '⚡', title: '번개 속성 (마비)', desc: '맞은 적들이 찌지직 잠깐 마비(경직)됨!', apply: () => { elems.bolt = true; } });
+        if (hearts < 3) pool.push({ icon: '❤️', title: '하트 +1 회복', desc: '깨진 하트 1개를 즉시 회복합니다!', apply: () => { hearts = Math.min(3, hearts + 1); } });
+
+        const picks = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+        if (picks.length === 0) {
+          picks.push({ icon: '💥', title: '태초 괴력 +25%', desc: '모든 공격 점수와 파괴력이 영구 상승!', apply: () => { score += 1500; } });
+        }
+
+        picks.forEach(p => {
+          const btn = document.createElement('button');
+          btn.className = 'aug-btn';
+          btn.innerHTML = `<div class="ico">${p.icon}</div><b>${p.title}</b><span>${p.desc}</span>`;
+          btn.addEventListener('click', () => {
+            p.apply();
+            augOverlay.classList.add('hidden');
+            mode = 'play';
+            SND.parry();
+            updateHUD();
+          });
+          augList.appendChild(btn);
+        });
+      }
+
+      // --- Core 3 Arcade Actions ---
+      function applyElemEffects(target, isBossTarget = false) {
+        if (elems.water) target.slowTimer = 2.5;
+        if (elems.fire) target.burnTimer = 2.8;
+        if (elems.bolt) target.stunTimer = Math.max(target.stunTimer || 0, isBossTarget ? 0.55 : 0.9);
+        if (elems.wind) target.x += isBossTarget ? 48 : 85;
+      }
+
+      function doAttack() {
+        if (mode !== 'play') return;
+        initAudio();
+        atkStep = (atkStep + 1) % 3;
+        const isThird = atkStep === 0;
+        const groundY = H * 0.72;
+        playerPose = isThird ? 'heavy' : (atkStep === 1 ? 'slash1' : 'slash2');
+        poseTimer = 0.16;
+
+        const baseDmg = selectedWeapon === 'greatsword' ? 38 : selectedWeapon === 'club' ? 34 : 24;
+        const hitCount = selectedWeapon === 'fist' ? 2 : 1;
+        const reach = selectedWeapon === 'greatsword' ? 195 : 165;
+        const knock = selectedWeapon === 'club' ? 95 : 42;
+
+        // 3rd Hit fires SWORD WAVE (1단 / 2단 / 3단 FULL SCREEN!)
+        if (isThird) {
+          SND.bigWave();
+          shake = Math.min(18, shake + 9);
+          const maxDist = waveLv === 1 ? W * 0.38 : waveLv === 2 ? W * 0.65 : W + 120;
+          const waveH = waveLv === 1 ? 70 : waveLv === 2 ? 115 : 175;
+          const col = elems.fire ? '#ff6b35' : elems.bolt ? '#facc15' : elems.water ? '#38bdf8' : elems.wind ? '#34d399' : '#ffd166';
+          waves.push({
+            x: playerX + 55, y: groundY - 58,
+            startX: playerX + 55, maxDist,
+            vx: 980, h: waveH,
+            dmg: baseDmg * (1.35 + waveLv * 0.35),
+            col,
+            hitSet: new Set()
+          });
+          addFloat(playerX + 80, groundY - 125, waveLv === 3 ? '🌊 대왕 검기!!' : `🌊 검기 ${waveLv}단!`, col, waveLv === 3 ? 26 : 20);
+        } else {
+          SND.hit();
+        }
+
+        // Melee Hit Check
+        let landed = false;
+        for (const e of enemies) {
+          if (e.x >= playerX - 20 && e.x <= playerX + reach) {
+            landed = true;
+            for (let h = 0; h < hitCount; h++) {
+              e.hp -= baseDmg;
+              addCombo(1);
+              score += 120 + combo * 4;
+            }
+            e.hitFlash = 0.12;
+            e.x += knock;
+            applyElemEffects(e, false);
+            spawnShards(e.x, groundY - 35, '#94a3b8', 7);
+          }
+        }
+
+        if (boss && boss.hp > 0 && boss.x <= playerX + reach + 55) {
+          landed = true;
+          const mult = boss.parryStun > 0 ? 2.0 : 1.0;
+          for (let h = 0; h < hitCount; h++) {
+            const d = baseDmg * mult;
+            boss.hp -= d;
+            addCombo(1, boss.parryStun > 0 ? '💥 반격 2배 폭딜!!' : '');
+            score += 180 + combo * 6;
+            addFloat(boss.x + (Math.random() - 0.5) * 40, groundY - 105 - h * 22, `${Math.round(d)}`, mult > 1 ? '#ffd166' : '#fff', mult > 1 ? 26 : 20);
+          }
+          boss.hitFlash = 0.12;
+          boss.x = Math.min(W - 95, boss.x + knock * 0.35);
+          applyElemEffects(boss, true);
+          spawnShards(boss.x - 20, groundY - 55, '#ff4d6d', 9);
+          hitStop = 0.032;
+          shake = Math.min(16, shake + 6);
+        }
+
+        if (landed && !isThird) {
+          shake = Math.min(12, shake + 4);
+        }
+        updateHUD();
+      }
+
+      function doGuard() {
+        if (mode !== 'play' || guardCd > 0) return;
+        initAudio();
+        guardTimer = 0.34; // Generous satisfying parry window!
+        guardCd = 0.45;
+        playerPose = 'guard';
+        poseTimer = 0.32;
+        sfx(500, 720, 0.07, 'triangle', 0.08);
+      }
+
+      function doDash() {
+        if (mode !== 'play' || dashCd > 0) return;
+        initAudio();
+        dashCd = DASH_MAX_CD; // 7 seconds!
+        playerInvuln = 0.65;  // Full invincibility through lasers & attacks!
+        playerPose = 'dash';
+        poseTimer = 0.34;
+        SND.dash();
+        shake = 14;
+        flashA = 0.32; flashCol = '#c084fc';
+
+        const groundY = H * 0.72;
+        // Piercing Dash Beam across screen!
+        waves.push({
+          x: playerX + 20, y: groundY - 55,
+          startX: playerX + 20, maxDist: W * 0.75,
+          vx: 1450, h: 95,
+          dmg: 120 + stage * 25,
+          col: '#c084fc',
+          hitSet: new Set()
+        });
+        addCombo(3, '💨 무적 돌진 일섬!!');
+        addFloat(playerX + 70, groundY - 120, '💨 무적 돌진 찌르기!', '#c084fc', 24);
+        spawnShards(playerX + 40, groundY - 40, '#c084fc', 16);
+        updateHUD();
+      }
+
+      function hurtPlayer(reason = '피격!') {
+        if (playerInvuln > 0) return;
+        // Check active Guard / Parry!
+        if (guardTimer > 0) {
+          SND.parry();
+          hitStop = 0.07;
+          shake = 14;
+          flashA = 0.4; flashCol = '#38bdf8';
+          addCombo(5, '🛡️ 팅!! 저스트 방어!!');
+          score += 500;
+          addFloat(playerX + 45, H * 0.72 - 120, '🛡️ 팅!! 완벽 방어!', '#38bdf8', 26);
+          spawnShards(playerX + 55, H * 0.72 - 55, '#38bdf8', 18);
+          // Push back & stun attackers!
+          for (const e of enemies) {
+            if (e.x < playerX + 220) { e.x += 160; e.stunTimer = 1.2; }
+          }
+          if (boss) {
+            boss.x = Math.min(W - 95, boss.x + 120);
+            boss.parryStun = 1.8;
+            boss.state = 'idle';
+            boss.atkCd = 2.0;
+          }
+          updateHUD();
+          return;
+        }
+
+        hearts--;
+        combo = 0;
+        comboBox.classList.add('hidden');
+        playerInvuln = 1.0;
+        shake = 18;
+        flashA = 0.45; flashCol = '#ff2d55';
+        SND.hurt();
+        addFloat(playerX, H * 0.72 - 110, `💔 ${reason}`, '#ff2d55', 24);
+        updateHUD();
+
+        if (hearts <= 0) {
+          mode = 'over';
+          overOverlay.classList.remove('hidden');
+          overStats.innerHTML = `최종 점수 <b>${score.toLocaleString()}</b>점 (최고 ${bestScore.toLocaleString()}점)<br>최고 <b>${maxCombo} 콤보</b> • 처치 <b>${kills}</b>마리 (EP.${stage})`;
+        }
+      }
+
+      // Controls Binding (Touch + Mouse + Keyboard)
+      function bindBtn(el, fn) {
+        el.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          el.classList.add('pressed');
+          setTimeout(() => el.classList.remove('pressed'), 90);
+          fn();
+        });
+      }
+      bindBtn(atkBtn, doAttack);
+      bindBtn(guardBtn, doGuard);
+      bindBtn(dashBtn, doDash);
+
+      window.addEventListener('keydown', e => {
+        if (mode !== 'play') return;
+        const c = e.code;
+        if (['Space', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(c)) e.preventDefault();
+        if (c === 'Space' || c === 'KeyD' || c === 'ArrowRight' || c === 'KeyZ') doAttack();
+        else if (c === 'KeyA' || c === 'ArrowLeft' || c === 'KeyX' || c === 'ShiftLeft') doGuard();
+        else if (c === 'KeyS' || c === 'ArrowDown' || c === 'KeyC' || c === 'KeyE') doDash();
+      });
+
+      // --- Spawning ---
+      function spawnEnemy() {
+        const hp = 32 + stage * 16;
+        enemies.push({
+          x: W + 45,
+          hp, maxHp: hp,
+          spd: 145 + Math.random() * 55 + stage * 14,
+          hitFlash: 0, slowTimer: 0, burnTimer: 0, stunTimer: 0,
+          atkWindup: 0
+        });
+      }
+
+      function spawnBoss() {
+        const info = getStageInfo();
+        const maxHp = 480 + stage * 260;
+        boss = {
+          name: info.bossName,
+          icon: info.bossIcon,
+          x: W + 80,
+          hp: maxHp, maxHp,
+          hitFlash: 0, slowTimer: 0, burnTimer: 0, stunTimer: 0, parryStun: 0,
+          state: 'walk', // walk | telegraph | attack | laser_charge | laser_fire
+          stateTimer: 0,
+          atkCd: 1.7,
+          atkCycle: 0
+        };
+        addFloat(W * 0.55, H * 0.35, `⚠️ ${info.bossName} 출현!!`, '#ff2d55', 28);
+        SND.bigWave();
+        updateHUD();
+      }
+
+      // --- Update ---
+      function update(dt) {
+        if (mode !== 'play') return;
+        playerX = Math.max(95, W * 0.24);
+        const groundY = H * 0.72;
+
+        if (dashCd > 0) dashCd = Math.max(0, dashCd - dt);
+        if (guardTimer > 0) guardTimer = Math.max(0, guardTimer - dt);
+        if (guardCd > 0) guardCd = Math.max(0, guardCd - dt);
+        if (playerInvuln > 0) playerInvuln = Math.max(0, playerInvuln - dt);
+        if (poseTimer > 0) { poseTimer -= dt; if (poseTimer <= 0) playerPose = 'idle'; }
+        if (shake > 0) shake = Math.max(0, shake - 48 * dt);
+        if (flashA > 0) flashA = Math.max(0, flashA - 2.4 * dt);
+
+        // Spawn Enemies or Boss
+        if (!boss) {
+          spawnCd -= dt;
+          if (spawnCd <= 0 && enemies.length < 14) {
+            spawnCd = Math.max(0.32, 0.78 - stage * 0.07);
+            spawnEnemy();
+          }
+          if (kills >= killsToBoss) spawnBoss();
+        }
+
+        // Update Enemies
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (e.hitFlash > 0) e.hitFlash -= dt;
+          if (e.slowTimer > 0) e.slowTimer -= dt;
+          if (e.stunTimer > 0) e.stunTimer -= dt;
+          if (e.burnTimer > 0) { e.burnTimer -= dt; e.hp -= 22 * dt; }
+
+          if (e.hp <= 0) {
+            kills++;
+            score += 250 + combo * 5;
+            SND.breakPiece();
+            spawnShards(e.x, groundY - 36, '#ff4d6d', 12);
+            enemies.splice(i, 1);
+            continue;
+          }
+
+          if (e.stunTimer <= 0) {
+            const spdMult = e.slowTimer > 0 ? 0.45 : 1;
+            if (e.x > playerX + 68) {
+              e.x -= e.spd * spdMult * dt;
+              e.atkWindup = 0;
+            } else {
+              e.atkWindup += dt;
+              if (e.atkWindup >= 0.48) {
+                e.atkWindup = 0;
+                hurtPlayer('기계 야수 공격!');
+                e.x += 75;
+              }
+            }
+          }
+        }
+
+        // Update Boss
+        if (boss) {
+          if (boss.hitFlash > 0) boss.hitFlash -= dt;
+          if (boss.slowTimer > 0) boss.slowTimer -= dt;
+          if (boss.stunTimer > 0) boss.stunTimer -= dt;
+          if (boss.parryStun > 0) boss.parryStun -= dt;
+          if (boss.burnTimer > 0) { boss.burnTimer -= dt; boss.hp -= 28 * dt; }
+
+          if (boss.hp <= 0) {
+            score += 3000 + combo * 25;
+            kills++;
+            killsToBoss = kills + 20;
+            stage++;
+            SND.bigWave();
+            shake = 22; flashA = 0.6; flashCol = '#ffd166';
+            spawnShards(boss.x, groundY - 70, '#ffd166', 36);
+            addFloat(boss.x, groundY - 130, '💥 보스 격파!! +3000', '#ffd166', 28);
+            boss = null;
+            updateHUD();
+            setTimeout(() => { if (mode === 'play') openAugmentPopup(); }, 650);
+          } else if (boss.parryStun <= 0 && boss.stunTimer <= 0) {
+            const spdMult = boss.slowTimer > 0 ? 0.55 : 1;
+            if (boss.state === 'walk') {
+              if (boss.x > playerX + 125) {
+                boss.x -= 130 * spdMult * dt;
+              } else {
+                boss.atkCd -= dt;
+                if (boss.atkCd <= 0) {
+                  boss.atkCycle++;
+                  if (boss.atkCycle % 2 === 1) {
+                    boss.state = 'laser_charge';
+                    boss.stateTimer = 0.95;
+                    addFloat(boss.x, groundY - 165, '🔥 보로브레스! 🛡️방어 / 💨돌진!', '#ff9f1c', 20);
+                  } else {
+                    boss.state = 'telegraph';
+                    boss.stateTimer = 0.65;
+                    addFloat(boss.x, groundY - 160, '⚠️ 강타! 🛡️방어!', '#ff2d55', 22);
+                  }
+                }
+              }
+            } else if (boss.state === 'telegraph') {
+              boss.stateTimer -= dt;
+              if (boss.stateTimer <= 0) {
+                boss.state = 'attack';
+                boss.stateTimer = 0.22;
+                boss.atkCd = 1.65;
+                if (boss.x < playerX + 180) hurtPlayer('보스 강타!');
+              }
+            } else if (boss.state === 'attack') {
+              boss.stateTimer -= dt;
+              if (boss.stateTimer <= 0) boss.state = 'walk';
+            } else if (boss.state === 'laser_charge') {
+              boss.stateTimer -= dt;
+              if (boss.stateTimer <= 0) {
+                boss.state = 'laser_fire';
+                boss.stateTimer = 0.55;
+                boss.atkCd = 2.0;
+                SND.laser();
+                shake = 16;
+                hurtPlayer('보로브레스 레이저!');
+              }
+            } else if (boss.state === 'laser_fire') {
+              boss.stateTimer -= dt;
+              if (boss.stateTimer <= 0) boss.state = 'walk';
+            }
+          }
+        }
+
+        // Update Sword Waves
+        for (let i = waves.length - 1; i >= 0; i--) {
+          const wv = waves[i];
+          wv.x += wv.vx * dt;
+          for (const e of enemies) {
+            if (!wv.hitSet.has(e) && Math.abs(e.x - wv.x) < 62) {
+              wv.hitSet.add(e);
+              e.hp -= wv.dmg;
+              e.hitFlash = 0.14;
+              applyElemEffects(e, false);
+              addCombo(1);
+              score += 150 + combo * 5;
+              spawnShards(e.x, groundY - 35, wv.col, 8);
+            }
+          }
+          if (boss && boss.hp > 0 && !wv.hitSet.has(boss) && Math.abs(boss.x - wv.x) < 75) {
+            wv.hitSet.add(boss);
+            boss.hp -= wv.dmg;
+            boss.hitFlash = 0.14;
+            applyElemEffects(boss, true);
+            addCombo(2, '🌊 대왕 검기 명중!!');
+            score += 260 + combo * 8;
+            spawnShards(boss.x, groundY - 60, wv.col, 14);
+            addFloat(boss.x, groundY - 125, `${Math.round(wv.dmg)}`, wv.col, 24);
+          }
+          if (wv.x - wv.startX > wv.maxDist || wv.x > W + 150) waves.splice(i, 1);
+        }
+
+        // Update Flying Shards
+        for (let i = shards.length - 1; i >= 0; i--) {
+          const s = shards[i];
+          s.vy += 980 * dt;
+          s.x += s.vx * dt; s.y += s.vy * dt;
+          s.rot += s.vrot * dt;
+          s.life -= dt;
+          if (s.life <= 0) shards.splice(i, 1);
+        }
+
+        // Floating Texts
+        for (let i = floatTxts.length - 1; i >= 0; i--) {
+          const f = floatTxts[i];
+          f.y += f.vy * dt; f.life -= dt;
+          if (f.life <= 0) floatTxts.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      // --- Render ---
+      function draw() {
+        const groundY = H * 0.72;
+        const sx = (Math.random() - 0.5) * shake;
+        const sy = (Math.random() - 0.5) * shake;
+
+        // Crisp Gritty Sky & Ruined Dojo Background
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#131624');
+        bg.addColorStop(0.72, '#1d1828');
+        bg.addColorStop(1, '#0b0c12');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        // Ground Stone Slab
+        ctx.fillStyle = '#151822';
+        ctx.fillRect(0, groundY, W, H - groundY);
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+        // Draw Player (Gritty Muscular Primordial!)
+        drawHero(playerX, groundY);
+
+        // Guard Shield Visual
+        if (guardTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(playerX + 34, groundY - 52, 54, -Math.PI * 0.45, Math.PI * 0.45);
+          ctx.stroke();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Draw Enemies (Armored Mechanical Beasts)
+        for (const e of enemies) {
+          ctx.save();
+          ctx.translate(e.x, groundY);
+          const col = e.hitFlash > 0 ? '#fff' : e.stunTimer > 0 ? '#facc15' : e.slowTimer > 0 ? '#38bdf8' : '#262938';
+          ctx.fillStyle = col;
+          ctx.strokeStyle = e.atkWindup > 0.1 ? '#ff2d55' : '#ff4d6d';
+          ctx.lineWidth = 3;
+          // Armored Beast Block Body (chunky & breakable feel!)
+          ctx.beginPath();
+          ctx.roundRect(-24, -46, 48, 34, 8);
+          ctx.fill(); ctx.stroke();
+          // Legs
+          const s = Math.sin(time * 18 + e.x * 0.1) * 8;
+          ctx.beginPath();
+          ctx.moveTo(-14, -12); ctx.lineTo(-16 + s, 0);
+          ctx.moveTo(14, -12);  ctx.lineTo(16 - s, 0);
+          ctx.stroke();
+          // Red Eye
+          ctx.fillStyle = '#ff2d55';
+          ctx.fillRect(-18, -36, 10, 6);
+
+          // Clear "방어!" Telegraph!
+          if (e.atkWindup > 0.12) {
+            ctx.fillStyle = '#ff2d55';
+            ctx.font = '900 16px Pretendard, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚠️ 방어!', 0, -56);
+          }
+          ctx.restore();
+        }
+
+        // Draw Boss
+        if (boss && boss.hp > 0) {
+          ctx.save();
+          ctx.translate(boss.x, groundY);
+          const isLaser = boss.state === 'laser_fire';
+          const isCharge = boss.state === 'laser_charge';
+          const col = boss.hitFlash > 0 ? '#fff' : boss.parryStun > 0 ? '#38bdf8' : '#1b1526';
+          ctx.fillStyle = col;
+          ctx.strokeStyle = isCharge || isLaser ? '#ff9f1c' : '#ff2d55';
+          ctx.lineWidth = 4;
+
+          // Giant Heavy Mechanical Boss Body
+          ctx.beginPath();
+          ctx.roundRect(-55, -118, 110, 96, 14);
+          ctx.fill(); ctx.stroke();
+          // Glowing Mane/Spikes
+          ctx.fillStyle = isCharge || isLaser ? '#ff9f1c' : '#ff2d55';
+          ctx.beginPath();
+          ctx.moveTo(-48, -118); ctx.lineTo(-68, -142); ctx.lineTo(-24, -118);
+          ctx.lineTo(0, -148); ctx.lineTo(24, -118); ctx.lineTo(62, -138); ctx.lineTo(48, -118);
+          ctx.fill();
+          // Eyes
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(-42, -92, 22, 10);
+
+          if (boss.parryStun > 0) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '900 18px Pretendard, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('💫 스턴! 2배 폭딜!', 0, -158);
+          }
+
+          // Boro Breath Charge / Laser!
+          if (isCharge) {
+            const r = 16 + Math.sin(time * 40) * 6;
+            ctx.fillStyle = '#ff9f1c';
+            ctx.beginPath(); ctx.arc(-62, -62, r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(-62, -62, r * 0.5, 0, Math.PI * 2); ctx.fill();
+          } else if (isLaser) {
+            ctx.fillStyle = 'rgba(255, 80, 0, 0.45)';
+            ctx.fillRect(-W - 100, -96, W + 45, 68);
+            ctx.fillStyle = '#ff9f1c';
+            ctx.fillRect(-W - 100, -80, W + 45, 36);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-W - 100, -69, W + 45, 14);
+          }
+          ctx.restore();
+        }
+
+        // Draw Sword Waves (1단 / 2단 / 3단 GIANT!)
+        for (const wv of waves) {
+          ctx.save();
+          ctx.translate(wv.x, wv.y);
+          ctx.strokeStyle = wv.col;
+          ctx.shadowColor = wv.col;
+          ctx.shadowBlur = 22;
+          ctx.lineWidth = 11;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(-20, 0, wv.h * 0.55, -Math.PI * 0.42, Math.PI * 0.42);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw Flying Steel/Rock Shards (Tower Breaker Juice!)
+        for (const s of shards) {
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.rot);
+          ctx.globalAlpha = Math.min(1, s.life * 1.5);
+          ctx.fillStyle = s.col;
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+          ctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h);
+          ctx.restore();
+        }
+
+        // Floating Texts
+        for (const f of floatTxts) {
+          ctx.save();
+          ctx.globalAlpha = f.life / f.maxLife;
+          ctx.font = `900 ${f.size}px Pretendard, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#000';
+          ctx.strokeText(f.txt, f.x, f.y);
+          ctx.fillStyle = f.col;
+          ctx.fillText(f.txt, f.x, f.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+
+        if (flashA > 0) {
+          ctx.fillStyle = flashCol;
+          ctx.globalAlpha = flashA;
+          ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawHero(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        const blink = playerInvuln > 0 && Math.floor(time * 22) % 2 === 0 ? 0.4 : 1;
+        ctx.globalAlpha = blink;
+
+        const lean = playerPose === 'dash' ? 18 : playerPose === 'heavy' ? 14 : playerPose === 'guard' ? -8 : 4;
+        const bob = Math.sin(time * 6) * 2.5;
+
+        // Pants & Legs
+        ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6, -34 + bob); ctx.lineTo(-18, -4);
+        ctx.moveTo(8, -34 + bob);  ctx.lineTo(22, -4);
+        ctx.stroke();
+
+        // Muscular Torso
+        ctx.fillStyle = '#c98f65'; ctx.strokeStyle = '#09080f'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-14, -34 + bob);
+        ctx.lineTo(-20 + lean, -74 + bob);
+        ctx.lineTo(22 + lean, -74 + bob);
+        ctx.lineTo(14, -34 + bob);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Head & Wild Hair
+        ctx.beginPath(); ctx.arc(lean + 2, -88 + bob, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0c0c12';
+        ctx.beginPath();
+        ctx.moveTo(lean - 8, -96 + bob); ctx.lineTo(lean - 28, -98 + bob);
+        ctx.lineTo(lean - 18, -84 + bob); ctx.lineTo(lean - 30, -76 + bob);
+        ctx.lineTo(lean - 4, -76 + bob); ctx.closePath(); ctx.fill();
+
+        // Weapon Swing Angle
+        let ang = -0.7;
+        if (playerPose === 'slash1') ang = 0.55;
+        else if (playerPose === 'slash2') ang = -1.25;
+        else if (playerPose === 'heavy') ang = 0.9;
+        else if (playerPose === 'dash') ang = 0.05;
+        else if (playerPose === 'guard') ang = -1.55;
+
+        ctx.save();
+        ctx.translate(lean + 16, -58 + bob);
+        ctx.rotate(ang);
+        if (selectedWeapon === 'greatsword') {
+          ctx.fillStyle = '#334155'; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.5;
+          ctx.fillRect(0, -8, 86, 16); ctx.strokeRect(0, -8, 86, 16);
+        } else if (selectedWeapon === 'club') {
+          ctx.fillStyle = '#334155'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(0, -10, 74, 20, 9); ctx.fill(); ctx.stroke();
+        } else {
+          // Bandaged Fist
+          ctx.fillStyle = '#f1f5f9'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(28, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+        ctx.restore();
+      }
+
+      let lastTs = performance.now();
+      function loop(ts) {
+        let dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        time += dt;
+        if (hitStop > 0) { hitStop -= dt; dt = 0; }
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
