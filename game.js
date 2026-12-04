@@ -534,7 +534,14 @@
 
   let state = 'lobby'; // lobby | wave | augment | boss_intro | boss | result
   let time = 0;
-  let waveTimeLeft = 30;
+  const WAVE_TOTAL_TIME = 60;
+  let waveTimeLeft = WAVE_TOTAL_TIME;
+  let enemyBullets = [];
+  let pickups = [];
+  let waveAlertText = '';
+  let waveAlertTimer = 0;
+  let magnetActiveTimer = 0;
+  let waveEvents = { ring1: false, elite1: false, ring2: false, finalWave: false };
   let hitStop = 0;
   let slowMo = 0;
   let shake = 0;
@@ -901,9 +908,15 @@
   function startNewRun() {
     initAudio();
     state = 'wave';
-    waveTimeLeft = 30;
+    waveTimeLeft = WAVE_TOTAL_TIME;
     enemies = [];
     gems = [];
+    enemyBullets = [];
+    pickups = [];
+    waveAlertText = '';
+    waveAlertTimer = 0;
+    magnetActiveTimer = 0;
+    waveEvents = { ring1: false, elite1: false, ring2: false, finalWave: false };
     slashes = [];
     particles = [];
     floatTexts = [];
@@ -1523,17 +1536,126 @@
 
   let waveSlashCount = 0;
 
+  // --- 탕탕특공대식 적 생성 & 포위 웨이브 헬퍼 ---
+  function triggerWaveAlert(msg) {
+    waveAlertText = msg;
+    waveAlertTimer = 2.8;
+    shake = Math.max(shake, 8);
+    SFX.ult();
+  }
+
+  function createWaveEnemy(x, y, type, elapsed) {
+    const epScale = 1 + (currentEpisode - 1) * 0.28;
+    const timeScale = 1 + (elapsed / WAVE_TOTAL_TIME) * 1.45;
+    const baseHp = 44 * epScale * timeScale;
+    const baseSpd = (102 + Math.random() * 28) * (1 + (elapsed / WAVE_TOTAL_TIME) * 0.28);
+
+    if (type === 'rusher') {
+      return {
+        x, y, type,
+        hp: baseHp * 0.65, maxHp: baseHp * 0.65,
+        speed: baseSpd * 1.58,
+        hitFlash: 0, r: 11, scale: 0.68, knockRes: 0.25,
+        dmg: 12, xpVal: 2, shootCd: 0
+      };
+    }
+    if (type === 'shooter') {
+      return {
+        x, y, type,
+        hp: baseHp * 0.9, maxHp: baseHp * 0.9,
+        speed: baseSpd * 0.92,
+        hitFlash: 0, r: 13, scale: 0.82, knockRes: 0.35,
+        dmg: 12, xpVal: 2, shootCd: 1.4 + Math.random() * 1.1
+      };
+    }
+    if (type === 'tank') {
+      return {
+        x, y, type,
+        hp: baseHp * 3.4, maxHp: baseHp * 3.4,
+        speed: baseSpd * 0.68,
+        hitFlash: 0, r: 21, scale: 1.32, knockRes: 0.8,
+        dmg: 18, xpVal: 5, shootCd: 0
+      };
+    }
+    if (type === 'elite') {
+      return {
+        x, y, type,
+        hp: baseHp * 11.5, maxHp: baseHp * 11.5,
+        speed: baseSpd * 0.86,
+        hitFlash: 0, r: 28, scale: 1.72, knockRes: 0.92,
+        dmg: 22, xpVal: 12, shootCd: 1.8
+      };
+    }
+    return {
+      x, y, type: 'normal',
+      hp: baseHp, maxHp: baseHp,
+      speed: baseSpd,
+      hitFlash: 0, r: 13 + Math.random() * 2, scale: 0.78, knockRes: 0.2,
+      dmg: 12, xpVal: 1, shootCd: 0
+    };
+  }
+
+  function spawnSwarmRing(count, elapsed, mixedRusher = false) {
+    const ringR = Math.max(W, H) * 0.56 + 45;
+    for (let i = 0; i < count; i++) {
+      if (enemies.length >= 165) break;
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.08;
+      const ex = player.x + Math.cos(ang) * ringR;
+      const ey = player.y + Math.sin(ang) * ringR;
+      const t = mixedRusher && i % 3 === 0 ? 'rusher' : 'normal';
+      enemies.push(createWaveEnemy(ex, ey, t, elapsed));
+    }
+  }
+
   // --- Update Loops ---
   function updateWave(dt) {
     waveTimeLeft = Math.max(0, waveTimeLeft - dt);
+    const elapsed = WAVE_TOTAL_TIME - waveTimeLeft;
     if (waveDashCd > 0) waveDashCd -= dt;
-    const sec = Math.ceil(waveTimeLeft);
-    timerText.textContent = `00:${sec < 10 ? '0' + sec : sec}`;
-    phaseTitle.textContent = `무쌍 WAVE • ${player.kills} KILLS`;
+    if (waveAlertTimer > 0) waveAlertTimer = Math.max(0, waveAlertTimer - dt);
+    if (magnetActiveTimer > 0) magnetActiveTimer = Math.max(0, magnetActiveTimer - dt);
+
+    const totalSec = Math.ceil(waveTimeLeft);
+    const mm = Math.floor(totalSec / 60);
+    const ss = totalSec % 60;
+    timerText.textContent = `${mm < 10 ? '0' + mm : mm}:${ss < 10 ? '0' + ss : ss}`;
+    const waveStage = elapsed < 15 ? 1 : elapsed < 30 ? 2 : elapsed < 45 ? 3 : 4;
+    phaseTitle.textContent = `서바이벌 P${waveStage} • ${player.kills} KILLS`;
 
     if (waveTimeLeft <= 0) {
+      enemyBullets = [];
+      pickups = [];
       enterBossIntro();
       return;
+    }
+
+    // 탕탕특공대 시그니처 웨이브 이벤트!
+    if (!waveEvents.ring1 && elapsed >= 15) {
+      waveEvents.ring1 = true;
+      triggerWaveAlert('⚠️ 360° 포위 웨이브! 길을 뚫고 탈출하라!');
+      spawnSwarmRing(26, elapsed, false);
+    }
+    if (!waveEvents.elite1 && elapsed >= 25) {
+      waveEvents.elite1 = true;
+      triggerWaveAlert('👑 엘리트 개체 출현! 처치 시 특수 아이템 드롭!');
+      const a = Math.random() * Math.PI * 2;
+      const dist = Math.max(W, H) * 0.55 + 40;
+      enemies.push(createWaveEnemy(player.x + Math.cos(a) * dist, player.y + Math.sin(a) * dist, 'elite', elapsed));
+    }
+    if (!waveEvents.ring2 && elapsed >= 38) {
+      waveEvents.ring2 = true;
+      triggerWaveAlert('🔥 대포위 러시! 고속 러셔 군단 접근!');
+      spawnSwarmRing(36, elapsed, true);
+    }
+    if (!waveEvents.finalWave && elapsed >= 48) {
+      waveEvents.finalWave = true;
+      triggerWaveAlert('💀 최후의 12초! 엘리트 2체 & 총공세 버텨라!');
+      for (let k = 0; k < 2; k++) {
+        const a = k * Math.PI + Math.random() * 0.6;
+        const dist = Math.max(W, H) * 0.55 + 40;
+        enemies.push(createWaveEnemy(player.x + Math.cos(a) * dist, player.y + Math.sin(a) * dist, 'elite', elapsed));
+      }
+      spawnSwarmRing(24, elapsed, true);
     }
 
     // Movement (Keyboard + Pointer Virtual Joystick)
@@ -1561,14 +1683,14 @@
       player.pose = 'idle';
     }
 
-    const speed = 270;
+    const speed = 265;
     player.x += mx * speed * dt;
     player.y += my * speed * dt;
 
     // Musou Auto-Attack: Wide Sweeping Blade + Every 3rd is 360° Spin!
     player.attackTimer -= dt;
     if (player.attackTimer <= 0 && enemies.length > 0) {
-      let nearest = null, minD = 320;
+      let nearest = null, minD = 300;
       for (const e of enemies) {
         const d = Math.hypot(e.x - player.x, e.y - player.y);
         if (d < minD) { minD = d; nearest = e; }
@@ -1576,7 +1698,7 @@
       if (nearest) {
         const wep = getWepStats();
         const isAwk = player.awakenTimer > 0;
-        player.attackTimer = 0.34 * wep.spd * (isAwk ? 0.7 : 1);
+        player.attackTimer = 0.42 * wep.spd * (isAwk ? 0.68 : 1);
         waveSlashCount++;
         const isSpin = waveSlashCount % 3 === 0;
         const ang = Math.atan2(nearest.y - player.y, nearest.x - player.x);
@@ -1585,35 +1707,35 @@
         player.poseTimer = 0.16;
         SFX.slash();
 
-        const outfit = getOutfit();
         const slashColor = isAwk ? '#ffd166' : (player.augments.right ? player.augments.right.color : getAuraColor());
-        const hitRadius = (isSpin ? 145 : 118) * wep.reach * (isAwk ? 1.25 : 1);
-        const cx = isSpin ? player.x : player.x + Math.cos(ang) * 44;
-        const cy = isSpin ? player.y : player.y + Math.sin(ang) * 44;
+        const hitRadius = (isSpin ? 132 : 106) * wep.reach * (isAwk ? 1.25 : 1);
+        const cx = isSpin ? player.x : player.x + Math.cos(ang) * 42;
+        const cy = isSpin ? player.y : player.y + Math.sin(ang) * 42;
 
         if (isSpin) {
           shockwaves.push({ x: player.x, y: player.y, r: 28, maxR: hitRadius, color: slashColor, life: 0.22, maxLife: 0.22 });
           slashes.push({ x: player.x, y: player.y, r: hitRadius * 0.85, a: ang, color: slashColor, life: 0.18, maxLife: 0.18 });
           slashes.push({ x: player.x, y: player.y, r: hitRadius * 0.85, a: ang + Math.PI, color: slashColor, life: 0.18, maxLife: 0.18 });
         } else {
-          slashes.push({ x: cx, y: cy, r: 92 * wep.reach, a: ang, color: slashColor, life: 0.16, maxLife: 0.16 });
+          slashes.push({ x: cx, y: cy, r: 86 * wep.reach, a: ang, color: slashColor, life: 0.16, maxLife: 0.16 });
         }
 
-        const dmg = (32 + player.lv * 7) * wep.dmg * (wep.multi || 1) * (isSpin ? 1.35 : 1) * (isAwk ? 1.55 : 1);
+        const dmg = (24 + player.lv * 6) * wep.dmg * (wep.multi || 1) * (isSpin ? 1.35 : 1) * (isAwk ? 1.55 : 1);
         let hits = 0;
         for (const e of enemies) {
           const d = Math.hypot(e.x - cx, e.y - cy);
-          if (d < hitRadius) {
+          if (d < hitRadius + (e.r || 12) * 0.4) {
             e.hp -= dmg;
             e.hitFlash = 0.1;
             hits++;
             const pushA = Math.atan2(e.y - player.y, e.x - player.x);
-            e.x += Math.cos(pushA) * 24 * wep.knock;
-            e.y += Math.sin(pushA) * 24 * wep.knock;
+            const kb = 22 * wep.knock * (1 - (e.knockRes || 0));
+            e.x += Math.cos(pushA) * kb;
+            e.y += Math.sin(pushA) * kb;
             if (hits <= 6) spawnParticles(e.x, e.y, slashColor, 4, 190);
           }
         }
-        if (hits > 0 && !isAwk) player.awakenGauge = Math.min(100, player.awakenGauge + Math.min(8, hits * 1.3) * wep.gauge);
+        if (hits > 0 && !isAwk) player.awakenGauge = Math.min(100, player.awakenGauge + Math.min(6, hits * 1.0) * wep.gauge);
         if (hits >= 5) shake = Math.min(10, shake + 3.5);
 
         // Chain Lightning if weapon augment has lightning OR Thunder Staff equipped!
@@ -1629,7 +1751,7 @@
             }
             if (!nextE) break;
             hitSet.add(nextE);
-            nextE.hp -= dmg * 0.9;
+            nextE.hp -= dmg * 0.85;
             nextE.hitFlash = 0.12;
             lightnings.push({ x1: curr.x, y1: curr.y, x2: nextE.x, y2: nextE.y, color: '#00f5ff', life: 0.18, maxLife: 0.18 });
             curr = nextE;
@@ -1641,21 +1763,22 @@
     // Periodic Augment Musou Nova (Fire / Ice / Meteor / Tornado)
     waveSkillTimer -= dt;
     if (waveSkillTimer <= 0) {
-      waveSkillTimer = 1.65;
+      waveSkillTimer = 2.05;
       const novaAug = player.augments.down || player.augments.up || player.augments.right;
       if (novaAug && enemies.length > 0) {
         const col = novaAug.color;
-        shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 210, color: col, life: 0.34, maxLife: 0.34 });
+        shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 205, color: col, life: 0.34, maxLife: 0.34 });
         SFX.slam();
         shake = Math.min(12, shake + 5);
         for (const e of enemies) {
           const d = Math.hypot(e.x - player.x, e.y - player.y);
-          if (d < 215) {
-            e.hp -= 48 + player.lv * 8;
+          if (d < 210) {
+            e.hp -= 44 + player.lv * 8;
             e.hitFlash = 0.15;
             const a = Math.atan2(e.y - player.y, e.x - player.x);
-            e.x += Math.cos(a) * 42;
-            e.y += Math.sin(a) * 42;
+            const kb = 36 * (1 - (e.knockRes || 0));
+            e.x += Math.cos(a) * kb;
+            e.y += Math.sin(a) * kb;
           }
         }
       }
@@ -1668,71 +1791,213 @@
         const bx = player.x + Math.cos(oa) * 86;
         const by = player.y + Math.sin(oa) * 86;
         for (const e of enemies) {
-          if (Math.hypot(e.x - bx, e.y - by) < 28) {
-            e.hp -= 120 * dt;
+          if (Math.hypot(e.x - bx, e.y - by) < 28 + (e.r || 12) * 0.4) {
+            e.hp -= 105 * dt;
             e.hitFlash = 0.08;
           }
         }
       }
     }
 
-    // Swarm Pack Spawning (True Musou Hordes!)
+    // 탕탕특공대식 물량 & 5종 적 혼합 스폰!
     spawnTimer -= dt;
-    if (spawnTimer <= 0 && enemies.length < 95) {
-      spawnTimer = 0.65;
+    const maxEnemies = 120 + waveStage * 12;
+    if (spawnTimer <= 0 && enemies.length < maxEnemies) {
+      spawnTimer = Math.max(0.32, 0.72 - elapsed * 0.0065);
       const packAngle = Math.random() * Math.PI * 2;
-      const dist = Math.max(W, H) * 0.54 + 35;
+      const dist = Math.max(W, H) * 0.55 + 38;
       const packCx = player.x + Math.cos(packAngle) * dist;
       const packCy = player.y + Math.sin(packAngle) * dist;
-      const count = 5 + Math.floor((30 - waveTimeLeft) * 0.15);
+      const count = 5 + waveStage * 2 + Math.floor(elapsed * 0.08);
       for (let k = 0; k < count; k++) {
-        enemies.push({
-          x: packCx + (Math.random() - 0.5) * 90,
-          y: packCy + (Math.random() - 0.5) * 90,
-          hp: 24 + (30 - waveTimeLeft) * 0.9,
-          maxHp: 24 + (30 - waveTimeLeft) * 0.9,
-          speed: 95 + Math.random() * 42,
-          hitFlash: 0,
-          r: 12 + Math.random() * 3
-        });
+        if (enemies.length >= maxEnemies) break;
+        const roll = Math.random();
+        let eType = 'normal';
+        if (waveStage >= 3 && roll < 0.12) eType = 'tank';
+        else if (waveStage >= 2 && roll < 0.28) eType = 'shooter';
+        else if (elapsed >= 6 && roll < 0.46) eType = 'rusher';
+        enemies.push(createWaveEnemy(
+          packCx + (Math.random() - 0.5) * 110,
+          packCy + (Math.random() - 0.5) * 110,
+          eType,
+          elapsed
+        ));
       }
     }
 
-    // Update Enemies
+    // Update Enemies (이동 + 원거리 사격 + 적끼리 밀어내기 + 충돌 피격)
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.hp <= 0) {
         player.kills++;
-        if (particles.length < 180) spawnParticles(e.x, e.y, '#ff2d75', 5, 220);
-        if (gems.length < 90) gems.push({ x: e.x, y: e.y, val: 1 });
+        const dieCol = e.type === 'elite' ? '#ffd166' : (e.type === 'shooter' ? '#d946ef' : '#ff2d75');
+        if (particles.length < 210) spawnParticles(e.x, e.y, dieCol, e.type === 'elite' ? 18 : 5, e.type === 'elite' ? 300 : 220);
+
+        // 보석 드롭 (엘리트/탱커는 고가치 보석!)
+        if (e.type === 'elite') {
+          for (let g = 0; g < 4; g++) {
+            gems.push({ x: e.x + (Math.random() - 0.5) * 45, y: e.y + (Math.random() - 0.5) * 45, val: 5 });
+          }
+          // 엘리트 처치 시 특수 아이템 확정 드롭!
+          const dropPool = ['magnet', 'meat', 'bomb'];
+          const pickType = dropPool[Math.floor(Math.random() * dropPool.length)];
+          pickups.push({ x: e.x, y: e.y, type: pickType, life: 22 });
+          floatTexts.push({ x: e.x, y: e.y - 24, text: '👑 ELITE DOWN!', color: '#ffd166', life: 1.2, maxLife: 1.2 });
+          shake = Math.min(16, shake + 10);
+        } else {
+          if (gems.length < 140) gems.push({ x: e.x, y: e.y, val: e.xpVal || 1 });
+          // 일반/탱커 처치 시 낮은 확률로 필드 아이템 드롭
+          const dropChance = e.type === 'tank' ? 0.18 : 0.014;
+          if (pickups.length < 6 && Math.random() < dropChance) {
+            const r = Math.random();
+            const pickType = r < 0.42 ? 'meat' : (r < 0.78 ? 'magnet' : 'bomb');
+            pickups.push({ x: e.x, y: e.y, type: pickType, life: 18 });
+          }
+        }
         enemies.splice(i, 1);
         continue;
       }
+
       const dx = player.x - e.x;
       const dy = player.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
-      e.x += (dx / d) * e.speed * dt;
-      e.y += (dy / d) * e.speed * dt;
 
-      if (d < 24 && player.invuln <= 0) {
-        player.hp = Math.max(0, player.hp - 8);
-        player.invuln = 0.55;
-        shake = 8;
+      // 원거리 사수 & 엘리트는 탄환 발사!
+      if (e.type === 'shooter' || e.type === 'elite') {
+        e.shootCd -= dt;
+        const stopDist = e.type === 'shooter' ? 245 : 170;
+        if (d > stopDist) {
+          e.x += (dx / d) * e.speed * dt;
+          e.y += (dy / d) * e.speed * dt;
+        }
+        if (e.shootCd <= 0 && d < 540) {
+          const baseAng = Math.atan2(dy, dx);
+          if (e.type === 'elite') {
+            e.shootCd = 2.1;
+            for (let s = -1; s <= 1; s++) {
+              const a = baseAng + s * 0.26;
+              enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: 7, dmg: 16, color: '#ffd166', life: 2.6 });
+            }
+          } else {
+            e.shootCd = 2.25 + Math.random() * 0.7;
+            enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseAng) * 245, vy: Math.sin(baseAng) * 245, r: 6, dmg: 14, color: '#f43f5e', life: 2.5 });
+          }
+        }
+      } else {
+        e.x += (dx / d) * e.speed * dt;
+        e.y += (dy / d) * e.speed * dt;
+      }
+
+      // 적끼리 겹치지 않게 가벼운 밀어내기(진짜 포위 벽 형성!)
+      if (i > 0) {
+        const checkStart = Math.max(0, i - 8);
+        for (let j = checkStart; j < i; j++) {
+          const o = enemies[j];
+          const sx = e.x - o.x;
+          const sy = e.y - o.y;
+          const minSep = (e.r || 13) + (o.r || 13);
+          const distSq = sx * sx + sy * sy;
+          if (distSq > 0.01 && distSq < minSep * minSep) {
+            const distSep = Math.sqrt(distSq);
+            const push = (minSep - distSep) * 0.32;
+            const nx = sx / distSep;
+            const ny = sy / distSep;
+            e.x += nx * push;
+            e.y += ny * push;
+            o.x -= nx * push;
+            o.y -= ny * push;
+          }
+        }
+      }
+
+      const hitDist = 14 + (e.r || 13);
+      if (d < hitDist && player.invuln <= 0) {
+        const dmgTaken = e.dmg || 12;
+        player.hp = Math.max(0, player.hp - dmgTaken);
+        player.invuln = 0.34;
+        shake = 10;
+        flashAlpha = 0.25;
+        flashColor = '#ff2d75';
         SFX.hurt();
+        floatTexts.push({ x: player.x, y: player.y - 30, text: `-${dmgTaken}`, color: '#ff4d6d', life: 0.7, maxLife: 0.7 });
         if (player.hp <= 0) showResult(false);
       }
     }
 
-    // Update XP Gems (Wider Musou Magnet!)
+    // Update Enemy Bullets (원거리 탄막 충돌!)
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+      const b = enemyBullets[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.life -= dt;
+      if (b.life <= 0) {
+        enemyBullets.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(player.x - b.x, player.y - b.y) < 16 + b.r && player.invuln <= 0) {
+        player.hp = Math.max(0, player.hp - b.dmg);
+        player.invuln = 0.34;
+        shake = 10;
+        flashAlpha = 0.28;
+        flashColor = '#f43f5e';
+        SFX.hurt();
+        floatTexts.push({ x: player.x, y: player.y - 30, text: `-${b.dmg}`, color: '#f43f5e', life: 0.7, maxLife: 0.7 });
+        enemyBullets.splice(i, 1);
+        if (player.hp <= 0) showResult(false);
+      }
+    }
+
+    // Update Pickups (🧲 자석 / 🍖 고기 / 💣 네온 폭탄)
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const p = pickups[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        pickups.splice(i, 1);
+        continue;
+      }
+      const d = Math.hypot(player.x - p.x, player.y - p.y);
+      if (d < 34) {
+        pickups.splice(i, 1);
+        if (p.type === 'magnet') {
+          magnetActiveTimer = 2.6;
+          SFX.win();
+          floatTexts.push({ x: player.x, y: player.y - 36, text: '🧲 전체 보석 흡수!', color: '#38bdf8', life: 1.2, maxLife: 1.2 });
+          shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 320, color: '#38bdf8', life: 0.4, maxLife: 0.4 });
+        } else if (p.type === 'meat') {
+          const heal = 35;
+          player.hp = Math.min(player.maxHp, player.hp + heal);
+          SFX.xp();
+          floatTexts.push({ x: player.x, y: player.y - 36, text: `🍖 HP +${heal}`, color: '#34d399', life: 1.1, maxLife: 1.1 });
+        } else if (p.type === 'bomb') {
+          SFX.ult();
+          shake = 18;
+          flashAlpha = 0.5;
+          flashColor = '#ffd166';
+          shockwaves.push({ x: player.x, y: player.y, r: 30, maxR: Math.max(W, H) * 0.72, color: '#ffd166', life: 0.55, maxLife: 0.55 });
+          floatTexts.push({ x: player.x, y: player.y - 38, text: '💣 네온 대폭발!', color: '#ffd166', life: 1.3, maxLife: 1.3 });
+          enemyBullets = [];
+          for (const e of enemies) {
+            if (Math.hypot(e.x - player.x, e.y - player.y) < Math.max(W, H) * 0.72) {
+              e.hp -= e.type === 'elite' ? e.maxHp * 0.45 : 9999;
+              e.hitFlash = 0.2;
+            }
+          }
+        }
+      }
+    }
+
+    // Update XP Gems (기본 자석 + 🧲 전체 자석!)
+    const magnetRange = magnetActiveTimer > 0 ? 3000 : 155;
+    const magnetSpeed = magnetActiveTimer > 0 ? 880 : 520;
     for (let i = gems.length - 1; i >= 0; i--) {
       const g = gems[i];
       const dx = player.x - g.x;
       const dy = player.y - g.y;
       const d = Math.hypot(dx, dy);
-      if (d < 185) {
-        g.x += (dx / (d || 1)) * 520 * dt;
-        g.y += (dy / (d || 1)) * 520 * dt;
+      if (d < magnetRange) {
+        g.x += (dx / (d || 1)) * magnetSpeed * dt;
+        g.y += (dy / (d || 1)) * magnetSpeed * dt;
       }
       if (d < 24) {
         gems.splice(i, 1);
@@ -1741,7 +2006,7 @@
         if (player.xp >= player.nextXp) {
           player.xp -= player.nextXp;
           player.lv++;
-          player.nextXp = Math.floor(player.nextXp * 1.4 + 4);
+          player.nextXp = Math.floor(player.nextXp * 1.42 + 5);
           openAugmentChoice();
           return;
         }
@@ -3163,30 +3428,64 @@
       ctx.save();
       ctx.translate(camX, camY);
 
-      // Gems
+      // Gems (3등급 색상: 초록 1 / 파랑 2 / 금색 5)
       for (const g of gems) {
-        ctx.fillStyle = '#ffd166';
-        ctx.shadowColor = '#ffd166';
-        ctx.shadowBlur = 10;
+        const gCol = g.val >= 5 ? '#ffd166' : (g.val >= 2 ? '#38bdf8' : '#34d399');
+        const gRad = g.val >= 5 ? 6.5 : (g.val >= 2 ? 5.2 : 4.2);
+        ctx.fillStyle = gCol;
+        ctx.shadowColor = gCol;
+        ctx.shadowBlur = g.val >= 5 ? 14 : 9;
         ctx.beginPath();
-        ctx.arc(g.x, g.y, 4.5, 0, Math.PI * 2);
+        ctx.arc(g.x, g.y, gRad, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.shadowBlur = 0;
 
-      // Enemies (EP.1: Mechanical Beasts | EP.2: Mechanical Monkeys!)
+      // Pickups (🧲 자석 / 🍖 회복 고기 / 💣 네온 폭탄)
+      for (const p of pickups) {
+        const pulse = 1 + Math.sin(time * 8 + p.x) * 0.14;
+        const pCol = p.type === 'magnet' ? '#38bdf8' : (p.type === 'meat' ? '#34d399' : '#ffd166');
+        const icon = p.type === 'magnet' ? '🧲' : (p.type === 'meat' ? '🍖' : '💣');
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = pCol;
+        ctx.shadowColor = pCol;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.font = '16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(icon, 0, 1);
+        ctx.restore();
+      }
+
+      // Enemies (5종 차별화: 일반 / 고속 러셔 / 원거리 사수 / 거대 탱커 / 황금 엘리트!)
       for (const e of enemies) {
         const ef = player.x >= e.x ? 1 : -1;
-        const s = Math.sin(time * 18 + e.x * 0.12);
+        const s = Math.sin(time * (e.type === 'rusher' ? 28 : 18) + e.x * 0.12);
+        const eScale = e.scale || 0.78;
         ctx.save();
         ctx.translate(e.x, e.y + 8);
-        ctx.scale(ef * 0.78, 0.78);
-        const ec = e.hitFlash > 0 ? '#ffffff' : '#1b1429';
-        const eg = e.hitFlash > 0 ? '#ffffff' : (currentEpisode === 1 ? '#ff2d75' : '#b388ff');
+        ctx.scale(ef * eScale, eScale);
+        const ec = e.hitFlash > 0 ? '#ffffff' : (e.type === 'elite' ? '#2c1708' : '#1b1429');
+        const typeGlow =
+          e.type === 'elite' ? '#ffd166'
+          : e.type === 'tank' ? '#ff1744'
+          : e.type === 'shooter' ? '#d946ef'
+          : e.type === 'rusher' ? '#fb923c'
+          : (currentEpisode === 1 ? '#ff2d75' : '#b388ff');
+        const eg = e.hitFlash > 0 ? '#ffffff' : typeGlow;
         ctx.fillStyle = ec;
         ctx.strokeStyle = eg;
         ctx.shadowColor = eg;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = e.type === 'elite' ? 20 : 10;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
@@ -3358,10 +3657,64 @@
       const blink = player.invuln > 0 && Math.floor(time * 20) % 2 === 0 ? 0.45 : 1;
       drawStickman(player.x, player.y + 18, 0.85, player.facing, player.pose, outfit, blink);
 
+      // 탱커 & 엘리트 머리 위 전용 HP바
+      for (const e of enemies) {
+        if (e.type !== 'tank' && e.type !== 'elite') continue;
+        const bw = e.type === 'elite' ? 68 : 42;
+        const bh = e.type === 'elite' ? 7 : 5;
+        const by = e.y - (e.type === 'elite' ? 54 : 36);
+        const ratio = Math.max(0, Math.min(1, e.hp / (e.maxHp || 1)));
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillRect(e.x - bw * 0.5, by, bw, bh);
+        ctx.fillStyle = e.type === 'elite' ? '#ffd166' : '#ff2d75';
+        ctx.fillRect(e.x - bw * 0.5, by, bw * ratio, bh);
+        ctx.restore();
+      }
+
+      // 원거리 적 탄환 (붉은/황금 에너지 오브)
+      for (const b of enemyBullets) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = b.color || '#f43f5e';
+        ctx.shadowColor = b.color || '#f43f5e';
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       drawSlashes();
       drawParticles();
       drawFloatTexts();
       ctx.restore();
+
+      // 웨이브 경고 배너 (포위 러시 / 엘리트 출현!)
+      if (waveAlertTimer > 0 && waveAlertText) {
+        ctx.save();
+        const alpha = Math.min(1, waveAlertTimer * 1.4) * (0.78 + Math.sin(time * 16) * 0.22);
+        ctx.globalAlpha = alpha;
+        const bw = Math.min(W - 32, 540);
+        const bx = (W - bw) * 0.5;
+        const by = 112;
+        ctx.fillStyle = 'rgba(20, 6, 18, 0.88)';
+        ctx.strokeStyle = '#ff2d75';
+        ctx.shadowColor = '#ff2d75';
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2;
+        ctx.fillRect(bx, by, bw, 42);
+        ctx.strokeRect(bx, by, bw, 42);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(waveAlertText, W * 0.5, by + 21);
+        ctx.restore();
+      }
 
       // Virtual Joystick Visual
       if (pointer.active && state === 'wave') {
