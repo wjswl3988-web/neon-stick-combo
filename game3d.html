@@ -690,11 +690,12 @@
 
       (function loadMixamoHero() {
         const loader = new FBXLoader();
-        loader.load('assets/models/Great_Sword_Idle.fbx', (fbx) => {
+        loader.load('assets/models/hero_assassin_rigged.fbx', (fbx) => {
           fbx.scale.setScalar(0.0175);
           fbx.position.set(0, 0, 0);
 
           let rightHandBone = null;
+          let bonePrefix = 'mixamorig';
           const allMeshes = [];
           fbx.traverse((obj) => {
             if (obj.isMesh) {
@@ -708,8 +709,9 @@
                 });
               }
             }
-            if (obj.isBone && /RightHand$/i.test(obj.name)) {
-              rightHandBone = obj;
+            if (obj.isBone) {
+              if (/^mixamorig:/i.test(obj.name)) bonePrefix = 'mixamorig:';
+              if (/RightHand$/i.test(obj.name)) rightHandBone = obj;
             }
           });
           // 메쉬가 여러 개로 분리된 모델일 때만 단독 검/방패 파츠를 숨김 (본체 보호!)
@@ -768,8 +770,13 @@
             loader.load(url, (animFbx) => {
               if (!animFbx.animations || !animFbx.animations.length) return;
               const clip = animFbx.animations[0];
-              // 루트 이동(position) 트랙이 제자리 벗어나지 않게 Hips의 XZ 이동 제거 (In Place 보정!)
-              clip.tracks = clip.tracks.filter((tr) => !/Hips\.position$/i.test(tr.name));
+              // 본 접두어(mixamorig vs mixamorig:) 자동 통일 + 제자리 보정(Hips XZ 이동 제거)!
+              clip.tracks = clip.tracks
+                .filter((tr) => !/Hips\.position$/i.test(tr.name))
+                .map((tr) => {
+                  tr.name = tr.name.replace(/^mixamorig:?/i, bonePrefix);
+                  return tr;
+                });
               const act = mixamoMixer.clipAction(clip);
               act.setLoop(loopMode);
               if (loopMode === THREE.LoopOnce) act.clampWhenFinished = true;
