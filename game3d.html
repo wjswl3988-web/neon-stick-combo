@@ -579,6 +579,115 @@
         currentMixamoAnim = name;
       }
 
+      // 🔥 유저 커스텀 디자인 1:1 재현 — 블랙 & 시안 네온 사이버 카타나 3D 모델
+      function createCyberKatana3D() {
+        const katana = new THREE.Group();
+        katana.name = 'CyberKatana3D';
+
+        const matCarbon = new THREE.MeshStandardMaterial({
+          color: 0x161920, metalness: 0.85, roughness: 0.32
+        });
+        const matDarkMetal = new THREE.MeshStandardMaterial({
+          color: 0x262c36, metalness: 0.9, roughness: 0.25
+        });
+        const matCyanEdge = new THREE.MeshStandardMaterial({
+          color: 0xdff8ff, emissive: 0x22d3ee, emissiveIntensity: 2.3,
+          metalness: 0.3, roughness: 0.15
+        });
+        const matCyanCore = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+
+        // 1) 전술 블랙 손잡이 (Tsuka) — 손 중심(y=0)을 감싸도록 배치
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(3.2, 34, 4.6), matCarbon);
+        grip.position.set(0, -10, 0);
+        katana.add(grip);
+
+        // 손잡이 끝 폼멜 고리 & 시안 포인트 라인
+        const pommel = new THREE.Mesh(new THREE.BoxGeometry(4.2, 5.5, 6.2), matDarkMetal);
+        pommel.position.set(0, -29, 0);
+        katana.add(pommel);
+        const pommelAccent = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.3, 6.5), matCyanCore);
+        pommelAccent.position.set(0, -25.5, 0);
+        katana.add(pommelAccent);
+
+        // 2) 코등이 / 사이버 하우징 (Habaki) + 빛나는 시안 삼각형 엠블럼
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(4.6, 13, 8.8), matDarkMetal);
+        guard.position.set(0, 12, 0.8);
+        katana.add(guard);
+
+        const triShape = new THREE.Shape();
+        triShape.moveTo(0, 3.2);
+        triShape.lineTo(-2.6, -2.0);
+        triShape.lineTo(2.6, -2.0);
+        triShape.closePath();
+        const triGeo = new THREE.ShapeGeometry(triShape);
+        const triL = new THREE.Mesh(triGeo, matCyanCore);
+        triL.position.set(2.45, 12.2, 0.6);
+        triL.rotation.y = Math.PI / 2;
+        const triR = new THREE.Mesh(triGeo, matCyanCore);
+        triR.position.set(-2.45, 12.2, 0.6);
+        triR.rotation.y = -Math.PI / 2;
+        katana.add(triL, triR);
+
+        // 3) 검신(블랙 카본 바디) + 아이스 시안 네온 칼날(미세한 카타나 곡선 구현)
+        const segs = 12;
+        const bladeLen = 132;
+        for (let i = 0; i < segs; i++) {
+          const t0 = i / segs;
+          const t1 = (i + 1) / segs;
+          const tMid = (t0 + t1) * 0.5;
+          const segLen = bladeLen / segs + 0.6;
+          const yPos = 18 + tMid * bladeLen;
+          // 카타나 특유의 우아한 휨(z축으로 살짝 휘어짐)
+          const curveZ = -(tMid * tMid) * 9.5;
+          const slopeAngle = Math.atan2(-(2 * tMid * 9.5), bladeLen);
+          const taper = 1.0 - Math.pow(tMid, 2.2) * 0.45;
+
+          // 어두운 카본 검신 본체
+          const bodyMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.7 * taper, segLen, 4.2 * taper),
+            matCarbon
+          );
+          bodyMesh.position.set(0, yPos, curveZ - 1.1 * taper);
+          bodyMesh.rotation.x = -slopeAngle;
+          katana.add(bodyMesh);
+
+          // 빛나는 시안-화이트 네온 칼날 (앞날)
+          const edgeMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95 * taper, segLen + 0.2, 2.1 * taper),
+            matCyanEdge
+          );
+          edgeMesh.position.set(0, yPos, curveZ + 1.85 * taper);
+          edgeMesh.rotation.x = -slopeAngle;
+          katana.add(edgeMesh);
+        }
+
+        // 날카로운 검 끝 (Kissaki)
+        const tipCone = new THREE.Mesh(new THREE.ConeGeometry(2.3, 13, 4), matCyanEdge);
+        tipCone.position.set(0, 18 + bladeLen + 5.5, -10.2);
+        tipCone.rotation.y = Math.PI / 4;
+        tipCone.rotation.x = -0.14;
+        tipCone.scale.set(0.45, 1, 1.0);
+        katana.add(tipCone);
+
+        // 4) 칼등 방열 리브 (손잡이 위쪽 톱니형 기계 디테일 7단)
+        for (let r = 0; r < 7; r++) {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 3.2), matDarkMetal);
+          rib.position.set(0, 22 + r * 4.4, -3.5 - r * 0.15);
+          rib.rotation.x = 0.42;
+          katana.add(rib);
+        }
+
+        // 검날 빛 궤적 마커 (날 시작점 ~ 칼끝)
+        const mBase = new THREE.Object3D();
+        mBase.position.set(0, 20, 1.5);
+        const mTip = new THREE.Object3D();
+        mTip.position.set(0, 160, -10);
+        katana.add(mBase, mTip);
+        katana.userData = { mBase, mTip };
+
+        return katana;
+      }
+
       (function loadMixamoHero() {
         const loader = new FBXLoader();
         loader.load('assets/models/Great_Sword_Idle.fbx', (fbx) => {
@@ -586,8 +695,10 @@
           fbx.position.set(0, 0, 0);
 
           let rightHandBone = null;
+          const allMeshes = [];
           fbx.traverse((obj) => {
             if (obj.isMesh) {
+              allMeshes.push(obj);
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (obj.material) {
@@ -601,19 +712,33 @@
               rightHandBone = obj;
             }
           });
+          // 메쉬가 여러 개로 분리된 모델일 때만 단독 검/방패 파츠를 숨김 (본체 보호!)
+          if (allMeshes.length > 2) {
+            allMeshes.forEach((m) => {
+              if (/(^|_)(sword|shield|prop_sword|prop_shield)$/i.test(m.name)) {
+                m.visible = false;
+              }
+            });
+          }
 
-          // 오른손 본에 빛나는 궤적용 마커(+보조 대검) 장착!
+          // 오른손 본에 블랙 & 시안 네온 사이버 카타나 3D 검 장착!
           if (rightHandBone) {
-            const mBase = new THREE.Object3D();
-            mBase.position.set(0, 25, 0);
-            const mTip = new THREE.Object3D();
-            mTip.position.set(0, 185, 0);
-            rightHandBone.add(mBase, mTip);
-            hero.userData.bladeBase = mBase;
-            hero.userData.bladeTip = mTip;
+            const cyberKatana = createCyberKatana3D();
+            // Mixamo 오른손 본 축 보정 + 균형 잡힌 카타나 비율(0.76)
+            cyberKatana.scale.setScalar(0.76);
+            cyberKatana.position.set(2, 8, 2);
+            cyberKatana.rotation.set(Math.PI * 0.48, 0, -Math.PI * 0.06);
+            rightHandBone.add(cyberKatana);
+            hero.userData.cyberKatana = cyberKatana;
+            hero.userData.bladeBase = cyberKatana.userData.mBase;
+            hero.userData.bladeTip = cyberKatana.userData.mTip;
           }
 
           hero.add(fbx);
+          // 어두운 전장에서도 주인공과 사이버 카타나가 또렷하게 빛나도록 전용 보조 라이트 추가
+          const heroRimLight = new THREE.PointLight(0xbae6fd, 2.4, 14);
+          heroRimLight.position.set(0, 4.2, 1.8);
+          hero.add(heroRimLight);
           // 기존 도형 파트는 숨기고 진짜 3D 전사로 교체!
           hero.userData.lLeg.visible = false;
           hero.userData.rLeg.visible = false;
@@ -680,8 +805,8 @@
         } else if (trailPoints.length > 0) {
           trailPoints.pop();
         }
-        trailMat.color.setHex(musouActive ? 0xff1e42 : (hero.userData.swingType === 3 ? 0xffd166 : 0xffffff));
-        trailMat.opacity = musouActive ? 0.8 : 0.62;
+        trailMat.color.setHex(musouActive ? 0xff1e42 : (hero.userData.swingType === 3 ? 0xe0f2fe : 0x38bdf8));
+        trailMat.opacity = musouActive ? 0.85 : 0.72;
         let idx = 0;
         for (let i = 0; i < TRAIL_MAX - 1; i++) {
           if (i < trailPoints.length - 1) {
