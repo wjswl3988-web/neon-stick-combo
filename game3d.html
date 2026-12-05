@@ -697,20 +697,28 @@
           let rightHandBone = null;
           let bonePrefix = 'mixamorig';
           const allMeshes = [];
-          // Mixamo FBX가 텍스처를 빠뜨려 그림자처럼 까맣게 나오는 현상 방지: 원본 고해상도 PNG 텍스처 직접 매핑!
+          // Mixamo FBX가 노멀(법선)/텍스처를 빠뜨려 그림자처럼 까맣게 나오는 현상 완전 해결!
           const heroTex = new THREE.TextureLoader().load('assets/models/hero_assassin_tex.png');
           heroTex.colorSpace = THREE.SRGBColorSpace;
           const heroMat = new THREE.MeshStandardMaterial({
             map: heroTex,
             color: 0xffffff,
+            emissiveMap: heroTex,
+            emissive: 0xffffff,
+            emissiveIntensity: 0.25,
             roughness: 0.62,
-            metalness: 0.05
+            metalness: 0.04,
+            side: THREE.DoubleSide
           });
           fbx.traverse((obj) => {
             if (obj.isMesh) {
               allMeshes.push(obj);
               obj.castShadow = true;
               obj.receiveShadow = true;
+              if (obj.geometry) {
+                if (obj.geometry.attributes.color) obj.geometry.deleteAttribute('color');
+                obj.geometry.computeVertexNormals();
+              }
               obj.material = heroMat;
             }
             if (obj.isBone) {
