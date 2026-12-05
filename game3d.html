@@ -560,7 +560,7 @@
       let mixamoAttackLock = 0;
       let mixamoReady = false;
 
-      function playMixamoAnim(name, fade = 0.12, timeScale = 1.0, forceRestart = false) {
+      function playMixamoAnim(name, fade = 0.12, timeScale = 1.0, forceRestart = false, startOffset = 0) {
         if (!mixamoReady || !mixamoActions[name]) return;
         const nextAct = mixamoActions[name];
         if (currentMixamoAnim === name && !forceRestart) {
@@ -569,6 +569,7 @@
         }
         const prevAct = mixamoActions[currentMixamoAnim];
         nextAct.reset();
+        if (startOffset > 0) nextAct.time = startOffset;
         nextAct.timeScale = timeScale;
         nextAct.enabled = true;
         if (prevAct && prevAct !== nextAct) {
@@ -628,11 +629,15 @@
           }
           mixamoReady = true;
 
-          // 나머지 3개 모션(Run / Slash / Jump Attack) 비동기 로딩!
+          // 나머지 모션 비동기 로딩 (기존 + 사무라이 발도·납도·초고속 가벼운 베기 4종!)
           const extraAnims = [
             ['run', 'assets/models/Great_Sword_Run.fbx', THREE.LoopRepeat],
             ['slash', 'assets/models/Great_Sword_Slash.fbx', THREE.LoopOnce],
-            ['jump', 'assets/models/Great_Sword_Jump_Attack.fbx', THREE.LoopOnce]
+            ['jump', 'assets/models/Great_Sword_Jump_Attack.fbx', THREE.LoopOnce],
+            ['slash1', 'assets/models/Stable_Sword_Outward_Slash.fbx', THREE.LoopOnce],
+            ['slash2', 'assets/models/Stable_Sword_Inward_Slash.fbx', THREE.LoopOnce],
+            ['draw', 'assets/models/Draw_Sword_1.fbx', THREE.LoopOnce],
+            ['sheath', 'assets/models/Sheath_Sword_1.fbx', THREE.LoopOnce]
           ];
           extraAnims.forEach(([key, url, loopMode]) => {
             loader.load(url, (animFbx) => {
@@ -1240,9 +1245,18 @@
         hero.userData.swingAnim = 1.0;
         hero.userData.slamBoomDone = !isThird;
 
-        // Mixamo 진짜 3D 대검 모션 트리거!
+        // Mixamo 사무라이 발도·가벼운 초고속 베기 트리거 (선딜 컷 + 2.2배속 휙! → 압도적 태초 괴력 연출!)
         if (mixamoReady) {
-          if (isThird && mixamoActions.jump) {
+          if (isThird && mixamoActions.draw) {
+            playMixamoAnim('draw', 0.05, 2.35, true, 0.10);
+            mixamoAttackLock = 0.44;
+          } else if (atkStep === 2 && mixamoActions.slash2) {
+            playMixamoAnim('slash2', 0.05, 2.25, true, 0.16);
+            mixamoAttackLock = 0.30;
+          } else if (mixamoActions.slash1) {
+            playMixamoAnim('slash1', 0.05, 2.15, true, 0.16);
+            mixamoAttackLock = 0.30;
+          } else if (isThird && mixamoActions.jump) {
             playMixamoAnim('jump', 0.08, 1.55, true);
             mixamoAttackLock = 0.62;
           } else if (mixamoActions.slash) {
@@ -1275,33 +1289,41 @@
         const colHex = elems.fire ? 0xff6b35 : elems.bolt ? 0xfacc15 : elems.water ? 0x38bdf8 : elems.wind ? 0x34d399 : 0xffd166;
 
         if (isThird) {
-          // 3타: 묵직한 대검 내려찍기! (충격파 링 + 바닥 파편 + 3D 대왕 검기!)
+          // 3타: 가볍게 스윽— 발도 일섬! → 경기장 가르는 초대형 3D 검기 + 순백 일섬선 + 충격파!
           SND.bigWave();
-          sfx(130, 34, 0.32, 'sawtooth', 0.16);
-          hitStop = 0.045;
-          shake = Math.min(1.4, shake + 0.85);
-          const slamPos = new THREE.Vector3(hero.position.x + fx * 2.8, 0, hero.position.z + fz * 2.8);
-          spawnMusouRing(slamPos, 0xffffff, 8.5, 0.28);
-          spawnMusouRing(slamPos, colHex, 11.5, 0.16);
-          spawn3DShards(slamPos, colHex, 16);
-          const dist = waveLv === 1 ? 14 : waveLv === 2 ? 24 : 44;
-          const width = waveLv === 1 ? 2.6 : waveLv === 2 ? 3.8 : 5.6;
-          spawn3DWave(colHex, 60 + waveLv * 24, 36, dist, width);
-          showToast(waveLv === 3 ? '💥 대검 내려찍기!! (3단 대왕검기)' : '💥 3타 대검 내려찍기!!', '#ffd166');
+          sfx(1450, 180, 0.24, 'triangle', 0.14); // 칼 뽑는 날카로운 발도음!
+          hitStop = 0.055;
+          shake = Math.min(1.4, shake + 0.9);
+          const slamPos = new THREE.Vector3(hero.position.x + fx * 3.0, 0, hero.position.z + fz * 3.0);
+          spawnMusouRing(slamPos, 0xffffff, 9.5, 0.28);
+          spawnMusouRing(slamPos, colHex, 13.0, 0.16);
+          for (let k = 0; k < 5; k++) spawnMusouSlashLine(slamPos, 9);
+          spawn3DShards(slamPos, colHex, 18);
+          const dist = waveLv === 1 ? 16 : waveLv === 2 ? 26 : 46;
+          const width = waveLv === 1 ? 3.2 : waveLv === 2 ? 4.4 : 6.2;
+          spawn3DWave(colHex, 65 + waveLv * 25, 40, dist, width);
+          showToast(waveLv === 3 ? '⚡ 발도·대왕일섬!! (3단)' : '⚡ 3타 발도 일섬!!', '#ffd166');
         } else if (atkStep === 1) {
-          // 1타: 왼쪽으로 크게 횡베기
+          // 1타: 가볍게 쓱! 바깥쪽 베기 → 날카로운 순백 검기 아크!
           SND.hit();
-          spawn3DWave(0xffffff, 0, 16, 2.8, 2.4);
+          sfx(1100, 260, 0.07, 'triangle', 0.08);
+          hitStop = 0.02;
+          shake = Math.min(1.0, shake + 0.25);
+          spawn3DWave(0xffffff, 0, 24, 4.2, 3.3);
+          spawnMusouSlashLine(new THREE.Vector3(hero.position.x + fx * 2.5, 0, hero.position.z + fz * 2.5), 5);
         } else {
-          // 2타: 오른쪽으로 역횡베기 (살짝 더 높은 금속음)
+          // 2타: 반대로 쓱! 안쪽 역베기 → 황금빛 강렬한 검기 아크!
           SND.hit();
-          sfx(760, 220, 0.08, 'triangle', 0.08);
-          spawn3DWave(colHex, 0, 18, 3.2, 2.7);
+          sfx(1280, 240, 0.08, 'triangle', 0.09);
+          hitStop = 0.024;
+          shake = Math.min(1.0, shake + 0.32);
+          spawn3DWave(colHex, 0, 26, 4.6, 3.7);
+          spawnMusouSlashLine(new THREE.Vector3(hero.position.x + fx * 2.5, 0, hero.position.z + fz * 2.5), 5.5);
         }
 
-        // Melee 3D Hit (3타 내려찍기는 범위도 더 넓고 적을 팍 밀어냄!)
-        const meleeDmg = isThird ? 72 : (atkStep === 2 ? 42 : 36);
-        const meleeRange = isThird ? 6.8 : 5.2;
+        // Melee 3D Hit (가볍게 툭 쳤는데 괴수들이 팍!! 밀려나는 압도적 태초 괴력!)
+        const meleeDmg = isThird ? 76 : (atkStep === 2 ? 44 : 38);
+        const meleeRange = isThird ? 7.4 : 5.8;
         for (const e of enemies) {
           if (e.flying) continue;
           const d = hero.position.distanceTo(e.mesh.position);
@@ -1309,17 +1331,16 @@
             e.hp -= meleeDmg;
             e.flash = 0.12;
             applyElem(e, fx, fz, false);
-            if (isThird) {
-              const dx = e.mesh.position.x - hero.position.x;
-              const dz = e.mesh.position.z - hero.position.z;
-              const l = Math.hypot(dx, dz) || 1;
-              e.mesh.position.x += (dx / l) * 3.2;
-              e.mesh.position.z += (dz / l) * 3.2;
-              e.stun = Math.max(e.stun, 0.45);
-            }
-            addCombo(1, isThird ? '💥 내려찍기!!' : '');
+            const dx = e.mesh.position.x - hero.position.x;
+            const dz = e.mesh.position.z - hero.position.z;
+            const l = Math.hypot(dx, dz) || 1;
+            const pushDist = isThird ? 4.4 : 1.7;
+            e.mesh.position.x += (dx / l) * pushDist;
+            e.mesh.position.z += (dz / l) * pushDist;
+            if (isThird) e.stun = Math.max(e.stun, 0.5);
+            addCombo(1, isThird ? '⚡ 발도 일섬!!' : '');
             score += 140 + combo * 5;
-            spawn3DShards(e.mesh.position, colHex, isThird ? 10 : 6);
+            spawn3DShards(e.mesh.position, colHex, isThird ? 11 : 7);
           }
         }
         if (bossObj && bossObj.hp > 0 && hero.position.distanceTo(bossObj.mesh.position) < meleeRange + 1.5) {
@@ -1399,10 +1420,10 @@
         playerInvuln = 2.8;
         SND.musouStart();
 
-        // 암전 + 영화 레터박스 + 컷인!
-        if (mixamoReady && mixamoActions.slash) {
-          playMixamoAnim('slash', 0.08, 2.2, true);
-          mixamoAttackLock = 2.25;
+        // 암전 + 영화 레터박스 + 사무라이 발도 컷인!
+        if (mixamoReady && (mixamoActions.draw || mixamoActions.slash)) {
+          playMixamoAnim(mixamoActions.draw ? 'draw' : 'slash', 0.06, 1.45, true);
+          mixamoAttackLock = 2.45;
         }
         wrap.classList.add('cine-on');
         musouVignette.style.opacity = '1';
@@ -1421,15 +1442,25 @@
         dashCd = DASH_MAX; // 7s cooldown!
         playerInvuln = 0.7;
         SND.dash();
-        shake = 0.75;
+        sfx(1600, 280, 0.18, 'triangle', 0.12); // 발도 일섬 파열음!
+        shake = 0.85;
+        hitStop = 0.035;
+        if (mixamoReady && mixamoActions.draw) {
+          playMixamoAnim('draw', 0.04, 2.6, true, 0.12);
+          mixamoAttackLock = 0.36;
+        }
         const fx = Math.sin(hero.rotation.y), fz = Math.cos(hero.rotation.y);
-        spawn3DShards(hero.position, 0xc084fc, 14);
-        hero.position.x += fx * 7.5;
-        hero.position.z += fz * 7.5;
+        const startPos = hero.position.clone();
+        spawn3DShards(startPos, 0xffffff, 12);
+        hero.position.x += fx * 8.5;
+        hero.position.z += fz * 8.5;
         clampToArena(hero.position);
-        spawn3DWave(0xc084fc, 115 + stage * 25, 42, 18, 2.8);
-        addCombo(3, '💨 3D 무적 돌진 일섬!!');
-        showToast('💨 무적 돌진 찌르기!', '#c084fc');
+        const midPos = startPos.clone().lerp(hero.position, 0.5);
+        for (let k = 0; k < 6; k++) spawnMusouSlashLine(midPos, 7);
+        spawnMusouRing(hero.position, 0xc084fc, 8, 0.25);
+        spawn3DWave(0xc084fc, 125 + stage * 25, 46, 20, 3.2);
+        addCombo(3, '⚡ 발도·무적 일섬!!');
+        showToast('⚡ 발도·무적 일섬!!', '#c084fc');
         updateHUD();
       }
 
@@ -1536,6 +1567,9 @@
               if (musouSlashCd <= 0) {
                 musouSlashCd = 0.055;
                 SND.musouSlash();
+                if (mixamoReady && (mixamoActions.slash1 || mixamoActions.slash2) && Math.random() < 0.35) {
+                  playMixamoAnim(Math.random() < 0.5 ? 'slash1' : 'slash2', 0.04, 2.6, true, 0.16);
+                }
                 for (let k = 0; k < 5; k++) spawnMusouSlashLine(hero.position, 15);
                 spawn3DShards(hero.position, 0xff1e42, 6);
                 if (Math.random() < 0.45) spawnMusouRing(hero.position, 0xff1e42, 14, 0.16);
@@ -1560,16 +1594,19 @@
                 }
               }
             }
-            // 3단계 (1.72 ~ 2.25초): 피니시 대폭발 & 사방 적 3D 공중 날려버리기!!
+            // 3단계 (1.72 ~ 2.38초): 사무라이 납도(Sheath Sword 1) *찰칵!* → 반경 20m 사방 대폭발!!
             else {
               if (!musouFinishedBoom) {
                 musouFinishedBoom = true;
-                if (mixamoReady && mixamoActions.jump) {
-                  playMixamoAnim('jump', 0.06, 1.8, true);
+                if (mixamoReady && (mixamoActions.sheath || mixamoActions.jump)) {
+                  playMixamoAnim(mixamoActions.sheath ? 'sheath' : 'jump', 0.05, 1.75, true);
                 }
+                // 찰칵! 금속 납도음 + 대폭발!!
+                sfx(2400, 1950, 0.06, 'sine', 0.14);
                 SND.musouFinish();
+                showToast('🗡️ 납도 — 찰칵!!', '#ffffff');
                 shake = 1.65;
-                hitStop = 0.06;
+                hitStop = 0.065;
                 spawnMusouRing(hero.position, 0xffffff, 22, 0.35);
                 spawnMusouRing(hero.position, 0xff1e42, 26, 0.2);
                 for (let k = 0; k < 14; k++) spawnMusouSlashLine(hero.position, 18);
@@ -1588,7 +1625,7 @@
                     e.fvy = 10 + Math.random() * 7;
                     e.fvz = (dz / d) * (16 + Math.random() * 10);
                     e.flyLife = 0.72 + Math.random() * 0.25;
-                    addCombo(2, '💥 절·무쌍 피니시!!');
+                    addCombo(2, '🗡️ 납도·절무쌍 피니시!!');
                   }
                 }
                 if (bossObj && bossObj.hp > 0 && hero.position.distanceTo(bossObj.mesh.position) < 19) {
@@ -1598,7 +1635,7 @@
                   addCombo(5, '💥 보스 대폭발!!');
                 }
               }
-              if (musouElapsed >= 2.28) {
+              if (musouElapsed >= 2.40) {
                 musouActive = false;
                 wrap.classList.remove('cine-on');
                 musouVignette.style.opacity = '0';
