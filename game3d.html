@@ -697,17 +697,21 @@
           let rightHandBone = null;
           let bonePrefix = 'mixamorig';
           const allMeshes = [];
+          // Mixamo FBX가 텍스처를 빠뜨려 그림자처럼 까맣게 나오는 현상 방지: 원본 고해상도 PNG 텍스처 직접 매핑!
+          const heroTex = new THREE.TextureLoader().load('assets/models/hero_assassin_tex.png');
+          heroTex.colorSpace = THREE.SRGBColorSpace;
+          const heroMat = new THREE.MeshStandardMaterial({
+            map: heroTex,
+            color: 0xffffff,
+            roughness: 0.62,
+            metalness: 0.05
+          });
           fbx.traverse((obj) => {
             if (obj.isMesh) {
               allMeshes.push(obj);
               obj.castShadow = true;
               obj.receiveShadow = true;
-              if (obj.material) {
-                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                mats.forEach((m) => {
-                  if (m.shininess !== undefined) m.shininess = 45;
-                });
-              }
+              obj.material = heroMat;
             }
             if (obj.isBone) {
               if (/^mixamorig:/i.test(obj.name)) bonePrefix = 'mixamorig:';
