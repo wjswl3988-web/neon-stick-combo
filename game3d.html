@@ -423,9 +423,10 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // Dramatic Lighting
-      scene.add(new THREE.AmbientLight(0x8899cc, 0.85));
-      const dirLight = new THREE.DirectionalLight(0xffeedd, 1.35);
+      // Dramatic Lighting (HemisphereLight 추가로 어두운 생체·기계 몬스터 질감이 입체적으로 살아남!)
+      scene.add(new THREE.AmbientLight(0x99aadd, 0.95));
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3b2f2a, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffeedd, 1.55);
       dirLight.position.set(16, 28, 18);
       dirLight.castShadow = true;
       scene.add(dirLight);
@@ -693,24 +694,74 @@
         trailGeo.attributes.position.needsUpdate = true;
       }
 
-      // --- Build 3D Bio-Mecha Scythe Beast Minion (최종 확정 생체·기계 낫 발톱 괴수 + GLB 자동 로더!) ---
-      let bioBeastGlbTemplate = null;
+      // --- Build 3D Monster Minions (확정 2종 GLB 자동 로더: 15% 기계 야수 + 30% 기계 낫발톱!) ---
+      const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+      let beast15GlbTemplate = null;
+      let scythe30GlbTemplate = null;
       const gltfLoader = new GLTFLoader();
+
+      function prepareTripoGlb(gltf, targetLen) {
+        const wrapper = new THREE.Group();
+        const root = gltf.scene;
+        // Tripo3D 3/4 좌측면 베이스 모델은 -X가 정면 → +90도(+PI/2) 회전해서 +Z(전방)로 정렬!
+        root.rotation.y = Math.PI / 2;
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(root);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const s = targetLen / maxDim;
+        root.scale.setScalar(s);
+        root.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+        root.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = false; // 다수 몬스터 60fps 최적화
+            obj.receiveShadow = true;
+          }
+        });
+        wrapper.add(root);
+        return wrapper;
+      }
+
+      function hotSwapEnemiesWithGlb() {
+        if (!enemies || !enemies.length) return;
+        for (const e of enemies) {
+          if (e.mesh.userData.isGlb) continue;
+          const tpl = e.kind === 'scythe'
+            ? (scythe30GlbTemplate || beast15GlbTemplate)
+            : (beast15GlbTemplate || scythe30GlbTemplate);
+          if (!tpl) continue;
+          while (e.mesh.children.length > 0) e.mesh.remove(e.mesh.children[0]);
+          const glbPivot = new THREE.Group();
+          glbPivot.add(tpl.clone(true));
+          e.mesh.add(glbPivot);
+          const dummy = new THREE.Object3D();
+          e.mesh.userData.legs = [dummy, dummy, dummy, dummy];
+          e.mesh.userData.isGlb = true;
+          e.mesh.userData.glbPivot = glbPivot;
+        }
+      }
+
       gltfLoader.load(
-        './assets/models/bio_mecha_beast.glb',
+        './assets/models/beast_15mech.glb',
         (gltf) => {
-          const root = gltf.scene;
-          const box = new THREE.Box3().setFromObject(root);
-          const size = box.getSize(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const s = 2.6 / maxDim;
-          root.scale.setScalar(s);
-          root.position.y = -box.min.y * s;
-          bioBeastGlbTemplate = root;
-          console.log('[BioMechaBeast] Loaded custom GLB model!');
+          beast15GlbTemplate = prepareTripoGlb(gltf, 3.15);
+          console.log('[Monster3D] Loaded beast_15mech.glb!');
+          hotSwapEnemiesWithGlb();
         },
         undefined,
-        () => { /* No custom GLB yet — procedural 3D Bio-Mecha Scythe Beast active! */ }
+        (err) => console.warn('[Monster3D] beast_15mech.glb load failed:', err)
+      );
+
+      gltfLoader.load(
+        './assets/models/scythe_30mech.glb',
+        (gltf) => {
+          scythe30GlbTemplate = prepareTripoGlb(gltf, 3.55);
+          console.log('[Monster3D] Loaded scythe_30mech.glb!');
+          hotSwapEnemiesWithGlb();
+        },
+        undefined,
+        (err) => console.warn('[Monster3D] scythe_30mech.glb load failed:', err)
       );
 
       // Shared geometries for silky 60fps even with 85+ swarming beasts!
@@ -734,16 +785,20 @@
       const bioEyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
       const bioBoneMat = new THREE.MeshStandardMaterial({ color: 0x5c534c, roughness: 0.85 });
 
-      function createBeast3D() {
+      function createBeast3D(kind = 'beast') {
         const g = new THREE.Group();
         const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2c2224, roughness: 0.85, metalness: 0.12 });
 
-        if (bioBeastGlbTemplate) {
-          const clone = bioBeastGlbTemplate.clone(true);
-          g.add(clone);
-          // Invisible dummy legs array so run-cycle code never breaks
+        const glbTpl = kind === 'scythe'
+          ? (scythe30GlbTemplate || beast15GlbTemplate)
+          : (beast15GlbTemplate || scythe30GlbTemplate);
+
+        if (glbTpl) {
+          const glbPivot = new THREE.Group();
+          glbPivot.add(glbTpl.clone(true));
+          g.add(glbPivot);
           const dummy = new THREE.Object3D();
-          g.userData = { bodyMat, legs: [dummy, dummy, dummy, dummy], isGlb: true };
+          g.userData = { bodyMat, legs: [dummy, dummy, dummy, dummy], isGlb: true, glbPivot };
           scene.add(g);
           return g;
         }
@@ -1590,25 +1645,35 @@
           }
           updateSwordTrail(hero.userData.swingAnim > 0.15 || mixamoAttackLock > 0.08 || (musouActive && musouElapsed >= 0.62));
 
-          // Spawn 3D Mechanical Beasts (4배 광활한 전장 + 85마리 대군단 떼거지 몰려오기!)
+          // Spawn 3D Mechanical Beasts (15% 기계 야수형 + 30% 기계 낫발톱 돌격형 2종 떼거지 군단!)
           if (!bossObj && !musouActive) {
+            const hasGlb = !!(beast15GlbTemplate || scythe30GlbTemplate);
+            const maxEnemies = hasGlb ? (isMobile ? 16 : 28) : 85;
             spawnCd -= dt;
-            if (spawnCd <= 0 && enemies.length < 85) {
-              spawnCd = Math.max(0.18, 0.42 - stage * 0.04);
-              const batch = enemies.length < 30 ? 6 : 4;
+            if (spawnCd <= 0 && enemies.length < maxEnemies) {
+              spawnCd = Math.max(0.24, (hasGlb ? 0.65 : 0.42) - stage * 0.04);
+              const batch = hasGlb ? (enemies.length < 12 ? 4 : 3) : (enemies.length < 30 ? 6 : 4);
               const packAngle = Math.random() * Math.PI * 2;
               const packDist = 17 + Math.random() * 14;
               const packX = hero.position.x + Math.cos(packAngle) * packDist;
               const packZ = hero.position.z + Math.sin(packAngle) * packDist;
-              for (let b = 0; b < batch && enemies.length < 85; b++) {
-                const mesh = createBeast3D();
+              for (let b = 0; b < batch && enemies.length < maxEnemies; b++) {
+                const kind = Math.random() < 0.35 ? 'scythe' : 'beast';
+                const mesh = createBeast3D(kind);
                 mesh.position.set(
                   packX + (Math.random() - 0.5) * 9,
                   0,
                   packZ + (Math.random() - 0.5) * 9
                 );
                 clampToArena(mesh.position);
-                enemies.push({ mesh, hp: 36 + stage * 16, spd: 5.2 + Math.random() * 2.4 + stage * 0.4, flash: 0, slow: 0, burn: 0, stun: 0, flying: false });
+                const isScythe = kind === 'scythe';
+                enemies.push({
+                  mesh, kind,
+                  hp: (isScythe ? 56 : 36) + stage * (isScythe ? 22 : 16),
+                  spd: (isScythe ? 5.8 : 5.2) + Math.random() * 2.2 + stage * 0.4,
+                  phase: Math.random() * Math.PI * 2,
+                  flash: 0, slow: 0, burn: 0, stun: 0, flying: false
+                });
               }
             }
             if (kills >= killsToBoss) spawnBoss3D();
@@ -1634,17 +1699,24 @@
               }
               continue;
             }
-            if (e.flash > 0) { e.flash -= dt; e.mesh.userData.bodyMat.emissive.setHex(e.flash > 0 ? 0xffffff : 0x000000); }
+            if (e.flash > 0) {
+              e.flash -= dt;
+              e.mesh.userData.bodyMat.emissive.setHex(e.flash > 0 ? 0xffffff : 0x000000);
+              if (e.mesh.userData.glbPivot) {
+                const hitSc = e.flash > 0 ? 1.12 : 1.0;
+                e.mesh.userData.glbPivot.scale.set(hitSc, e.flash > 0 ? 0.9 : 1.0, hitSc);
+              }
+            }
             if (e.slow > 0) e.slow -= dt;
             if (e.stun > 0) e.stun -= dt;
             if (e.burn > 0) { e.burn -= dt; e.hp -= 22 * dt; }
 
             if (e.hp <= 0) {
-              kills++; score += 260 + combo * 6;
+              kills++; score += (e.kind === 'scythe' ? 400 : 260) + combo * 6;
               if (!musouActive) musouGauge = Math.min(100, musouGauge + 12);
               koCounter.style.transform = 'translateX(-50%) scale(1.18)';
               setTimeout(() => { koCounter.style.transform = 'translateX(-50%) scale(1)'; }, 70);
-              spawn3DShards(e.mesh.position, 0xff2d55, 11);
+              spawn3DShards(e.mesh.position, e.kind === 'scythe' ? 0xff9f1c : 0xff2d55, 11);
               scene.remove(e.mesh); enemies.splice(i, 1);
               continue;
             }
@@ -1654,14 +1726,22 @@
               const d = Math.hypot(dx, dz) || 1;
               const sp = e.spd * (e.slow > 0 ? 0.45 : 1);
               e.mesh.rotation.y = Math.atan2(dx, dz);
-              if (d > 1.8) {
+              if (d > 2.1) {
                 e.mesh.position.x += (dx / d) * sp * dt;
                 e.mesh.position.z += (dz / d) * sp * dt;
-                const ls = Math.sin(time * 18 + i) * 0.6;
-                e.mesh.userData.legs[0].rotation.x = ls; e.mesh.userData.legs[1].rotation.x = -ls;
-                e.mesh.userData.legs[2].rotation.x = -ls; e.mesh.userData.legs[3].rotation.x = ls;
+                if (e.mesh.userData.glbPivot) {
+                  // 진짜 3D 괴수 질주 바운스 & 사냥감 덮치기 기울임!
+                  const ph = time * (e.kind === 'scythe' ? 14 : 16) + (e.phase || i);
+                  e.mesh.userData.glbPivot.position.y = Math.abs(Math.sin(ph)) * 0.32;
+                  e.mesh.userData.glbPivot.rotation.x = Math.sin(ph) * 0.14;
+                  e.mesh.userData.glbPivot.rotation.z = Math.cos(ph * 0.5) * 0.07;
+                } else {
+                  const ls = Math.sin(time * 18 + i) * 0.6;
+                  e.mesh.userData.legs[0].rotation.x = ls; e.mesh.userData.legs[1].rotation.x = -ls;
+                  e.mesh.userData.legs[2].rotation.x = -ls; e.mesh.userData.legs[3].rotation.x = ls;
+                }
               } else {
-                hurtPlayer('기계 야수 습격!');
+                hurtPlayer(e.kind === 'scythe' ? '낫발톱 괴수 돌격!' : '기계 야수 습격!');
                 e.mesh.position.x -= (dx / d) * 3.5; e.mesh.position.z -= (dz / d) * 3.5;
               }
             }
