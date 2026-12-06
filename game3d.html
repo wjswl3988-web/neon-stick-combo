@@ -414,13 +414,13 @@
         }
       };
 
-      // --- Three.js Scene Setup ---
-      const ARENA_BG = 0x13101c;
+      // --- Three.js Scene Setup (🏜️ 마다라 4차 닌자대전 스타일: 황토빛 사막 협곡 대평원 전쟁터!) ---
+      const ARENA_BG = 0xc99a6b;
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(ARENA_BG);
-      scene.fog = new THREE.FogExp2(ARENA_BG, 0.0115);
+      scene.fog = new THREE.FogExp2(0xc49263, 0.0088);
 
-      const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 320);
+      const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 360);
       camera.position.set(0, 14, 17);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -428,17 +428,17 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 1.06;
       wrap.insertBefore(renderer.domElement, wrap.firstChild);
 
-      // 🔥 영화급 UnrealBloom 후처리 파이프라인 (사이버 카타나 네온·검기·불티·화로 빛 번짐!)
+      // 🔥 영화급 UnrealBloom 후처리 파이프라인 (낮 사막에서도 검기·충격파·폭발만 눈부시게 번짐!)
       const composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
       const bloomPass = new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.68, // strength
-        0.52, // radius
-        0.78  // threshold (밝은 네온/검기/불꽃만 눈부시게 번짐!)
+        0.48, // strength (밝은 사막 배경에 맞게 깔끔한 세기!)
+        0.45, // radius
+        0.86  // threshold
       );
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
@@ -450,120 +450,75 @@
         composer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // Dramatic Twilight Temple Lighting (따뜻한 횃불/황혼빛 + 차가운 달빛 대비!)
-      scene.add(new THREE.AmbientLight(0x8c96b8, 0.85));
-      scene.add(new THREE.HemisphereLight(0xc7d2fe, 0x3f2a22, 0.9));
-      const dirLight = new THREE.DirectionalLight(0xffe4c4, 1.65);
-      dirLight.position.set(18, 30, 16);
+      // ☀️ 작열하는 사막 전쟁터 태양광 + 황토 반사광 (어두운 괴수 2종과 흑백 무술가 대비감 폭발!)
+      scene.add(new THREE.AmbientLight(0xf3d5b5, 0.72));
+      scene.add(new THREE.HemisphereLight(0xffe8c8, 0x7c4d2b, 1.05));
+      const dirLight = new THREE.DirectionalLight(0xfff2dc, 2.25);
+      dirLight.position.set(32, 48, 26);
       dirLight.castShadow = true;
       scene.add(dirLight);
-      const rimLight = new THREE.PointLight(0xff5e3a, 2.8, 55);
-      rimLight.position.set(-18, 10, -14);
+      const rimLight = new THREE.DirectionalLight(0xff9e5e, 0.85);
+      rimLight.position.set(-28, 18, -24);
       scene.add(rimLight);
-      const cyanFill = new THREE.PointLight(0x38bdf8, 1.5, 48);
-      cyanFill.position.set(16, 7, 14);
-      scene.add(cyanFill);
 
-      // 🏛️ 1024×1024 프로시저럴 고대 폐허 석조 경기장 + 황금 태초 룬 문양 텍스처!
-      const ARENA_R = 48;
-      function createAncientArenaTexture() {
+      // 🏜️ 1024×1024 프로시저럴 사막 협곡 황무지 전쟁터 바닥 (갈라진 황토·모래결·전투 분화구!)
+      const ARENA_R = 58;
+      function createDesertWarTexture() {
         const cv = document.createElement('canvas');
         cv.width = 1024; cv.height = 1024;
         const c = cv.getContext('2d');
         const cx = 512, cy = 512;
 
-        // 1) 베이스 어두운 현무암 돌바닥 그라디언트
-        const bg = c.createRadialGradient(cx, cy, 40, cx, cy, 520);
-        bg.addColorStop(0, '#2d2b35');
-        bg.addColorStop(0.55, '#211f28');
-        bg.addColorStop(1, '#14121a');
+        // 1) 황토/사암 사막 그라디언트 베이스
+        const bg = c.createRadialGradient(cx, cy, 40, cx, cy, 560);
+        bg.addColorStop(0, '#c89b6d');
+        bg.addColorStop(0.55, '#b07d50');
+        bg.addColorStop(1, '#845735');
         c.fillStyle = bg;
         c.fillRect(0, 0, 1024, 1024);
 
-        // 2) 동심원 고대 석조 타일 블록 & 이음새
-        const rings = [70, 130, 195, 265, 340, 415, 485];
-        for (let rIdx = 0; rIdx < rings.length; rIdx++) {
-          const rIn = rIdx === 0 ? 0 : rings[rIdx - 1];
-          const rOut = rings[rIdx];
-          const segs = 12 + rIdx * 8;
-          for (let s = 0; s < segs; s++) {
-            const a0 = (s / segs) * Math.PI * 2 + (rIdx % 2) * 0.12;
-            const a1 = ((s + 1) / segs) * Math.PI * 2 + (rIdx % 2) * 0.12;
-            const shade = 26 + ((s * 37 + rIdx * 19) % 16);
-            c.beginPath();
-            c.arc(cx, cy, rOut, a0, a1);
-            c.arc(cx, cy, rIn, a1, a0, true);
-            c.closePath();
-            c.fillStyle = `rgb(${shade + 6}, ${shade + 4}, ${shade + 12})`;
-            c.fill();
-            c.strokeStyle = 'rgba(8, 7, 12, 0.72)';
-            c.lineWidth = 2.4;
-            c.stroke();
-          }
-        }
-
-        // 3) 거친 돌 표면 풍화 노이즈 + 전장 그을림/이끼 얼룩
-        for (let i = 0; i < 2400; i++) {
-          const x = Math.random() * 1024, y = Math.random() * 1024;
-          const sz = 1 + Math.random() * 4.5;
-          const bright = Math.random() < 0.45;
-          c.fillStyle = bright ? 'rgba(180, 175, 195, 0.045)' : 'rgba(6, 5, 10, 0.11)';
-          c.fillRect(x, y, sz, sz);
-        }
-        // 은은한 고대 이끼/먼지 패치 (외곽 위주)
-        for (let i = 0; i < 42; i++) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = 210 + Math.random() * 270;
-          const rx = cx + Math.cos(ang) * dist;
-          const ry = cy + Math.sin(ang) * dist;
-          const rad = 18 + Math.random() * 38;
-          const g = c.createRadialGradient(rx, ry, 2, rx, ry, rad);
-          g.addColorStop(0, 'rgba(54, 72, 52, 0.22)');
-          g.addColorStop(1, 'rgba(54, 72, 52, 0)');
-          c.fillStyle = g;
-          c.beginPath(); c.arc(rx, ry, rad, 0, Math.PI * 2); c.fill();
-        }
-
-        // 4) 바닥 균열(크랙) 라인
-        c.strokeStyle = 'rgba(5, 4, 8, 0.82)';
-        for (let k = 0; k < 26; k++) {
-          let x = cx + (Math.random() - 0.5) * 760;
-          let y = cy + (Math.random() - 0.5) * 760;
-          c.lineWidth = 1.2 + Math.random() * 2.0;
-          c.beginPath(); c.moveTo(x, y);
-          for (let st = 0; st < 6; st++) {
-            x += (Math.random() - 0.5) * 44;
-            y += (Math.random() - 0.5) * 44;
-            c.lineTo(x, y);
+        // 2) 바람에 날린 사막 모래 물결(Dune Ripples)
+        for (let y = 0; y < 1024; y += 14) {
+          c.strokeStyle = y % 28 === 0 ? 'rgba(245, 215, 175, 0.14)' : 'rgba(92, 54, 28, 0.13)';
+          c.lineWidth = 5;
+          c.beginPath();
+          for (let x = 0; x <= 1024; x += 32) {
+            const wy = y + Math.sin(x * 0.012 + y * 0.03) * 7;
+            if (x === 0) c.moveTo(x, wy); else c.lineTo(x, wy);
           }
           c.stroke();
         }
 
-        // 5) 은은하게 빛나는 고대 태초 룬 문양 링 (격자 대신 공간감 제공!)
-        [128, 268, 466].forEach((rad, idx) => {
-          c.save();
-          c.strokeStyle = idx === 2 ? 'rgba(255, 120, 70, 0.36)' : 'rgba(255, 209, 102, 0.24)';
-          c.lineWidth = idx === 2 ? 4 : 2.5;
-          c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.stroke();
-          // 룬 눈금
-          const ticks = idx === 0 ? 16 : idx === 1 ? 32 : 48;
-          for (let t = 0; t < ticks; t++) {
-            const a = (t / ticks) * Math.PI * 2;
-            c.beginPath();
-            c.moveTo(cx + Math.cos(a) * (rad - 6), cy + Math.sin(a) * (rad - 6));
-            c.lineTo(cx + Math.cos(a) * (rad + 6), cy + Math.sin(a) * (rad + 6));
-            c.stroke();
+        // 3) 거친 황무지 자갈/모래 입자 노이즈 + 바위 얼룩
+        for (let i = 0; i < 3200; i++) {
+          const x = Math.random() * 1024, y = Math.random() * 1024;
+          const sz = 1.5 + Math.random() * 4.5;
+          c.fillStyle = Math.random() < 0.45 ? 'rgba(245, 220, 185, 0.12)' : 'rgba(72, 42, 22, 0.16)';
+          c.fillRect(x, y, sz, sz);
+        }
+
+        // 4) 전투 폭발 그을림 & 메마른 대지 균열 크랙
+        for (let i = 0; i < 16; i++) {
+          const rx = cx + (Math.random() - 0.5) * 780;
+          const ry = cy + (Math.random() - 0.5) * 780;
+          const rad = 24 + Math.random() * 48;
+          const g = c.createRadialGradient(rx, ry, 2, rx, ry, rad);
+          g.addColorStop(0, 'rgba(58, 35, 20, 0.35)');
+          g.addColorStop(1, 'rgba(58, 35, 20, 0)');
+          c.fillStyle = g;
+          c.beginPath(); c.arc(rx, ry, rad, 0, Math.PI * 2); c.fill();
+        }
+        c.strokeStyle = 'rgba(65, 38, 18, 0.55)';
+        for (let k = 0; k < 34; k++) {
+          let x = cx + (Math.random() - 0.5) * 860;
+          let y = cy + (Math.random() - 0.5) * 860;
+          c.lineWidth = 1.2 + Math.random() * 2.2;
+          c.beginPath(); c.moveTo(x, y);
+          for (let st = 0; st < 7; st++) {
+            x += (Math.random() - 0.5) * 46;
+            y += (Math.random() - 0.5) * 46;
+            c.lineTo(x, y);
           }
-          c.restore();
-        });
-        // 중앙 8방위 고대 문양선
-        c.strokeStyle = 'rgba(255, 209, 102, 0.14)';
-        c.lineWidth = 2;
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          c.beginPath();
-          c.moveTo(cx + Math.cos(a) * 45, cy + Math.sin(a) * 45);
-          c.lineTo(cx + Math.cos(a) * 268, cy + Math.sin(a) * 268);
           c.stroke();
         }
 
@@ -573,141 +528,92 @@
         return tex;
       }
 
-      const arenaTex = createAncientArenaTexture();
-      const floorGeo = new THREE.CylinderGeometry(ARENA_R, ARENA_R + 3.2, 2.2, 64);
+      const arenaTex = createDesertWarTexture();
+      const floorGeo = new THREE.CylinderGeometry(ARENA_R + 18, ARENA_R + 24, 2.2, 64);
       const floorTopMat = new THREE.MeshStandardMaterial({
-        map: arenaTex, roughness: 0.88, metalness: 0.12
+        map: arenaTex, roughness: 0.96, metalness: 0.02
       });
-      const floorSideMat = new THREE.MeshStandardMaterial({ color: 0x1b1822, roughness: 0.95 });
+      const floorSideMat = new THREE.MeshStandardMaterial({ color: 0x7c4e2d, roughness: 0.98 });
       const floorMesh = new THREE.Mesh(floorGeo, [floorSideMat, floorTopMat, floorSideMat]);
       floorMesh.position.y = -1.1;
       floorMesh.receiveShadow = true;
       scene.add(floorMesh);
 
-      // 외곽 석조 단차 테두리 링 (경기장 경계선 실루엣!)
-      const rimRing = new THREE.Mesh(
-        new THREE.TorusGeometry(ARENA_R - 0.4, 0.55, 8, 64),
-        new THREE.MeshStandardMaterial({ color: 0x353142, roughness: 0.92 })
-      );
-      rimRing.rotation.x = Math.PI / 2;
-      rimRing.position.y = 0.25;
-      scene.add(rimRing);
-
-      // 🏛️ 부서진 고대 신전 기둥(주춧돌 + 원기둥 + 깨진 상단) & 화로(Brazier) & 바위!
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x34313f, roughness: 0.92, metalness: 0.08 });
-      const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x221f2b, roughness: 0.96 });
-      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x4b3b2c, roughness: 0.55, metalness: 0.72 });
+      // 🏜️ 마다라 협곡 암벽 & 거대 적갈색 사암 절벽 / 메사 바위 기둥들!
+      const cliffMat = new THREE.MeshStandardMaterial({ color: 0x94613b, roughness: 0.96, metalness: 0.02 });
+      const darkCliffMat = new THREE.MeshStandardMaterial({ color: 0x734729, roughness: 0.98, metalness: 0.02 });
+      const sandRockMat = new THREE.MeshStandardMaterial({ color: 0xb57f52, roughness: 0.94, metalness: 0.02 });
       const flameMeshes = [];
 
-      function createRuinedPillar(x, z, h, radius = 1.05, broken = true) {
-        const g = new THREE.Group();
-        g.position.set(x, 0, z);
-        // 2단 주춧돌
-        const base1 = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.7, 0.65, radius * 2.7), darkStoneMat);
-        base1.position.y = 0.325;
-        const base2 = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.2, 0.45, radius * 2.2), stoneMat);
-        base2.position.y = 0.85;
-        g.add(base1, base2);
-        // 팔각 고대 석주 몸통
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.88, radius, h, 8), stoneMat);
-        shaft.position.y = 1.0 + h / 2;
-        shaft.castShadow = true;
-        shaft.receiveShadow = true;
-        g.add(shaft);
-        if (broken) {
-          // 비스듬히 부러진 상단 파편
-          const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.5, radius * 0.88, 1.3, 7), darkStoneMat);
-          cap.position.y = 1.0 + h + 0.4;
-          cap.rotation.set(0.28, Math.random() * 3, -0.22);
-          g.add(cap);
-        } else {
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.3, 0.6, radius * 2.3), darkStoneMat);
-          cap.position.y = 1.0 + h + 0.3;
-          g.add(cap);
-        }
-        scene.add(g);
+      // 1) 전장을 빙 둘러싼 거대 협곡 절벽 & 뾰족한 암석 봉우리 (28개)
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        const dist = ARENA_R + 4 + (i % 3) * 5;
+        const h = 14 + (i % 5) * 7.5;
+        const w = 8 + (i % 4) * 3.5;
+        const cliff = new THREE.Mesh(
+          new THREE.ConeGeometry(w, h, 5 + (i % 3)),
+          i % 2 === 0 ? cliffMat : darkCliffMat
+        );
+        cliff.position.set(Math.cos(a) * dist, h * 0.42, Math.sin(a) * dist);
+        cliff.scale.set(1.2, 1.0, 0.85);
+        cliff.rotation.y = a + i * 0.5;
+        scene.add(cliff);
       }
 
-      // 외곽 고대 신전 기둥 20개 + 부서진 아치 조각 + 바위
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * Math.PI * 2;
-        const h = 4.2 + (i % 4) * 2.8;
-        createRuinedPillar(Math.cos(a) * (ARENA_R - 1.6), Math.sin(a) * (ARENA_R - 1.6), h, 1.05, i % 3 !== 0);
-        // 기둥 옆 쓰러진 돌덩이/바위
-        if (i % 2 === 0) {
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (i % 3) * 0.55, 0), darkStoneMat);
-          rock.position.set(Math.cos(a + 0.08) * (ARENA_R - 3.6), 0.55, Math.sin(a + 0.08) * (ARENA_R - 3.6));
-          rock.scale.set(1.4, 0.65, 1.1);
-          rock.rotation.set(i, i * 0.7, 0.2);
-          scene.add(rock);
-        }
+      // 2) 마다라가 처음 내려다보던 거대 평평한 협곡 메사 절벽 (북쪽 정면 랜드마크!)
+      const madaraMesa = new THREE.Mesh(new THREE.CylinderGeometry(11, 16, 26, 7), darkCliffMat);
+      madaraMesa.position.set(0, 12, -(ARENA_R + 12));
+      scene.add(madaraMesa);
+      const mesaL = new THREE.Mesh(new THREE.CylinderGeometry(7, 11, 18, 6), cliffMat);
+      mesaL.position.set(-15, 8.5, -(ARENA_R + 10));
+      scene.add(mesaL);
+      const mesaR = new THREE.Mesh(new THREE.CylinderGeometry(8, 12, 20, 6), cliffMat);
+      mesaR.position.set(16, 9.5, -(ARENA_R + 11));
+      scene.add(mesaR);
+
+      // 3) 전장 외곽에 흩어진 거친 사암 바위 & 부서진 암석 덩어리 (22개)
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2 + 0.14;
+        const r = ARENA_R - 4 - (i % 3) * 5.5;
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.8 + (i % 3) * 1.1, 0),
+          i % 2 === 0 ? sandRockMat : cliffMat
+        );
+        rock.position.set(Math.cos(a) * r, 0.9, Math.sin(a) * r);
+        rock.scale.set(1.5, 0.65 + (i % 2) * 0.3, 1.2);
+        rock.rotation.set(i * 0.4, i * 1.1, 0.2);
+        scene.add(rock);
       }
 
-      // 쓰러진 거대 석주 3개 (외곽 근처 — 전투 방해 X, 폐허 분위기 극대화!)
-      [0.6, 2.7, 4.9].forEach((ang) => {
-        const fallen = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 6.2, 8), stoneMat);
-        fallen.position.set(Math.cos(ang) * 39, 0.75, Math.sin(ang) * 39);
-        fallen.rotation.set(Math.PI / 2, ang + 0.5, 0.12);
-        scene.add(fallen);
-      });
-
-      // 🔥 8개 고대 불타는 화로 (Brazier) — 은은한 불꽃 일렁임!
-      const flameMatOuter = new THREE.MeshBasicMaterial({ color: 0xff6b2b, transparent: true, opacity: 0.88 });
-      const flameMatCore = new THREE.MeshBasicMaterial({ color: 0xffdf70 });
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + 0.2;
-        const bx = Math.cos(a) * 27;
-        const bz = Math.sin(a) * 27;
-        const bg = new THREE.Group();
-        bg.position.set(bx, 0, bz);
-        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.95, 1.5, 6), darkStoneMat);
-        ped.position.y = 0.75;
-        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.65, 0.65, 8), bronzeMat);
-        bowl.position.y = 1.75;
-        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.7, 6), flameMatOuter);
-        flame.position.y = 2.65;
-        const core = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.05, 5), flameMatCore);
-        core.position.y = 2.45;
-        bg.add(ped, bowl, flame, core);
-        scene.add(bg);
-        flameMeshes.push({ flame, core, phase: i * 1.1 });
-        // 4방향 화로에만 포인트 라이트 배치 (60fps 유지하면서 전장 따뜻한 횃불빛!)
-        if (i % 2 === 0) {
-          const fl = new THREE.PointLight(0xff7b3a, 2.2, 24);
-          fl.position.set(bx, 3.6, bz);
-          scene.add(fl);
-        }
+      // 4) 원경 거대 사막 산맥 실루엣 (전쟁터 광활한 스케일!)
+      const farMat = new THREE.MeshBasicMaterial({ color: 0x9b6b43 });
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const dist = 105 + (i % 3) * 22;
+        const h = 38 + (i % 4) * 18;
+        const peak = new THREE.Mesh(new THREE.ConeGeometry(22 + (i % 3) * 8, h, 5), farMat);
+        peak.position.set(Math.cos(a) * dist, h * 0.42, Math.sin(a) * dist);
+        peak.rotation.y = a;
+        scene.add(peak);
       }
 
-      // 🏔️ 경기장 밖 원경 거대 폐허 모놀리스 실루엣 (깊이감!)
-      const farMat = new THREE.MeshBasicMaterial({ color: 0x1a1526 });
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2;
-        const dist = 74 + (i % 3) * 16;
-        const h = 24 + (i % 4) * 12;
-        const mono = new THREE.Mesh(new THREE.BoxGeometry(5.5 + (i % 3) * 2, h, 5.5), farMat);
-        mono.position.set(Math.cos(a) * dist, h / 2 - 4, Math.sin(a) * dist);
-        mono.rotation.y = a;
-        scene.add(mono);
-      }
-
-      // ✨ 전장 전체를 떠도는 불티(Ember) 180개 파티클!
-      const EMBER_COUNT = 180;
+      // 🌬️ 협곡을 가로질러 휘날리는 황사 모래먼지 200개 파티클!
+      const EMBER_COUNT = 200;
       const emberPos = new Float32Array(EMBER_COUNT * 3);
       const emberSpeed = new Float32Array(EMBER_COUNT);
       for (let i = 0; i < EMBER_COUNT; i++) {
         const a = Math.random() * Math.PI * 2;
         const r = Math.random() * (ARENA_R - 2);
         emberPos[i * 3] = Math.cos(a) * r;
-        emberPos[i * 3 + 1] = 0.4 + Math.random() * 14;
+        emberPos[i * 3 + 1] = 0.5 + Math.random() * 14;
         emberPos[i * 3 + 2] = Math.sin(a) * r;
-        emberSpeed[i] = 0.7 + Math.random() * 1.6;
+        emberSpeed[i] = 1.6 + Math.random() * 2.8;
       }
       const emberGeo = new THREE.BufferGeometry();
       emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
       const emberMat = new THREE.PointsMaterial({
-        color: 0xff8c42, size: 0.34, transparent: true, opacity: 0.82,
-        blending: THREE.AdditiveBlending, depthWrite: false
+        color: 0xffe4b5, size: 0.36, transparent: true, opacity: 0.55, depthWrite: false
       });
       const emberPoints = new THREE.Points(emberGeo, emberMat);
       scene.add(emberPoints);
@@ -1035,17 +941,15 @@
             });
           }
 
-          // 오른손 본에 블랙 & 시안 네온 사이버 카타나 3D 검 장착!
+          // 오른손 본: 무기(검) 제거 → 맨손 먼치킨 신 스타일! (대신 손끝 궤적 마커만 유지!)
           if (rightHandBone) {
-            const cyberKatana = createCyberKatana3D();
-            // Mixamo 오른손 본 축 보정 + 균형 잡힌 카타나 비율(0.76)
-            cyberKatana.scale.setScalar(0.76);
-            cyberKatana.position.set(2, 8, 2);
-            cyberKatana.rotation.set(Math.PI * 0.48, 0, -Math.PI * 0.06);
-            rightHandBone.add(cyberKatana);
-            hero.userData.cyberKatana = cyberKatana;
-            hero.userData.bladeBase = cyberKatana.userData.mBase;
-            hero.userData.bladeTip = cyberKatana.userData.mTip;
+            const mBase = new THREE.Object3D();
+            mBase.position.set(0, 6, 0);
+            const mTip = new THREE.Object3D();
+            mTip.position.set(0, 58, 0);
+            rightHandBone.add(mBase, mTip);
+            hero.userData.bladeBase = mBase;
+            hero.userData.bladeTip = mTip;
           }
 
           hero.add(fbx);
@@ -2131,20 +2035,13 @@
 
         if (hitStop > 0) { hitStop -= dt; composer.render(); return; }
 
-        // 🔥 화로 불꽃 일렁임 & 전장 불티 파티클 상승 애니메이션 (로비·전투 내내 살아 숨 쉼!)
-        for (let i = 0; i < flameMeshes.length; i++) {
-          const fm = flameMeshes[i];
-          const flick = 0.88 + Math.sin(time * 13 + fm.phase) * 0.16 + Math.cos(time * 23 + fm.phase) * 0.08;
-          fm.flame.scale.set(0.95 + (flick - 1) * 0.4, flick, 0.95 + (flick - 1) * 0.4);
-          fm.core.scale.set(1, 0.85 + Math.sin(time * 17 + fm.phase) * 0.22, 1);
-        }
+        // 🌬️ 협곡을 가로질러 휘날리는 사막 모래바람 파티클!
         for (let i = 0; i < EMBER_COUNT; i++) {
-          emberPos[i * 3 + 1] += emberSpeed[i] * dt;
-          emberPos[i * 3] += Math.sin(time * 1.4 + i) * 0.45 * dt;
-          emberPos[i * 3 + 2] += Math.cos(time * 1.1 + i * 0.7) * 0.45 * dt;
-          if (emberPos[i * 3 + 1] > 15) {
-            emberPos[i * 3 + 1] = 0.3;
-          }
+          emberPos[i * 3] += emberSpeed[i] * 2.4 * dt;
+          emberPos[i * 3 + 1] += Math.sin(time * 1.8 + i) * 0.45 * dt;
+          emberPos[i * 3 + 2] += emberSpeed[i] * 0.65 * dt;
+          if (emberPos[i * 3] > ARENA_R) emberPos[i * 3] = -ARENA_R;
+          if (emberPos[i * 3 + 2] > ARENA_R) emberPos[i * 3 + 2] = -ARENA_R;
         }
         emberGeo.attributes.position.needsUpdate = true;
 
