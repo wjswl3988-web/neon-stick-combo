@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>메챠 카멜레온 3D (Web Edition) — 내 몸에 직접 색칠하는 숨바꼭질!</title>
+  <title>메챠 카멜레온 3D — 풀퀄리티 에디션!</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #fef9ef; color: #0f172a;
+      background: #1e293b; color: #0f172a;
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       touch-action: none;
     }
     #wrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
     .hidden { display: none !important; }
 
-    /* Top HUD */
+    /* Crisp Japanese-Indie Party HUD */
     #topHud {
       position: absolute; top: 14px; left: 16px; right: 16px;
       display: flex; justify-content: space-between; align-items: flex-start;
@@ -23,7 +23,7 @@
     }
     .pill {
       background: rgba(255, 255, 255, 0.94); border: 2.5px solid #0f172a;
-      border-radius: 14px; padding: 7px 15px; box-shadow: 0 4px 0 #0f172a;
+      border-radius: 14px; padding: 7px 16px; box-shadow: 0 4px 0 #0f172a;
       font-weight: 900; font-size: 14px; color: #0f172a;
     }
     #phasePill { background: #fde047; font-size: 16px; padding: 8px 22px; }
@@ -38,7 +38,6 @@
       font-size: 12px; font-weight: 900; cursor: pointer;
     }
 
-    /* Crosshair & Lock Banner */
     #crosshair {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: 24px; height: 24px; pointer-events: none; z-index: 14;
@@ -49,23 +48,21 @@
     }
     #crosshair::before { left: 11px; top: 2px; width: 2px; height: 20px; }
     #crosshair::after { top: 11px; left: 2px; width: 20px; height: 2px; }
+
     #lockBanner {
       position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.88); color: #ffffff; border: 2px solid #fde047;
       border-radius: 999px; padding: 7px 18px; font-size: 13px; font-weight: 800;
       pointer-events: none; z-index: 15; white-space: nowrap;
     }
-
-    /* Toast */
     #toast {
       position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
       background: #0f172a; color: #fde047; border: 2.5px solid #ffffff;
       border-radius: 999px; padding: 10px 24px; font-size: 19px; font-weight: 900;
-      box-shadow: 0 10px 28px rgba(15,23,42,0.28); pointer-events: none;
+      box-shadow: 0 10px 28px rgba(15,23,42,0.34); pointer-events: none;
       opacity: 0; transition: opacity 0.18s; z-index: 22; white-space: nowrap;
     }
 
-    /* Bottom Action Bar & Controls Hint */
     #hintBox {
       position: absolute; bottom: 16px; left: 16px;
       background: rgba(255, 255, 255, 0.92); border: 2px solid #0f172a;
@@ -84,14 +81,14 @@
     }
     .q-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0f172a; }
     .q-btn.active { background: #fde047; }
-    .q-btn.paint { background: #38bdf8; color: #0f172a; }
+    .q-btn.paint { background: #38bdf8; }
 
-    /* Paint Studio Panel (F key — Meccha Chameleon signature!) */
+    /* Paint Studio Panel */
     #paintPanel {
-      position: absolute; top: 82px; right: 16px; width: 268px;
+      position: absolute; top: 82px; right: 16px; width: 278px;
       background: rgba(255, 255, 255, 0.96); border: 3px solid #0f172a;
       border-radius: 18px; padding: 14px; box-shadow: 0 6px 0 #0f172a;
-      z-index: 20; display: flex; flex-direction: column; gap: 10px;
+      z-index: 20; display: flex; flex-direction: column; gap: 9px;
     }
     #paintPanel h3 { font-size: 15px; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
     .swatch-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
@@ -113,27 +110,25 @@
     .p-btn.fill { background: #bbf7d0; }
     .p-btn.done { background: #0f172a; color: #fde047; grid-column: span 2; font-size: 13.5px; padding: 9px; }
 
-    /* Camouflage Meter (Hider Mode) */
     #camoMeter {
       position: absolute; top: 82px; left: 16px;
       background: rgba(255, 255, 255, 0.94); border: 2.5px solid #0f172a;
       border-radius: 14px; padding: 9px 14px; box-shadow: 0 4px 0 #0f172a;
-      z-index: 12; width: 210px; pointer-events: none;
+      z-index: 12; width: 222px; pointer-events: none;
     }
     #camoLabel { font-size: 12px; font-weight: 900; display: flex; justify-content: space-between; margin-bottom: 5px; }
     #camoTrack { width: 100%; height: 10px; background: #e2e8f0; border: 1.5px solid #0f172a; border-radius: 999px; overflow: hidden; }
     #camoFill { height: 100%; width: 20%; background: #4ade80; transition: width 0.2s, background 0.2s; }
 
-    /* Overlays */
     .overlay {
-      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.52);
-      backdrop-filter: blur(6px); display: flex; align-items: center;
+      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(5px); display: flex; align-items: center;
       justify-content: center; padding: 16px; z-index: 30;
     }
     .card {
-      width: min(560px, 100%); background: #ffffff; border: 3px solid #0f172a;
+      width: min(560px, 100%); background: rgba(255,255,255,0.97); border: 3px solid #0f172a;
       border-radius: 24px; padding: 26px 24px; text-align: center;
-      box-shadow: 0 10px 0 #0f172a;
+      box-shadow: 0 12px 0 #0f172a;
     }
     .badge {
       display: inline-block; background: #4ade80; color: #0f172a;
@@ -158,11 +153,6 @@
     .role-btn .ico { font-size: 36px; }
     .role-btn b { font-size: 17px; color: #0f172a; }
     .role-btn span { font-size: 12px; color: #334155; font-weight: 700; line-height: 1.4; }
-    .big-btn {
-      width: 100%; border: 3px solid #0f172a; border-radius: 16px; padding: 14px;
-      font-size: 16px; font-weight: 900; color: #0f172a; cursor: pointer;
-      background: #fde047; box-shadow: 0 5px 0 #0f172a; margin-top: 8px;
-    }
   </style>
 </head>
 <body>
@@ -176,30 +166,30 @@
           <button id="skipPrepBtn" class="hidden">준비 완료! 바로 시작 ▶</button>
         </div>
       </div>
-      <div class="pill" id="scorePill">생존 6 / 6</div>
+      <div class="pill" id="scorePill">생존 5 / 5</div>
     </div>
 
     <div id="camoMeter" class="hidden">
       <div id="camoLabel"><span>🦎 실시간 위장률</span><b id="camoPct">15%</b></div>
       <div id="camoTrack"><div id="camoFill"></div></div>
-      <div id="camoTip" style="font-size:11px;color:#475569;font-weight:700;margin-top:5px;">새하얀 몸은 바로 들켜요! F 눌러 색칠!</div>
+      <div id="camoTip" style="font-size:11px;color:#475569;font-weight:700;margin-top:5px;">F 눌러 주변 색칠하고 숨으세요!</div>
     </div>
 
-    <!-- 3D Body Paint Studio (F Key) -->
+    <!-- 3D Body Paint Studio -->
     <div id="paintPanel" class="hidden">
       <h3>
-        <span>🎨 내 몸 색칠하기</span>
-        <span id="curColorDot" style="width:22px;height:22px;border-radius:50%;border:2px solid #0f172a;background:#ef4444;display:inline-block;"></span>
+        <span>🎨 3D 바디 페인트</span>
+        <span id="curColorDot" style="width:22px;height:22px;border-radius:50%;border:2px solid #0f172a;background:#e11d48;display:inline-block;"></span>
       </h3>
       <div style="font-size:11.5px;color:#475569;font-weight:700;line-height:1.4;">
         <b>좌클릭 드래그:</b> 내 몸에 직접 색칠!<br>
-        <b>우클릭 드래그:</b> 캐릭터 360° 회전!
+        <b>우클릭 드래그:</b> 360° 회전 • <b>Space:</b> 3D 스포이드
       </div>
       <div class="swatch-row" id="swatchRow"></div>
-      <div class="p-row"><span>직접 색 고르기</span><input type="color" id="colorPicker" value="#ef4444" style="width:46px;height:26px;border:2px solid #0f172a;border-radius:6px;cursor:pointer;" /></div>
-      <div class="p-row"><span>붓 크기</span><input type="range" id="brushSize" min="8" max="68" value="28" /></div>
-      <div class="p-row"><span>광택 (메탈릭)</span><input type="range" id="metalSlider" min="0" max="100" value="5" /></div>
-      <div class="p-row"><span>거칠기 (매트)</span><input type="range" id="roughSlider" min="10" max="100" value="65" /></div>
+      <div class="p-row"><span>커스텀 색상</span><input type="color" id="colorPicker" value="#e11d48" style="width:46px;height:26px;border:2px solid #0f172a;border-radius:6px;cursor:pointer;" /></div>
+      <div class="p-row"><span>붓 크기</span><input type="range" id="brushSize" min="10" max="80" value="34" /></div>
+      <div class="p-row"><span>광택 (메탈릭)</span><input type="range" id="metalSlider" min="0" max="100" value="6" /></div>
+      <div class="p-row"><span>거칠기 (매트)</span><input type="range" id="roughSlider" min="10" max="100" value="68" /></div>
       <div class="p-btn-row">
         <button class="p-btn eyedrop" id="eyedropBtn">💧 3D 스포이드 (Space)</button>
         <button class="p-btn fill" id="fillAllBtn">🪣 몸 전체 칠하기</button>
@@ -225,28 +215,26 @@
       <button class="q-btn" id="btnTaunt">🎵 휘파람 (T)</button>
     </div>
 
-    <!-- Start Overlay -->
     <div id="startOverlay" class="overlay">
       <div class="card">
-        <div class="badge">MECCHA CHAMELEON 3D • WEB EDITION</div>
+        <div class="badge">FULL-QUALITY STUDIO PBR • MECCHA CHAMELEON 3D</div>
         <h1>메챠 <span>카멜레온</span> 3D! 🦎🎨</h1>
-        <p class="sub">새하얀 몸에 <b>직접 물감을 칠하고</b>, <b>3D 스포이드</b>로 벽·소파·화분 색을 따서<br><b>웅크리기·눕기·벽붙기 포즈</b>로 감쪽같이 숨는 리얼 카멜레온 숨바꼭질!</p>
+        <p class="sub"><b>스튜디오 IBL 조명 + 고화질 PBR 재질 + 디테일 인테리어 룸!</b><br>내 몸에 직접 색칠하고 <b>3D 스포이드</b>로 벽지·소파·화분·자판기 색을 따서 숨어보세요!</p>
         <div class="role-grid">
           <button class="role-btn hider" id="playHiderBtn">
             <div class="ico">🦎🎨</div>
             <b>카멜레온 (숨기!)</b>
-            <span>내 몸에 직접 색칠 & 포즈로<br>술래 눈을 감쪽같이 속이기!</span>
+            <span>3D 직접 페인트 & 포즈로<br>술래 눈을 감쪽같이 속이기!</span>
           </button>
           <button class="role-btn seeker" id="playSeekerBtn">
             <div class="ico">🔫🕵️</div>
             <b>술래 (헌터!)</b>
-            <span>방 안에 위장해 숨은 카멜레온<br>6마리를 샷건으로 다 찾아내기!</span>
+            <span>방 안에 위장해 숨은 카멜레온<br>6마리를 샷건으로 찾아내기!</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Result Overlay -->
     <div id="resultOverlay" class="overlay hidden">
       <div class="card">
         <div class="badge" id="resBadge">ROUND OVER</div>
@@ -263,19 +251,20 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
       }
     }
   </script>
   <script type="module">
     import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     // --- DOM ---
     const wrap = document.getElementById('wrap');
     const topHud = document.getElementById('topHud');
     const rolePill = document.getElementById('rolePill');
     const phasePill = document.getElementById('phasePill');
-    const subPill = document.getElementById('subPill');
     const skipPrepBtn = document.getElementById('skipPrepBtn');
     const scorePill = document.getElementById('scorePill');
     const camoMeter = document.getElementById('camoMeter');
@@ -342,9 +331,10 @@
     }
     const SND = {
       spray: () => noiseBurst(0.045, 0.08, 3400),
-      eyedrop: () => { sfx(580, 1180, 0.09, 'sine', 0.12); },
+      eyedrop: () => sfx(580, 1280, 0.09, 'sine', 0.13),
       pose: () => sfx(320, 560, 0.09, 'triangle', 0.10),
       jump: () => sfx(260, 580, 0.10, 'sine', 0.09),
+      step: () => noiseBurst(0.035, 0.045, 620),
       whistle: () => {
         sfx(920, 1420, 0.14, 'sine', 0.12);
         setTimeout(() => sfx(1380, 1680, 0.16, 'sine', 0.11), 130);
@@ -368,17 +358,26 @@
       toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 1700);
     }
 
-    // --- Three.js Scene (Bright Japanese-Indie Room Gallery!) ---
+    // --- Studio-Grade Three.js Renderer (ACES Filmic + RoomEnvironment IBL!) ---
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf6f3ec);
+    scene.background = new THREE.Color(0xc8e7ff);
+    scene.fog = new THREE.FogExp2(0xfff7ed, 0.0085);
 
-    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 160);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 160);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+    // Real Indirect Studio Reflection & Bounce Light (IBL)!
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -386,134 +385,409 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    scene.add(new THREE.HemisphereLight(0xfffdf7, 0xd9d2c5, 0.95));
-    const sun = new THREE.DirectionalLight(0xfffaf0, 1.05);
-    sun.position.set(14, 24, 16);
+    // Warm Golden Sunlight streaming through window + Soft Fill + Floor Lamp PointLight
+    scene.add(new THREE.HemisphereLight(0xfff8eb, 0xc7b9a5, 0.72));
+    const sun = new THREE.DirectionalLight(0xfff3d6, 1.85);
+    sun.position.set(16, 22, 14);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -26; sun.shadow.camera.right = 26;
-    sun.shadow.camera.top = 26; sun.shadow.camera.bottom = -26;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.025;
+    sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
+    sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
     scene.add(sun);
 
-    // --- Build Rich Colorful Camouflage Room (숨을 곳 천국!) ---
-    const ROOM_HALF = 18;
-    const worldPickables = []; // For 3D Eyedropper & Camo Detection!
-    const solidBoxes = [];     // For Collision!
-    const hidingSpots = [];    // Ideal AI Chameleon camouflage spots!
+    const lampLight = new THREE.PointLight(0xffcf87, 18, 18, 1.6);
+    lampLight.position.set(-10.5, 4.1, -8.8);
+    scene.add(lampLight);
 
-    function addRoomProp(geo, colorHex, x, y, z, opts = {}) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: colorHex,
-        roughness: opts.roughness ?? 0.72,
-        metalness: opts.metalness ?? 0.04
-      });
+    // --- High-Res Procedural PBR Texture Factory (Wood, Wallpaper, Fabric, Rug, Art!) ---
+    function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      drawFn(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(repeatX, repeatY);
+      t.anisotropy = 8;
+      return t;
+    }
+
+    const TEX = {
+      woodFloor: makeTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#c89b6e'; ctx.fillRect(0, 0, w, h);
+        const rows = 8; const rh = h / rows;
+        for (let r = 0; r < rows; r++) {
+          const offset = (r % 2) * 128;
+          for (let c = -1; c < 3; c++) {
+            const px = c * 256 + offset, py = r * rh;
+            const tone = 188 + ((r * 37 + c * 53) % 24) - 12;
+            ctx.fillStyle = `rgb(${tone}, ${Math.round(tone * 0.76)}, ${Math.round(tone * 0.52)})`;
+            ctx.fillRect(px + 2, py + 2, 252, rh - 4);
+            // Wood grain streaks
+            ctx.strokeStyle = 'rgba(92,54,22,0.12)'; ctx.lineWidth = 1.5;
+            for (let g = 0; g < 7; g++) {
+              ctx.beginPath();
+              ctx.moveTo(px + 4, py + 8 + g * 8);
+              ctx.bezierCurveTo(px + 85, py + 5 + g * 8, px + 170, py + 12 + g * 8, px + 250, py + 8 + g * 8);
+              ctx.stroke();
+            }
+          }
+          ctx.fillStyle = 'rgba(72,42,18,0.32)'; ctx.fillRect(0, r * rh, w, 2);
+        }
+      }, 6, 6),
+
+      wallpaperMint: makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#a7f3d0'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        for (let x = 0; x < w; x += 32) ctx.fillRect(x, 0, 12, h);
+        ctx.fillStyle = 'rgba(16,185,129,0.08)';
+        for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) {
+          ctx.beginPath(); ctx.arc(x + 16, y + 16, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }, 8, 3),
+
+      wallpaperCoral: makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#fecdd3'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(244,63,94,0.16)'; ctx.lineWidth = 3;
+        for (let i = -256; i < 512; i += 44) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 256, 256); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(i + 256, 0); ctx.lineTo(i, 256); ctx.stroke();
+        }
+      }, 7, 3),
+
+      wallpaperYellow: makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(234,179,8,0.22)';
+        for (let y = 16; y < h; y += 40) for (let x = 16; x < w; x += 40) {
+          ctx.beginPath(); ctx.arc(x + ((y / 40) % 2) * 20, y, 7, 0, Math.PI * 2); ctx.fill();
+        }
+      }, 7, 3),
+
+      wallpaperBlue: makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#bfdbfe'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(59,130,246,0.14)';
+        for (let x = 0; x < w; x += 48) ctx.fillRect(x, 0, 20, h);
+      }, 7, 3),
+
+      fabricRed: makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.09)';
+        for (let x = 0; x < w; x += 4) ctx.fillRect(x, 0, 1, h);
+      }, 4, 4),
+
+      rugBoho: makeTex(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 18; ctx.strokeRect(24, 24, w - 48, h - 48);
+        ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 10; ctx.strokeRect(56, 56, w - 112, h - 112);
+        ctx.fillStyle = '#38bdf8';
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.moveTo(w / 2, 100 + i * 52); ctx.lineTo(w / 2 + 120, 126 + i * 52);
+          ctx.lineTo(w / 2, 152 + i * 52); ctx.lineTo(w / 2 - 120, 126 + i * 52);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, 58, 0, Math.PI * 2); ctx.fill();
+      }, 1, 1),
+
+      cardboard: makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#c08552'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(110,65,30,0.14)';
+        for (let i = 0; i < 60; i++) ctx.fillRect(0, i * 4.5, w, 1.5);
+        ctx.fillStyle = '#e7d2b5'; ctx.fillRect(w * 0.44, 0, w * 0.12, h); // Packing tape
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(28, 34, 72, 46); // Shipping label
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(34, 44, 58, 5); ctx.fillRect(34, 54, 44, 4); ctx.fillRect(34, 64, 52, 8);
+      }, 1, 1),
+
+      art1: makeTex(256, 256, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#fb7185'); g.addColorStop(0.55, '#fde047'); g.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(178, 76, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(0, 220); ctx.lineTo(95, 115); ctx.lineTo(185, 220); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(110, 220); ctx.lineTo(195, 130); ctx.lineTo(256, 220); ctx.fill();
+      }, 1, 1),
+
+      art2: makeTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+        const cols = ['#ef4444', '#facc15', '#38bdf8', '#4ade80', '#f472b6'];
+        cols.forEach((c, i) => {
+          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(55 + i * 38, 128 + Math.sin(i * 1.4) * 45, 34, 0, Math.PI * 2); ctx.fill();
+        });
+      }, 1, 1),
+
+      vendingFront: makeTex(256, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(22, 34, w - 44, 240); // Display window
+        const drinkCols = ['#38bdf8', '#4ade80', '#facc15', '#fb7185', '#a855f7', '#f97316'];
+        for (let r = 0; r < 3; r++) {
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(22, 102 + r * 76, w - 44, 8);
+          for (let c = 0; c < 6; c++) {
+            ctx.fillStyle = drinkCols[(r * 2 + c) % drinkCols.length];
+            ctx.fillRect(32 + c * 32, 54 + r * 76, 20, 44);
+          }
+        }
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(28, 355, w - 56, 98); // Pickup slot
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(168, 294, 54, 40); // Glow panel
+      }, 1, 1)
+    };
+
+    // --- Architectural Japanese-Indie Living Room & Gallery ---
+    const ROOM_HALF = 17.5;
+    const worldPickables = [];
+    const solidBoxes = [];
+    const hidingSpots = [];
+
+    function registerPickable(mesh, colorHex, roughness = 0.7, metalness = 0.05) {
+      mesh.userData.propColor = new THREE.Color(colorHex);
+      mesh.userData.roughness = roughness;
+      mesh.userData.metalness = metalness;
+      worldPickables.push(mesh);
+      return mesh;
+    }
+
+    function addMesh(geo, mat, x, y, z, colHex, opts = {}) {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
-      if (opts.ry) m.rotation.y = opts.ry;
       if (opts.rx) m.rotation.x = opts.rx;
+      if (opts.ry) m.rotation.y = opts.ry;
+      if (opts.rz) m.rotation.z = opts.rz;
       m.castShadow = opts.castShadow !== false;
       m.receiveShadow = true;
-      m.userData.propColor = new THREE.Color(colorHex);
-      m.userData.roughness = mat.roughness;
-      m.userData.metalness = mat.metalness;
       scene.add(m);
-      worldPickables.push(m);
-      if (opts.collide) {
-        solidBoxes.push({ x, z, hx: opts.hx, hz: opts.hz, topY: opts.topY ?? (y + (opts.hy ?? 1)) });
-      }
+      registerPickable(m, colHex, mat.roughness ?? 0.7, mat.metalness ?? 0.05);
+      if (opts.collide) solidBoxes.push({ x, z, hx: opts.hx, hz: opts.hz, topY: opts.topY });
       return m;
     }
 
+    function buildDetailedPlant(x, z) {
+      // Ceramic ribbed pot + soil + curved multi-leaf Monstera fan!
+      const potMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.08 });
+      const soilMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.42, side: THREE.DoubleSide });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.38, side: THREE.DoubleSide });
+
+      addMesh(new THREE.CylinderGeometry(0.88, 0.62, 1.15, 20), potMat, x, 0.57, z, 0xd97706, { collide: true, hx: 0.85, hz: 0.85, topY: 1.15 });
+      addMesh(new THREE.TorusGeometry(0.88, 0.09, 10, 24), potMat, x, 1.12, z, 0xd97706, { rx: Math.PI / 2 });
+      addMesh(new THREE.CylinderGeometry(0.8, 0.8, 0.08, 16), soilMat, x, 1.12, z, 0x451a03);
+
+      // 11 layered organic leaves!
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * Math.PI * 2 + (i % 2) * 0.25;
+        const tier = i % 2;
+        const stemLen = 0.9 + tier * 0.55;
+        const g = new THREE.Group();
+        g.position.set(x, 1.14, z);
+        g.rotation.y = a;
+        g.rotation.z = 0.38 + tier * 0.32;
+
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, stemLen, 6), leafMat);
+        stem.position.y = stemLen / 2;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), tier ? leafMat2 : leafMat);
+        leaf.scale.set(0.85, 1.35, 0.14);
+        leaf.position.set(0, stemLen + 0.35, 0.12);
+        leaf.rotation.x = 0.55;
+        leaf.castShadow = true; leaf.receiveShadow = true;
+        registerPickable(leaf, tier ? 0x22c55e : 0x16a34a, 0.4, 0.02);
+        g.add(stem, leaf);
+        scene.add(g);
+      }
+      hidingSpots.push({ x: x + (x > 0 ? -1.45 : 1.45), y: 0, z, col: 0x16a34a, pose: 1, ry: Math.random() * 6 });
+    }
+
+    function buildTuftedSofa(x, z) {
+      const fabMat = new THREE.MeshStandardMaterial({ map: TEX.fabricRed, roughness: 0.85, metalness: 0.02 });
+      const woodLeg = new THREE.MeshStandardMaterial({ color: 0x5c3416, roughness: 0.55 });
+      // Base + 3 plush rounded seat cushions + 3 back cushions + rolled armrests + wooden legs!
+      addMesh(new THREE.BoxGeometry(7.2, 0.48, 2.5), fabMat, x, 0.52, z, 0xdc2626, { collide: true, hx: 3.6, hz: 1.25, topY: 1.05 });
+      [-2.15, 0, 2.15].forEach(ox => {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.42, 2.25), fabMat);
+        seat.position.set(x + ox, 0.92, z + 0.08);
+        seat.castShadow = true; seat.receiveShadow = true;
+        scene.add(seat); registerPickable(seat, 0xdc2626, 0.85, 0.02);
+
+        const back = new THREE.Mesh(new THREE.BoxGeometry(2.08, 1.28, 0.56), fabMat);
+        back.position.set(x + ox, 1.65, z - 0.95);
+        back.rotation.x = -0.14;
+        back.castShadow = true; back.receiveShadow = true;
+        scene.add(back); registerPickable(back, 0xdc2626, 0.85, 0.02);
+      });
+      // Armrests
+      [-3.45, 3.45].forEach(ax => {
+        addMesh(new THREE.BoxGeometry(0.55, 1.15, 2.5), fabMat, x + ax, 1.15, z, 0xdc2626);
+        addMesh(new THREE.CylinderGeometry(0.28, 0.28, 2.5, 12), fabMat, x + ax, 1.72, z, 0xdc2626, { rx: Math.PI / 2 });
+      });
+      // Wooden legs
+      [[-3.2, -1.0], [3.2, -1.0], [-3.2, 1.0], [3.2, 1.0]].forEach(([lx, lz]) => {
+        addMesh(new THREE.CylinderGeometry(0.10, 0.07, 0.32, 8), woodLeg, x + lx, 0.16, z + lz, 0x5c3416);
+      });
+      // Accent throw pillows
+      const p1 = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.82 });
+      const p2 = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.82 });
+      const pil1 = addMesh(new THREE.SphereGeometry(0.52, 16, 14), p1, x - 2.35, 1.45, z - 0.25, 0xfef08a);
+      pil1.scale.set(1.0, 0.95, 0.55); pil1.rotation.y = 0.35;
+      const pil2 = addMesh(new THREE.SphereGeometry(0.52, 16, 14), p2, x + 2.35, 1.45, z - 0.25, 0x38bdf8);
+      pil2.scale.set(1.0, 0.95, 0.55); pil2.rotation.y = -0.35;
+
+      hidingSpots.push({ x, y: 1.08, z: z + 0.1, col: 0xdc2626, pose: 1, ry: 0 });
+      hidingSpots.push({ x: x - 2.1, y: 1.08, z: z + 0.2, col: 0xfef08a, pose: 1, ry: 0.4 });
+    }
+
+    function buildBookshelf(x, z, ry = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z); g.rotation.y = ry;
+      const oakMat = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.62 });
+      const back = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4.6, 0.14), oakMat);
+      back.position.set(0, 2.3, -0.52); g.add(back);
+      [-2.15, 2.15].forEach(sx => {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.6, 1.2), oakMat);
+        side.position.set(sx, 2.3, 0); side.castShadow = true; g.add(side);
+      });
+      const bookCols = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6, 0xec4899, 0x0ea5e9, 0xf97316];
+      for (let s = 0; s < 5; s++) {
+        const sy = 0.25 + s * 1.05;
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.14, 1.15), oakMat);
+        shelf.position.set(0, sy, 0); shelf.castShadow = true; shelf.receiveShadow = true;
+        g.add(shelf); registerPickable(shelf, 0x854d0e, 0.62, 0.05);
+        if (s < 4) {
+          let bx = -1.9;
+          while (bx < 1.8) {
+            const bw = 0.16 + Math.random() * 0.12;
+            const bh = 0.62 + Math.random() * 0.24;
+            const col = bookCols[Math.floor(Math.random() * bookCols.length)];
+            const bm = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.78), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 }));
+            bm.position.set(bx + bw / 2, sy + 0.07 + bh / 2, 0.05);
+            bm.castShadow = true; g.add(bm); registerPickable(bm, col, 0.55, 0.05);
+            bx += bw + 0.03 + (Math.random() < 0.12 ? 0.35 : 0);
+          }
+        }
+      }
+      scene.add(g);
+      solidBoxes.push({ x, z, hx: ry ? 0.65 : 2.2, hz: ry ? 2.2 : 0.65, topY: 4.6 });
+    }
+
     function buildChameleonRoom() {
-      // 1) 따뜻한 우드 바닥 + 중앙 컬러 러그
-      addRoomProp(new THREE.BoxGeometry(ROOM_HALF * 2, 0.4, ROOM_HALF * 2), 0xdcb889, 0, -0.2, 0, { castShadow: false, roughness: 0.78 });
-      addRoomProp(new THREE.BoxGeometry(10, 0.06, 7), 0x3b82f6, 0, 0.03, 0, { castShadow: false, roughness: 0.95 });
-      addRoomProp(new THREE.BoxGeometry(6.5, 0.07, 4.2), 0xfbbf24, 0, 0.04, 0, { castShadow: false, roughness: 0.95 });
-      addRoomProp(new THREE.BoxGeometry(5.5, 0.06, 5.5), 0xf472b6, -11, 0.03, 9, { castShadow: false, roughness: 0.95 });
+      // 1) Warm Wood Plank Floor + Boho Patterned Rug
+      const floorMat = new THREE.MeshStandardMaterial({ map: TEX.woodFloor, roughness: 0.62, metalness: 0.04 });
+      addMesh(new THREE.BoxGeometry(ROOM_HALF * 2, 0.4, ROOM_HALF * 2), floorMat, 0, -0.2, 0, 0xc89b6e, { castShadow: false });
 
-      // 2) 4면 각기 다른 색상의 포인트 벽! (위장하기 꿀잼!)
-      addRoomProp(new THREE.BoxGeometry(ROOM_HALF * 2, 9, 0.8), 0x86efac, 0, 4.5, -ROOM_HALF, { castShadow: false }); // 민트 벽 (북)
-      addRoomProp(new THREE.BoxGeometry(ROOM_HALF * 2, 9, 0.8), 0xfda4af, 0, 4.5, ROOM_HALF, { castShadow: false });  // 코랄 핑크 벽 (남)
-      addRoomProp(new THREE.BoxGeometry(0.8, 9, ROOM_HALF * 2), 0xfde047, -ROOM_HALF, 4.5, 0, { castShadow: false }); // 머스타드 옐로우 벽 (서)
-      addRoomProp(new THREE.BoxGeometry(0.8, 9, ROOM_HALF * 2), 0x93c5fd, ROOM_HALF, 4.5, 0, { castShadow: false });  // 스카이 블루 벽 (동)
+      const rugMat = new THREE.MeshStandardMaterial({ map: TEX.rugBoho, roughness: 0.94 });
+      addMesh(new THREE.BoxGeometry(9.6, 0.05, 6.8), rugMat, 0, 0.025, 0.2, 0x1e3a8a, { castShadow: false });
 
-      // 3) 벽면 대형 컬러 액자 그림들 (벽에 딱 붙어서 그림인 척!)
-      const frames = [
-        { x: -6, y: 3.0, z: -ROOM_HALF + 0.5, col: 0xef4444, w: 4.5, h: 3.4 },
-        { x: 6,  y: 3.0, z: -ROOM_HALF + 0.5, col: 0x1e293b, w: 4.5, h: 3.4 },
-        { x: 0,  y: 2.6, z: ROOM_HALF - 0.5,  col: 0x6366f1, w: 5.2, h: 3.2 }
+      const pinkRug = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.95 });
+      addMesh(new THREE.CylinderGeometry(3.1, 3.1, 0.05, 36), pinkRug, -10.5, 0.025, 9.2, 0xf472b6, { castShadow: false });
+
+      // 2) Textured Accent Walls + White Baseboards + Crown Molding!
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42 });
+      const walls = [
+        { x: 0, z: -ROOM_HALF, sx: ROOM_HALF * 2, sz: 0.8, tex: TEX.wallpaperMint, col: 0xa7f3d0 },
+        { x: 0, z: ROOM_HALF,  sx: ROOM_HALF * 2, sz: 0.8, tex: TEX.wallpaperCoral, col: 0xfecdd3 },
+        { x: -ROOM_HALF, z: 0, sx: 0.8, sz: ROOM_HALF * 2, tex: TEX.wallpaperYellow, col: 0xfef08a },
+        { x: ROOM_HALF,  z: 0, sx: 0.8, sz: ROOM_HALF * 2, tex: TEX.wallpaperBlue, col: 0xbfdbfe }
       ];
-      frames.forEach(fr => {
-        addRoomProp(new THREE.BoxGeometry(fr.w, fr.h, 0.16), fr.col, fr.x, fr.y, fr.z, { castShadow: false });
+      walls.forEach(w => {
+        const wMat = new THREE.MeshStandardMaterial({ map: w.tex, roughness: 0.82 });
+        addMesh(new THREE.BoxGeometry(w.sx, 9.2, w.sz), wMat, w.x, 4.6, w.z, w.col, { castShadow: false });
+        // Crisp white baseboard
+        addMesh(new THREE.BoxGeometry(w.sx + 0.1, 0.48, w.sz + 0.18), trimMat, w.x, 0.24, w.z, 0xffffff, { castShadow: false });
       });
 
-      // 4) 대형 빨간 소파 + 쿠션들 (소파 색 칠하고 웅크리면 쿠션인 척!)
-      addRoomProp(new THREE.BoxGeometry(7.2, 1.1, 2.6), 0xe11d48, 0, 0.55, -8.5, { collide: true, hx: 3.6, hz: 1.3, topY: 1.1 });
-      addRoomProp(new THREE.BoxGeometry(7.2, 1.5, 0.6), 0xbe123c, 0, 1.65, -9.5, { collide: true, hx: 3.6, hz: 0.35, topY: 2.4 });
-      addRoomProp(new THREE.SphereGeometry(0.55, 14, 12), 0xfef08a, -2.2, 1.45, -8.6);
-      addRoomProp(new THREE.SphereGeometry(0.55, 14, 12), 0x38bdf8, 2.3, 1.45, -8.6);
-      hidingSpots.push({ x: 0, y: 1.1, z: -8.4, col: 0xe11d48, pose: 1, ry: 0 });
-      hidingSpots.push({ x: -2.2, y: 1.1, z: -8.1, col: 0xfef08a, pose: 1, ry: 0.4 });
+      // 3) Sunny Large Window on North Wall (pouring warm daylight!)
+      const winFrame = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+      const skyGlow = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+      addMesh(new THREE.BoxGeometry(6.8, 4.4, 0.16), skyGlow, 0, 4.6, -ROOM_HALF + 0.46, 0xe0f2fe, { castShadow: false });
+      addMesh(new THREE.BoxGeometry(7.2, 0.26, 0.32), winFrame, 0, 6.8, -ROOM_HALF + 0.52, 0xffffff);
+      addMesh(new THREE.BoxGeometry(7.2, 0.32, 0.42), winFrame, 0, 2.4, -ROOM_HALF + 0.56, 0xffffff);
+      [-3.45, 0, 3.45].forEach(wx => addMesh(new THREE.BoxGeometry(0.24, 4.5, 0.32), winFrame, wx, 4.6, -ROOM_HALF + 0.52, 0xffffff));
 
-      // 5) 거대 화분 & 둥근 덤불 (초록색 칠하고 웅크리기!)
-      const plants = [
-        [-14.5, -14.5], [14.5, -14.5], [-14.5, 14.5], [14.5, 14.5], [12.5, -2.5], [-12.5, -3.5]
-      ];
-      plants.forEach(([px, pz]) => {
-        addRoomProp(new THREE.CylinderGeometry(0.95, 0.72, 1.3, 14), 0xc2410c, px, 0.65, pz, { collide: true, hx: 0.9, hz: 0.9, topY: 1.3 });
-        addRoomProp(new THREE.SphereGeometry(1.45, 16, 14), 0x16a34a, px, 2.2, pz);
-        hidingSpots.push({ x: px + (px > 0 ? -1.4 : 1.4), y: 0, z: pz, col: 0x16a34a, pose: 1, ry: Math.random() * 6 });
+      // 4) Framed Modern Art Paintings
+      const frameWood = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.48 });
+      [
+        { x: -9.5, y: 4.1, z: -ROOM_HALF + 0.5, tex: TEX.art1, col: 0xfb7185 },
+        { x: 9.5,  y: 4.1, z: -ROOM_HALF + 0.5, tex: TEX.art2, col: 0x0f172a }
+      ].forEach(p => {
+        addMesh(new THREE.BoxGeometry(4.4, 3.4, 0.16), frameWood, p.x, p.y, p.z, 0x451a03, { castShadow: false });
+        addMesh(new THREE.BoxGeometry(3.9, 2.9, 0.20), new THREE.MeshStandardMaterial({ map: p.tex, roughness: 0.55 }), p.x, p.y, p.z + 0.02, p.col, { castShadow: false });
       });
 
-      // 6) 택배/나무 상자 더미 (갈색·주황 위장!)
-      const boxes = [
-        [-13.5, 4.5, 2.2, 2.0, 2.2, 0xb45309],
-        [-11.2, 5.2, 1.6, 1.3, 1.6, 0xd97706],
-        [13.0, 7.5, 2.4, 2.2, 2.4, 0x92400e],
-        [10.8, 8.6, 1.6, 1.4, 1.6, 0xb45309],
-        [-5.5, 12.0, 2.4, 1.8, 2.0, 0x0ea5e9]
-      ];
-      boxes.forEach(([x, z, w, h, d, col]) => {
-        addRoomProp(new THREE.BoxGeometry(w, h, d), col, x, h / 2, z, { collide: true, hx: w / 2, hz: d / 2, topY: h });
-        hidingSpots.push({ x: x + (x > 0 ? -1.8 : 1.8), y: 0, z, col, pose: 1, ry: Math.random() * 6 });
+      // 5) Detailed Tufted Sofa + Standing Floor Lamp + Bookshelf!
+      buildTuftedSofa(0, -8.8);
+      buildBookshelf(-16.5, -5.5, Math.PI / 2);
+
+      // Floor Lamp casting warm golden glow!
+      const brass = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.8 });
+      const shade = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfef08a, emissiveIntensity: 0.55, roughness: 0.6, side: THREE.DoubleSide });
+      addMesh(new THREE.CylinderGeometry(0.42, 0.48, 0.12, 18), brass, -10.5, 0.06, -8.8, 0xfbbf24);
+      addMesh(new THREE.CylinderGeometry(0.06, 0.06, 4.0, 10), brass, -10.5, 2.0, -8.8, 0xfbbf24);
+      addMesh(new THREE.CylinderGeometry(0.45, 0.85, 0.92, 20, 1, true), shade, -10.5, 4.15, -8.8, 0xfffbeb);
+
+      // 6) Coffee Table with Mug & Books!
+      const oak = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.52 });
+      addMesh(new THREE.BoxGeometry(4.4, 0.22, 2.4), oak, 0, 1.15, -3.5, 0x92400e, { collide: true, hx: 2.2, hz: 1.2, topY: 1.26 });
+      [[-1.9, -4.4], [1.9, -4.4], [-1.9, -2.6], [1.9, -2.6]].forEach(([lx, lz]) => {
+        addMesh(new THREE.CylinderGeometry(0.09, 0.07, 1.15, 10), oak, lx, 0.57, lz, 0x92400e);
+      });
+      addMesh(new THREE.CylinderGeometry(0.18, 0.16, 0.28, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 }), 0.9, 1.4, -3.5, 0x38bdf8);
+
+      // 7) 5 Detailed Multi-Leaf Monstera Potted Plants!
+      [[-14.2, -14.2], [14.2, -14.2], [-14.2, 14.2], [14.2, 14.2], [12.5, -1.5]].forEach(([px, pz]) => buildDetailedPlant(px, pz));
+
+      // 8) Textured Cardboard Boxes with Tape & Labels!
+      const boxMat = new THREE.MeshStandardMaterial({ map: TEX.cardboard, roughness: 0.86 });
+      [
+        [-13.0, 4.2, 2.1, 1.9, 2.1], [-10.8, 5.0, 1.5, 1.3, 1.5],
+        [12.6, 7.8, 2.3, 2.1, 2.3], [10.4, 8.8, 1.5, 1.35, 1.5]
+      ].forEach(([x, z, w, h, d]) => {
+        addMesh(new THREE.BoxGeometry(w, h, d), boxMat, x, h / 2, z, 0xc08552, { collide: true, hx: w / 2, hz: d / 2, topY: h });
+        hidingSpots.push({ x: x + (x > 0 ? -1.75 : 1.75), y: 0, z, col: 0xc08552, pose: 1, ry: Math.random() * 6 });
       });
 
-      // 7) 알록달록 요가볼 / 풍선 존 (공처럼 말기 `Ctrl` 최고 명당!!)
-      const balls = [
-        [8.5, -12.5, 0.95, 0xa855f7], [10.8, -11.5, 0.85, 0xec4899], [7.2, -10.8, 0.80, 0x14b8a6],
-        [-8.5, 10.5, 0.90, 0xf97316], [-10.5, 8.5, 0.85, 0xf472b6]
-      ];
-      balls.forEach(([bx, bz, r, col]) => {
-        addRoomProp(new THREE.SphereGeometry(r, 18, 16), col, bx, r, bz, { roughness: 0.28, metalness: 0.15 });
-        hidingSpots.push({ x: bx + 1.4, y: 0, z: bz + 0.6, col, pose: 1, ry: Math.random() * 6 });
+      // 9) Glossy Yoga Balls & Beanbags!
+      [
+        [8.5, -12.0, 0.92, 0xa855f7], [10.6, -11.0, 0.84, 0xec4899], [7.2, -10.4, 0.78, 0x14b8a6],
+        [-8.2, 10.6, 0.88, 0xf97316], [-10.4, 8.6, 0.82, 0xf472b6]
+      ].forEach(([bx, bz, r, col]) => {
+        const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.18, metalness: 0.12 });
+        addMesh(new THREE.SphereGeometry(r, 24, 20), m, bx, r, bz, col);
+        hidingSpots.push({ x: bx + 1.35, y: 0, z: bz + 0.55, col, pose: 1, ry: Math.random() * 6 });
       });
 
-      // 8) 중앙 테이블 + 의자 + 금속 자판기 (메탈릭 위장!)
-      addRoomProp(new THREE.BoxGeometry(4.6, 0.25, 2.8), 0x78350f, 0, 1.35, 5.2, { collide: true, hx: 2.3, hz: 1.4, topY: 1.5 });
-      [[-2.0, 4.0], [2.0, 4.0], [-2.0, 6.4], [2.0, 6.4]].forEach(([lx, lz]) => {
-        addRoomProp(new THREE.CylinderGeometry(0.12, 0.12, 1.35, 10), 0x451a03, lx, 0.67, lz);
-      });
-      // 금속 자판기 (동쪽 벽)
-      addRoomProp(new THREE.BoxGeometry(2.2, 4.4, 2.8), 0xef4444, ROOM_HALF - 1.7, 2.2, -7.5, { collide: true, hx: 1.1, hz: 1.4, topY: 4.4, roughness: 0.22, metalness: 0.65 });
-      addRoomProp(new THREE.BoxGeometry(2.2, 4.4, 2.8), 0x3b82f6, ROOM_HALF - 1.7, 2.2, -4.2, { collide: true, hx: 1.1, hz: 1.4, topY: 4.4, roughness: 0.22, metalness: 0.65 });
-      hidingSpots.push({ x: ROOM_HALF - 1.7, y: 0, z: -1.4, col: 0x93c5fd, pose: 3, ry: -Math.PI / 2 });
-      hidingSpots.push({ x: -ROOM_HALF + 1.1, y: 0, z: -9.5, col: 0xfde047, pose: 3, ry: Math.PI / 2 });
-      hidingSpots.push({ x: 0, y: 0, z: 0.5, col: 0xfbbf24, pose: 2, ry: 0.8 });
-      hidingSpots.push({ x: -11, y: 0, z: 9, col: 0xf472b6, pose: 2, ry: 1.2 });
+      // 10) Glowing Japanese Vending Machine (Metallic Red + Illuminated Window!)
+      const vendBody = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.24, metalness: 0.58 });
+      const vendFront = new THREE.MeshStandardMaterial({ map: TEX.vendingFront, emissiveMap: TEX.vendingFront, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.22, metalness: 0.45 });
+      addMesh(new THREE.BoxGeometry(2.0, 4.2, 2.6), vendBody, ROOM_HALF - 1.6, 2.1, -6.8, 0xef4444, { collide: true, hx: 1.0, hz: 1.3, topY: 4.2 });
+      addMesh(new THREE.PlaneGeometry(2.55, 4.15), vendFront, ROOM_HALF - 2.62, 2.1, -6.8, 0xef4444, { ry: -Math.PI / 2, castShadow: false });
+
+      // Extra hiding spots along walls & rugs
+      hidingSpots.push({ x: ROOM_HALF - 1.3, y: 0, z: 2.2, col: 0xbfdbfe, pose: 3, ry: -Math.PI / 2 });
+      hidingSpots.push({ x: -ROOM_HALF + 1.3, y: 0, z: 1.5, col: 0xfef08a, pose: 3, ry: Math.PI / 2 });
+      hidingSpots.push({ x: 0.5, y: 0, z: 1.2, col: 0x1e3a8a, pose: 2, ry: 0.7 });
+      hidingSpots.push({ x: -10.5, y: 0, z: 9.2, col: 0xf472b6, pose: 2, ry: 1.1 });
     }
     buildChameleonRoom();
 
-    // --- Paintable Articulated Chameleon Puppet (진짜 관절 + 512x512 직접 색칠 캔버스!) ---
+    // --- 3D Brush Preview Ring (Shows exact paint spot on body!) ---
+    const brushPreview = new THREE.Mesh(
+      new THREE.RingGeometry(0.08, 0.12, 24),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide, depthTest: false })
+    );
+    brushPreview.visible = false;
+    brushPreview.renderOrder = 99;
+    scene.add(brushPreview);
+
+    // --- Articulated Paintable Chameleon Character (1024x1024 Canvas + Blinking Eyes + Hands/Feet!) ---
     const POSES = [
-      { name: '🧍 기본 서기', short: '서기' },
-      { name: '🥚 웅크리기 (공 변신!)', short: '웅크리기' },
-      { name: '🛌 바닥에 납작 눕기', short: '납작 눕기' },
-      { name: '🙅 벽에 딱 붙기!', short: '벽 붙기' },
-      { name: '🧘 기둥/조각상 포즈', short: '조각상' }
+      { name: '🧍 기본 서기' },
+      { name: '🥚 웅크리기 (공/쿠션 변신!)' },
+      { name: '🛌 바닥에 납작 눕기' },
+      { name: '🙅 벽에 딱 붙기!' },
+      { name: '🧘 조각상/화분 포즈' }
     ];
 
     function createPaintableChameleon(isPlayer, startHex = 0xffffff) {
-      // 512x512 개인 전용 바디 페인트 캔버스!
       const canvas = document.createElement('canvas');
       canvas.width = 512; canvas.height = 512;
       const ctx = canvas.getContext('2d');
@@ -523,7 +797,7 @@
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       const bodyMat = new THREE.MeshStandardMaterial({
-        map: tex, roughness: 0.65, metalness: 0.05
+        map: tex, roughness: 0.68, metalness: 0.06
       });
 
       const root = new THREE.Group();
@@ -540,77 +814,87 @@
         return m;
       }
 
-      // 깔끔한 관절형 인체 구조! (Pelvis -> Torso -> Head + Arms + Legs)
       const pelvis = new THREE.Group();
-      pelvis.position.y = 0.82;
+      pelvis.position.y = 0.84;
       bodyPivot.add(pelvis);
 
       const torso = new THREE.Group();
       pelvis.add(torso);
-      mkPart(new THREE.CapsuleGeometry(0.28, 0.42, 10, 18), 0, 0.34, 0, torso);
+      mkPart(new THREE.CapsuleGeometry(0.28, 0.44, 14, 24), 0, 0.35, 0, torso);
 
-      // Head + 귀여운 카멜레온 눈 (위장 시 눈도 작게!)
+      // Head + Expressive Blinking Eyes + Cute Chameleon Crest
       const headPivot = new THREE.Group();
-      headPivot.position.y = 0.72;
+      headPivot.position.y = 0.74;
       torso.add(headPivot);
-      mkPart(new THREE.SphereGeometry(0.27, 18, 16), 0, 0.22, 0, headPivot);
+      mkPart(new THREE.SphereGeometry(0.28, 24, 20), 0, 0.23, 0, headPivot);
+      const crest = mkPart(new THREE.ConeGeometry(0.11, 0.24, 10), 0, 0.46, -0.06, headPivot);
+      crest.rotation.x = -0.45;
 
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-      const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-      lEye.position.set(-0.09, 0.24, 0.24);
-      const rEye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-      rEye.position.set(0.09, 0.24, 0.24);
-      headPivot.add(lEye, rEye);
+      const eyeGroup = new THREE.Group();
+      headPivot.add(eyeGroup);
+      const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+      const eyePupil = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      [-0.095, 0.095].forEach(ex => {
+        const ew = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), eyeWhite);
+        ew.position.set(ex, 0.25, 0.24);
+        const ep = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), eyePupil);
+        ep.position.set(ex, 0.25, 0.282);
+        eyeGroup.add(ew, ep);
+      });
 
-      // Left & Right Arms (Shoulder + Upper Arm + Forearm)
+      // Articulated Arms + Cute Rounded Hands
       function makeArm(side) {
         const sh = new THREE.Group();
-        sh.position.set(side * 0.36, 0.56, 0);
+        sh.position.set(side * 0.35, 0.56, 0);
         torso.add(sh);
-        mkPart(new THREE.CapsuleGeometry(0.095, 0.26, 8, 12), 0, -0.16, 0, sh);
+        mkPart(new THREE.CapsuleGeometry(0.092, 0.25, 10, 14), 0, -0.15, 0, sh);
         const el = new THREE.Group();
-        el.position.y = -0.34;
+        el.position.y = -0.33;
         sh.add(el);
-        mkPart(new THREE.CapsuleGeometry(0.085, 0.24, 8, 12), 0, -0.15, 0, el);
+        mkPart(new THREE.CapsuleGeometry(0.082, 0.22, 10, 14), 0, -0.14, 0, el);
+        mkPart(new THREE.SphereGeometry(0.095, 12, 10), 0, -0.30, 0, el); // Hand
         return { sh, el };
       }
-      const lArm = makeArm(-1);
-      const rArm = makeArm(1);
+      const lArm = makeArm(-1), rArm = makeArm(1);
 
-      // Left & Right Legs (Hip + Thigh + Shin)
+      // Articulated Legs + Cute Rounded Feet
       function makeLeg(side) {
         const hip = new THREE.Group();
         hip.position.set(side * 0.16, 0.0, 0);
         pelvis.add(hip);
-        mkPart(new THREE.CapsuleGeometry(0.115, 0.28, 8, 12), 0, -0.19, 0, hip);
+        mkPart(new THREE.CapsuleGeometry(0.112, 0.27, 10, 14), 0, -0.19, 0, hip);
         const knee = new THREE.Group();
         knee.position.y = -0.38;
         hip.add(knee);
-        mkPart(new THREE.CapsuleGeometry(0.10, 0.28, 8, 12), 0, -0.19, 0, knee);
+        mkPart(new THREE.CapsuleGeometry(0.096, 0.27, 10, 14), 0, -0.19, 0, knee);
+        const foot = mkPart(new THREE.SphereGeometry(0.115, 12, 10), 0, -0.38, 0.06, knee);
+        foot.scale.set(0.95, 0.65, 1.35);
         return { hip, knee };
       }
-      const lLeg = makeLeg(-1);
-      const rLeg = makeLeg(1);
+      const lLeg = makeLeg(-1), rLeg = makeLeg(1);
 
-      // Seeker Shotgun (only shown when acting as Seeker!)
+      // Detailed Seeker Shotgun
       const gun = new THREE.Group();
-      const gMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 });
-      const gBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.95), gMat);
-      gBar.position.set(0, -0.22, 0.32);
-      const gTip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.16), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-      gTip.position.set(0, -0.22, 0.78);
-      gun.add(gBar, gTip);
+      const gDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.72 });
+      const gWood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.55 });
+      const gBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.95, 10), gDark);
+      gBar.rotation.x = Math.PI / 2; gBar.position.set(0, -0.24, 0.42);
+      const gPump = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.36), gWood);
+      gPump.position.set(0, -0.29, 0.35);
+      const gStock = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.34), gWood);
+      gStock.position.set(0, -0.26, -0.05);
+      gun.add(gBar, gPump, gStock);
       gun.visible = false;
       rArm.el.add(gun);
 
       scene.add(root);
       return {
-        isPlayer, root, bodyPivot, pelvis, torso, headPivot, lArm, rArm, lLeg, rLeg, gun,
+        isPlayer, root, bodyPivot, pelvis, torso, headPivot, eyeGroup, lArm, rArm, lLeg, rLeg, gun,
         canvas, ctx, tex, bodyMat, paintMeshes,
         avgColor: new THREE.Color(startHex),
         vx: 0, vy: 0, vz: 0, grounded: true,
         poseIdx: 0, alive: true, isSeeker: false,
-        runPhase: Math.random() * 6, moveBlend: 0, recoil: 0,
+        runPhase: Math.random() * 6, recoil: 0, blinkCd: 2 + Math.random() * 3, stepSndCd: 0,
         aiTimer: 0, aiGoal: new THREE.Vector3()
       };
     }
@@ -631,75 +915,68 @@
       computeAverageBodyColor(ch);
     }
 
-    // --- Smooth Articulated Pose & Walk Animation (메챠 카멜레온식 깔끔한 관절 모션!) ---
     function lerp(a, b, t) { return a + (b - a) * t; }
     function updateChameleonPose(ch, dt, speedRatio) {
-      const k = Math.min(1, dt * 14);
+      const k = Math.min(1, dt * 15);
       const moving = speedRatio > 0.05 && ch.grounded;
 
-      // 목표 관절 각도
-      let pY = 0.82, bpRotX = 0, bpY = 0, bpScale = 1;
+      // Natural blinking
+      ch.blinkCd -= dt;
+      if (ch.blinkCd <= 0) ch.blinkCd = 2.6 + Math.random() * 3.0;
+      ch.eyeGroup.scale.y = ch.blinkCd < 0.11 ? 0.12 : 1.0;
+
+      let pY = 0.84, bpRotX = 0, bpY = 0, bpRotZ = 0;
       let tRotX = 0, tRotY = 0, hRotX = 0;
-      let lShX = 0, lShZ = 0.14, lElX = -0.15;
-      let rShX = 0, rShZ = -0.14, rElX = -0.15;
+      let lShX = 0, lShZ = 0.14, lElX = -0.18;
+      let rShX = 0, rShZ = -0.14, rElX = -0.18;
       let lHipX = 0, lKneeX = 0, rHipX = 0, rKneeX = 0;
 
       if (ch.isSeeker) {
-        // 술래 샷건 조준 자세!
-        rShX = -1.35 - ch.recoil * 0.45; rElX = -0.25;
-        lShX = -1.15 - ch.recoil * 0.35; lShZ = -0.35; lElX = -0.45;
+        rShX = -1.38 - ch.recoil * 0.45; rElX = -0.22;
+        lShX = -1.18 - ch.recoil * 0.35; lShZ = -0.35; lElX = -0.45;
       }
 
       if (moving && ch.poseIdx === 0) {
-        // 경쾌하고 자연스러운 2족 보행 달리기!
-        ch.runPhase += dt * (ch.isSeeker ? 12.5 : 13.5);
+        ch.runPhase += dt * (ch.isSeeker ? 12.5 : 13.8);
         const s = Math.sin(ch.runPhase), c = Math.cos(ch.runPhase);
-        pY = 0.82 + Math.abs(c) * 0.11;
-        tRotX = 0.16;
-        tRotY = s * 0.18;
-        lHipX = s * 0.85;  lKneeX = Math.max(0, -c * 0.95);
-        rHipX = -s * 0.85; rKneeX = Math.max(0, c * 0.95);
+        pY = 0.84 + Math.abs(c) * 0.12;
+        bpRotZ = s * 0.065;
+        tRotX = 0.16; tRotY = s * 0.20;
+        lHipX = s * 0.88;  lKneeX = Math.max(0, -c * 1.0);
+        rHipX = -s * 0.88; rKneeX = Math.max(0, c * 1.0);
         if (!ch.isSeeker) {
-          lShX = -s * 0.8; lElX = -0.45 - Math.max(0, s) * 0.4;
-          rShX = s * 0.8;  rElX = -0.45 - Math.max(0, -s) * 0.4;
+          lShX = -s * 0.82; lElX = -0.45 - Math.max(0, s) * 0.42;
+          rShX = s * 0.82;  rElX = -0.45 - Math.max(0, -s) * 0.42;
+        }
+        if (ch.isPlayer) {
+          ch.stepSndCd -= dt;
+          if (ch.stepSndCd <= 0) { ch.stepSndCd = 0.28; SND.step(); }
         }
       } else if (!ch.grounded) {
-        // 점프 공중 자세
-        lHipX = -0.55; lKneeX = 0.85;
+        lHipX = -0.55; lKneeX = 0.9;
         rHipX = 0.25;  rKneeX = 0.55;
-        if (!ch.isSeeker) { lShX = -2.2; rShX = -2.2; }
+        if (!ch.isSeeker) { lShX = -2.25; rShX = -2.25; }
       } else if (ch.poseIdx === 1) {
-        // 🥚 웅크리기 (공/쿠션/화분처럼 동그랗게 말기!)
-        pY = 0.44; tRotX = 0.95; hRotX = -0.35;
-        lHipX = -1.45; lKneeX = 2.15;
-        rHipX = -1.45; rKneeX = 2.15;
-        lShX = -1.1; lShZ = -0.25; lElX = -1.35;
-        rShX = -1.1; rShZ = 0.25;  rElX = -1.35;
+        pY = 0.44; tRotX = 0.98; hRotX = -0.38;
+        lHipX = -1.48; lKneeX = 2.18;
+        rHipX = -1.48; rKneeX = 2.18;
+        lShX = -1.15; lShZ = -0.25; lElX = -1.35;
+        rShX = -1.15; rShZ = 0.25;  rElX = -1.35;
       } else if (ch.poseIdx === 2) {
-        // 🛌 바닥에 납작 눕기 (러그/바닥 위장!)
-        bpRotX = -Math.PI / 2;
-        bpY = 0.26;
-        lShX = -2.95; lShZ = 0.15;
-        rShX = -2.95; rShZ = -0.15;
+        bpRotX = -Math.PI / 2; bpY = 0.27;
+        lShX = -2.95; lShZ = 0.15; rShX = -2.95; rShZ = -0.15;
       } else if (ch.poseIdx === 3) {
-        // 🙅 벽에 딱 붙기 (만세 + 일자!)
-        pY = 0.82;
-        lShX = -3.05; lShZ = 0.25;
-        rShX = -3.05; rShZ = -0.25;
+        pY = 0.84; lShX = -3.05; lShZ = 0.22; rShX = -3.05; rShZ = -0.22;
       } else if (ch.poseIdx === 4) {
-        // 🧘 조각상/기둥 포즈
-        pY = 0.56;
-        lHipX = -1.25; lKneeX = 1.65;
-        rHipX = -1.25; rKneeX = 1.65;
-        lShX = -0.6; lShZ = 0.65; lElX = -1.2;
-        rShX = -0.6; rShZ = -0.65; rElX = -1.2;
+        pY = 0.58; lHipX = -1.25; lKneeX = 1.65; rHipX = -1.25; rKneeX = 1.65;
+        lShX = -0.6; lShZ = 0.65; lElX = -1.2; rShX = -0.6; rShZ = -0.65; rElX = -1.2;
       } else {
-        // 부드러운 대기 숨쉬기
-        pY = 0.82 + Math.sin(time * 3.2 + ch.runPhase) * 0.025;
+        pY = 0.84 + Math.sin(time * 3.4 + ch.runPhase) * 0.024;
       }
 
       ch.pelvis.position.y = lerp(ch.pelvis.position.y, pY, k);
       ch.bodyPivot.rotation.x = lerp(ch.bodyPivot.rotation.x, bpRotX, k);
+      ch.bodyPivot.rotation.z = lerp(ch.bodyPivot.rotation.z, bpRotZ, k);
       ch.bodyPivot.position.y = lerp(ch.bodyPivot.position.y, bpY, k);
       ch.torso.rotation.x = lerp(ch.torso.rotation.x, tRotX, k);
       ch.torso.rotation.y = lerp(ch.torso.rotation.y, tRotY, k);
@@ -718,41 +995,35 @@
     }
 
     // --- Game State ---
-    let gamePhase = 'start'; // start | prep | hunt | over
-    let playerRole = 'hider'; // 'hider' | 'seeker'
+    let gamePhase = 'start';
+    let playerRole = 'hider';
     let phaseTimer = 0;
-    let paintMode = false;
-    let eyedropMode = false;
-    let brushColor = '#ef4444';
+    let paintMode = false, eyedropMode = false;
+    let brushColor = '#dc2626';
     let isPaintingDrag = false;
     let paintOrbitDrag = { active: false, lastX: 0, lastY: 0 };
 
-    let camYaw = 0, camPitch = 0.35, camDist = 6.2;
-    let paintCamYaw = Math.PI, paintCamPitch = 0.25;
+    let camYaw = 0, camPitch = 0.30, camDist = 6.0;
+    let paintCamYaw = Math.PI, paintCamPitch = 0.22;
     let isPointerLocked = false;
     const keys = {};
-    let characters = [];
-    let playerCh = null;
-    let seekerCh = null;
-    let fxList = [];
+    let characters = [], playerCh = null, seekerCh = null, fxList = [];
 
-    // Palette Swatches
-    const SWATCHES = ['#ef4444','#f97316','#fde047','#86efac','#16a34a','#38bdf8','#3b82f6','#6366f1','#a855f7','#f472b6','#dcb889','#b45309','#1e293b','#ffffff'];
+    const SWATCHES = ['#dc2626','#f97316','#fef08a','#a7f3d0','#16a34a','#bfdbfe','#1e3a8a','#8b5cf6','#a855f7','#f472b6','#c89b6e','#c08552','#1e293b','#ffffff'];
     function setBrushColor(hex) {
       brushColor = hex;
       curColorDot.style.background = hex;
       colorPicker.value = hex;
+      brushPreview.material.color.set(hex);
       document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('sel', s.dataset.col === hex));
     }
     SWATCHES.forEach(col => {
       const b = document.createElement('button');
-      b.className = 'swatch';
-      b.dataset.col = col;
-      b.style.background = col;
+      b.className = 'swatch'; b.dataset.col = col; b.style.background = col;
       b.addEventListener('click', () => { setBrushColor(col); eyedropMode = false; eyedropBtn.classList.remove('on'); });
       swatchRow.appendChild(b);
     });
-    setBrushColor('#ef4444');
+    setBrushColor('#dc2626');
     colorPicker.addEventListener('input', e => setBrushColor(e.target.value));
     metalSlider.addEventListener('input', () => { if (playerCh) playerCh.bodyMat.metalness = Number(metalSlider.value) / 100; });
     roughSlider.addEventListener('input', () => { if (playerCh) playerCh.bodyMat.roughness = Number(roughSlider.value) / 100; });
@@ -779,11 +1050,12 @@
       paintPanel.classList.toggle('hidden', !paintMode);
       btnPaint.classList.toggle('active', paintMode);
       crosshair.classList.toggle('hidden', paintMode);
+      if (!paintMode) brushPreview.visible = false;
       if (paintMode) {
         exitLock();
         lockBanner.classList.add('hidden');
         paintCamYaw = playerCh.root.rotation.y;
-        paintCamPitch = 0.22;
+        paintCamPitch = 0.20;
         showToast('🎨 내 몸에 좌클릭으로 칠하기! (Space: 3D 스포이드)');
       } else {
         requestLock();
@@ -796,7 +1068,6 @@
       SND.pose();
       showToast(`🤸 포즈: ${POSES[playerCh.poseIdx].name}`);
     }
-
     function toggleCrouch() {
       if (!playerCh || playerRole !== 'hider' || !playerCh.alive) return;
       playerCh.poseIdx = playerCh.poseIdx === 1 ? 0 : 1;
@@ -804,9 +1075,25 @@
       showToast(playerCh.poseIdx === 1 ? '🥚 웅크리기! (크기 최소화!)' : '🧍 일어서기');
     }
 
-    // --- 3D Raycaster for Direct Body Painting & 3D Eyedropper! ---
     const raycaster = new THREE.Raycaster();
     const mouseNdc = new THREE.Vector2();
+
+    function updateBrushPreview(cx, cy) {
+      if (!paintMode || !playerCh || eyedropMode) { brushPreview.visible = false; return; }
+      mouseNdc.x = (cx / window.innerWidth) * 2 - 1;
+      mouseNdc.y = -(cy / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouseNdc, camera);
+      const hits = raycaster.intersectObjects(playerCh.paintMeshes, false);
+      if (hits.length > 0) {
+        brushPreview.visible = true;
+        brushPreview.position.copy(hits[0].point);
+        brushPreview.lookAt(camera.position);
+        const sc = Number(brushSizeEl.value) / 28;
+        brushPreview.scale.setScalar(sc);
+      } else {
+        brushPreview.visible = false;
+      }
+    }
 
     function paintAtClientPos(cx, cy) {
       if (!playerCh) return;
@@ -816,21 +1103,16 @@
       const hits = raycaster.intersectObjects(playerCh.paintMeshes, false);
       if (hits.length > 0 && hits[0].uv) {
         const uv = hits[0].uv;
-        const px = uv.x * 512;
-        const py = (1 - uv.y) * 512;
+        const px = uv.x * 512, py = (1 - uv.y) * 512;
         const r = Number(brushSizeEl.value);
         const ctx = playerCh.ctx;
-        const grad = ctx.createRadialGradient(px, py, r * 0.35, px, py, r);
+        const grad = ctx.createRadialGradient(px, py, r * 0.4, px, py, r);
         grad.addColorStop(0, brushColor);
         grad.addColorStop(1, brushColor + '00');
         ctx.fillStyle = brushColor;
-        ctx.beginPath();
-        ctx.arc(px, py, r * 0.72, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, r * 0.72, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
         playerCh.tex.needsUpdate = true;
         computeAverageBodyColor(playerCh);
         if (Math.random() < 0.35) SND.spray();
@@ -847,10 +1129,10 @@
         const hex = '#' + obj.userData.propColor.getHexString();
         setBrushColor(hex);
         if (playerCh) {
-          roughSlider.value = Math.round((obj.userData.roughness ?? 0.7) * 100);
-          metalSlider.value = Math.round((obj.userData.metalness ?? 0.05) * 100);
-          playerCh.bodyMat.roughness = obj.userData.roughness ?? 0.7;
-          playerCh.bodyMat.metalness = obj.userData.metalness ?? 0.05;
+          roughSlider.value = Math.round((obj.userData.roughness ?? 0.68) * 100);
+          metalSlider.value = Math.round((obj.userData.metalness ?? 0.06) * 100);
+          playerCh.bodyMat.roughness = obj.userData.roughness ?? 0.68;
+          playerCh.bodyMat.metalness = obj.userData.metalness ?? 0.06;
         }
         SND.eyedrop();
         eyedropMode = false;
@@ -859,28 +1141,24 @@
       }
     }
 
-    // --- Camouflage Score Calculation (주변 물체 색과 내 몸 색 비교!) ---
     function evaluateCamoScore(ch) {
       let bestSim = 0;
       const p = ch.root.position;
       for (const obj of worldPickables) {
-        const d = obj.position.distanceTo(p);
-        if (d < 8.5) {
+        if (obj.position.distanceTo(p) < 8.5) {
           const c = obj.userData.propColor;
           const distCol = Math.hypot(ch.avgColor.r - c.r, ch.avgColor.g - c.g, ch.avgColor.b - c.b);
           const sim = Math.max(0, 1 - distCol / 1.15);
           if (sim > bestSim) bestSim = sim;
         }
       }
-      // 포즈 보너스 (웅크리기/눕기/벽붙기면 위장률 UP!)
       const poseBonus = ch.poseIdx === 0 ? 0.0 : (ch.poseIdx === 1 ? 0.24 : 0.18);
       const speedPen = Math.hypot(ch.vx, ch.vz) > 0.5 ? -0.45 : 0;
       return Math.max(5, Math.min(99, Math.round((bestSim * 0.80 + poseBonus + speedPen) * 100)));
     }
 
-    // --- Seeker Shotgun Fire! ---
-    function spawnShotFX(origin, target, hitChameleon) {
-      const geo = new THREE.SphereGeometry(hitChameleon ? 0.45 : 0.18, 10, 10);
+    function spawnShotFX(target, hitChameleon) {
+      const geo = new THREE.SphereGeometry(hitChameleon ? 0.45 : 0.16, 12, 10);
       const mat = new THREE.MeshBasicMaterial({ color: hitChameleon ? 0xfde047 : 0x38bdf8, transparent: true, opacity: 0.95 });
       const m = new THREE.Mesh(geo, mat);
       m.position.copy(target);
@@ -892,7 +1170,6 @@
       if (playerRole !== 'seeker' || gamePhase !== 'hunt' || !playerCh) return;
       playerCh.recoil = 1.0;
       SND.shotgun();
-
       raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hiders = characters.filter(c => !c.isSeeker && c.alive);
       const hiderMeshes = hiders.flatMap(h => h.paintMeshes.map(m => ({ m, owner: h })));
@@ -903,13 +1180,10 @@
         if (hitObj && hitObj.owner.alive) {
           const target = hitObj.owner;
           target.alive = false;
-          // 들키면 하얗게 변하면서 뿅! 튀어오름!
           fillBodyColor(target, '#ffffff');
-          target.poseIdx = 0;
-          target.vy = 11.5;
-          target.grounded = false;
+          target.poseIdx = 0; target.vy = 11.5; target.grounded = false;
           SND.found();
-          spawnShotFX(camera.position, hits[0].point, true);
+          spawnShotFX(hits[0].point, true);
           const left = characters.filter(c => !c.isSeeker && c.alive).length;
           showToast(`🎯 명중!! 카멜레온 1마리 검거!! (남은 ${left}마리)`);
           checkRoundOver();
@@ -917,26 +1191,22 @@
         }
       }
       const wHits = raycaster.intersectObjects(worldPickables, false);
-      if (wHits.length > 0) spawnShotFX(camera.position, wHits[0].point, false);
+      if (wHits.length > 0) spawnShotFX(wHits[0].point, false);
       SND.miss();
     }
 
-    // --- Start / Reset Round ---
     function clearCharacters() {
-      characters.forEach(c => scene.remove(c.root));
-      characters = [];
-      fxList.forEach(f => scene.remove(f.mesh));
-      fxList = [];
-      playerCh = null;
-      seekerCh = null;
+      characters.forEach(c => scene.remove(c.root)); characters = [];
+      fxList.forEach(f => scene.remove(f.mesh)); fxList = [];
+      playerCh = null; seekerCh = null;
     }
 
     function startMatch(role) {
       initAudio();
       clearCharacters();
       playerRole = role;
-      paintMode = false;
-      eyedropMode = false;
+      paintMode = false; eyedropMode = false;
+      brushPreview.visible = false;
       paintPanel.classList.add('hidden');
       startOverlay.classList.add('hidden');
       resultOverlay.classList.add('hidden');
@@ -947,20 +1217,17 @@
       const spots = [...hidingSpots].sort(() => Math.random() - 0.5);
 
       if (role === 'hider') {
-        gamePhase = 'prep';
-        phaseTimer = 45;
+        gamePhase = 'prep'; phaseTimer = 45;
         rolePill.textContent = '🦎 카멜레온 (숨기!)';
         skipPrepBtn.classList.remove('hidden');
         camoMeter.classList.remove('hidden');
         quickBar.classList.remove('hidden');
         hintBox.innerHTML = '<b>이동:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>웅크리기:</b> Ctrl<br><b>색칠 모드:</b> F &nbsp;|&nbsp; <b>포즈 변경:</b> R &nbsp;|&nbsp; <b>휘파람 도발:</b> T';
 
-        // Player (새하얀 카멜레온 시작!)
         playerCh = createPaintableChameleon(true, 0xffffff);
-        playerCh.root.position.set(0, 0, 12);
+        playerCh.root.position.set(0, 0, 10.5);
         characters.push(playerCh);
 
-        // AI 카멜레온 동료 4마리 (알아서 명당 찾아 색칠 + 포즈!)
         for (let i = 0; i < 4; i++) {
           const sp = spots[i % spots.length];
           const ai = createPaintableChameleon(false, sp.col);
@@ -970,38 +1237,30 @@
           characters.push(ai);
         }
 
-        // AI 술래 (준비 시간엔 대기, 탐색 시작되면 출동!)
-        seekerCh = createPaintableChameleon(false, 0x0f172a);
-        seekerCh.isSeeker = true;
-        seekerCh.gun.visible = true;
-        seekerCh.root.position.set(0, 0, -15);
-        seekerCh.root.visible = false;
+        seekerCh = createPaintableChameleon(false, 0x1e293b);
+        seekerCh.isSeeker = true; seekerCh.gun.visible = true;
+        seekerCh.root.position.set(0, 0, -14.5); seekerCh.root.visible = false;
         characters.push(seekerCh);
-
         showToast('🎨 F를 눌러 주변 색으로 내 몸을 칠하고 숨으세요!');
       } else {
-        // 🔫 술래 (헌터) 모드: 방 안에 완벽하게 색칠하고 숨은 카멜레온 6마리 찾기!!
-        gamePhase = 'hunt';
-        phaseTimer = 75;
+        gamePhase = 'hunt'; phaseTimer = 75;
         rolePill.textContent = '🔫 술래 (헌터!)';
         skipPrepBtn.classList.add('hidden');
         camoMeter.classList.add('hidden');
         quickBar.classList.add('hidden');
         hintBox.innerHTML = '<b>이동:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>샷건 발사:</b> 좌클릭<br><b>시점:</b> 마우스 이동 (ESC 해제) &nbsp;|&nbsp; 수상한 색깔·모양을 쏘세요!';
 
-        playerCh = createPaintableChameleon(true, 0x0f172a);
-        playerCh.isSeeker = true;
-        playerCh.gun.visible = true;
-        playerCh.root.position.set(0, 0, 14);
+        playerCh = createPaintableChameleon(true, 0x1e293b);
+        playerCh.isSeeker = true; playerCh.gun.visible = true;
+        playerCh.root.position.set(0, 0, 12.5);
         seekerCh = playerCh;
         characters.push(playerCh);
 
         for (let i = 0; i < 6; i++) {
           const sp = spots[i % spots.length];
           const ai = createPaintableChameleon(false, sp.col);
-          // 약간의 개성 있는 무늬 한 방울 추가!
-          ai.ctx.fillStyle = '#' + new THREE.Color(sp.col).offsetHSL(0, 0, -0.06).getHexString();
-          ai.ctx.fillRect(0, 220, 512, 80);
+          ai.ctx.fillStyle = '#' + new THREE.Color(sp.col).offsetHSL(0, 0, -0.05).getHexString();
+          ai.ctx.fillRect(0, 220, 512, 72);
           ai.tex.needsUpdate = true;
           ai.root.position.set(sp.x, sp.y, sp.z);
           ai.root.rotation.y = sp.ry;
@@ -1011,19 +1270,18 @@
         showToast('🔫 방 안에 색칠하고 숨은 카멜레온 6마리를 다 찾아내세요!');
       }
 
-      camYaw = 0; camPitch = 0.28;
+      camYaw = 0; camPitch = 0.26;
       requestLock();
     }
 
     function beginHuntPhase() {
       if (gamePhase !== 'prep') return;
       if (paintMode) togglePaintMode(false);
-      gamePhase = 'hunt';
-      phaseTimer = 50;
+      gamePhase = 'hunt'; phaseTimer = 50;
       skipPrepBtn.classList.add('hidden');
       if (seekerCh) {
         seekerCh.root.visible = true;
-        seekerCh.root.position.set(0, 0, -14.5);
+        seekerCh.root.position.set(0, 0, -14.2);
         seekerCh.aiGoal.set(0, 0, 0);
       }
       SND.shotgun();
@@ -1037,16 +1295,11 @@
         : `남은 카멜레온 ${aliveHiders.length} / 6`;
 
       if (playerRole === 'hider') {
-        if (!playerCh.alive) {
-          endRound(false, '🔫 술래에게 들켰습니다!!', '다음 판엔 3D 스포이드(Space) + 웅크리기(Ctrl)로 감쪽같이 숨어보세요!');
-        } else if (gamePhase === 'hunt' && phaseTimer <= 0) {
-          endRound(true, '🦎 완벽한 위장!! 끝까지 생존 성공!!', `최종 위장률 ${evaluateCamoScore(playerCh)}%로 술래를 감쪽같이 속였습니다!`);
-        }
+        if (!playerCh.alive) endRound(false, '🔫 술래에게 들켰습니다!!', '다음 판엔 3D 스포이드(Space) + 웅크리기(Ctrl)로 감쪽같이 숨어보세요!');
+        else if (gamePhase === 'hunt' && phaseTimer <= 0) endRound(true, '🦎 완벽한 위장!! 끝까지 생존 성공!!', `최종 위장률 ${evaluateCamoScore(playerCh)}%로 술래를 감쪽같이 속였습니다!`);
       } else {
-        if (aliveHiders.length === 0) {
-          endRound(true, '🏆 올킬!! 카멜레온 6마리 전부 검거!!', `남은 시간 ${Math.ceil(phaseTimer)}초 만에 완벽하게 찾아냈습니다!`);
-        } else if (phaseTimer <= 0) {
-          // 정답 공개: 못 찾은 카멜레온 하얗게 공개!
+        if (aliveHiders.length === 0) endRound(true, '🏆 올킬!! 카멜레온 6마리 전부 검거!!', `남은 시간 ${Math.ceil(phaseTimer)}초 만에 완벽하게 찾아냈습니다!`);
+        else if (phaseTimer <= 0) {
           aliveHiders.forEach(h => { fillBodyColor(h, '#fde047'); h.poseIdx = 0; });
           endRound(false, `⏰ 시간 초과! ${aliveHiders.length}마리를 못 찾았어요!`, '색칠하고 웅크린 카멜레온들이 감쪽같이 숨어 있었습니다!');
         }
@@ -1061,12 +1314,10 @@
       lockBanner.classList.add('hidden');
       resBadge.textContent = win ? 'VICTORY! 🎉' : 'ROUND OVER';
       resBadge.style.background = win ? '#4ade80' : '#fb7185';
-      resTitle.textContent = title;
-      resSub.textContent = sub;
+      resTitle.textContent = title; resSub.textContent = sub;
       resultOverlay.classList.remove('hidden');
     }
 
-    // --- UI Events ---
     document.getElementById('playHiderBtn').addEventListener('click', () => startMatch('hider'));
     document.getElementById('playSeekerBtn').addEventListener('click', () => startMatch('seeker'));
     document.getElementById('replayHiderBtn').addEventListener('click', () => startMatch('hider'));
@@ -1081,7 +1332,7 @@
     eyedropBtn.addEventListener('click', () => {
       eyedropMode = !eyedropMode;
       eyedropBtn.classList.toggle('on', eyedropMode);
-      showToast(eyedropMode ? '💧 배경 벽이나 소파를 클릭해 색을 따오세요!' : '🎨 일반 붓 모드');
+      showToast(eyedropMode ? '💧 배경 벽·소파·화분을 클릭해 색을 따오세요!' : '🎨 일반 붓 모드');
     });
     fillAllBtn.addEventListener('click', () => {
       if (playerCh) { fillBodyColor(playerCh, brushColor); SND.spray(); showToast('🪣 몸 전체 칠하기 완료!'); }
@@ -1092,28 +1343,21 @@
     paintPoseBtn.addEventListener('click', () => cyclePose());
     closePaintBtn.addEventListener('click', () => togglePaintMode(false));
 
-    // --- Keyboard & Mouse Controls ---
     window.addEventListener('keydown', e => {
       const c = e.code;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
       keys[c] = true;
       if (gamePhase !== 'prep' && gamePhase !== 'hunt') return;
-
       if (c === 'KeyF' && playerRole === 'hider') { togglePaintMode(); return; }
       if (c === 'KeyR' && playerRole === 'hider') { cyclePose(); return; }
       if ((c === 'ControlLeft' || c === 'ControlRight') && playerRole === 'hider') { toggleCrouch(); return; }
       if ((c === 'KeyT' || c === 'Digit1') && playerRole === 'hider') { SND.whistle(); showToast('🎵 휘파람 도발!!'); return; }
       if (c === 'Space' && paintMode) {
-        eyedropMode = true;
-        eyedropBtn.classList.add('on');
-        showToast('💧 3D 스포이드 ON! 배경 물체를 클릭하세요!');
-        return;
+        eyedropMode = true; eyedropBtn.classList.add('on');
+        showToast('💧 3D 스포이드 ON! 배경 물체를 클릭하세요!'); return;
       }
       if (c === 'Space' && !paintMode && playerCh && playerCh.grounded) {
-        playerCh.vy = 11.2;
-        playerCh.grounded = false;
-        playerCh.poseIdx = 0;
-        SND.jump();
+        playerCh.vy = 11.4; playerCh.grounded = false; playerCh.poseIdx = 0; SND.jump();
       }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1122,23 +1366,19 @@
       if (gamePhase !== 'prep' && gamePhase !== 'hunt') return;
       initAudio();
       if (paintMode) {
-        if (e.button === 2) {
-          paintOrbitDrag.active = true;
-          paintOrbitDrag.lastX = e.clientX; paintOrbitDrag.lastY = e.clientY;
-        } else if (e.button === 0) {
+        if (e.button === 2) { paintOrbitDrag.active = true; paintOrbitDrag.lastX = e.clientX; paintOrbitDrag.lastY = e.clientY; }
+        else if (e.button === 0) {
           if (eyedropMode) eyedropAtClientPos(e.clientX, e.clientY);
           else { isPaintingDrag = true; paintAtClientPos(e.clientX, e.clientY); }
         }
         return;
       }
-      if (!isPointerLocked && e.button === 0) {
-        requestLock();
-      } else if (e.button === 0 && playerRole === 'seeker') {
-        seekerShoot();
-      }
+      if (!isPointerLocked && e.button === 0) requestLock();
+      else if (e.button === 0 && playerRole === 'seeker') seekerShoot();
     });
     window.addEventListener('mousemove', e => {
       if (paintMode) {
+        updateBrushPreview(e.clientX, e.clientY);
         if (isPaintingDrag) paintAtClientPos(e.clientX, e.clientY);
         if (paintOrbitDrag.active) {
           paintCamYaw -= (e.clientX - paintOrbitDrag.lastX) * 0.008;
@@ -1154,25 +1394,21 @@
     });
     window.addEventListener('pointerup', () => { isPaintingDrag = false; paintOrbitDrag.active = false; });
     window.addEventListener('wheel', e => {
-      if (!paintMode) camDist = Math.max(3.2, Math.min(12.5, camDist + e.deltaY * 0.006));
+      if (!paintMode) camDist = Math.max(3.2, Math.min(12.0, camDist + e.deltaY * 0.006));
     }, { passive: true });
     window.addEventListener('contextmenu', e => e.preventDefault());
 
-    // --- Collision Helper ---
     function resolveWorldCollision(ch) {
       const lim = ROOM_HALF - 0.9;
       ch.root.position.x = Math.max(-lim, Math.min(lim, ch.root.position.x));
       ch.root.position.z = Math.max(-lim, Math.min(lim, ch.root.position.z));
       let floorY = 0;
       for (const b of solidBoxes) {
-        const dx = ch.root.position.x - b.x;
-        const dz = ch.root.position.z - b.z;
-        const px = b.hx + 0.48 - Math.abs(dx);
-        const pz = b.hz + 0.48 - Math.abs(dz);
+        const dx = ch.root.position.x - b.x, dz = ch.root.position.z - b.z;
+        const px = b.hx + 0.48 - Math.abs(dx), pz = b.hz + 0.48 - Math.abs(dz);
         if (px > 0 && pz > 0) {
-          if (ch.root.position.y >= b.topY - 0.35 && ch.vy <= 0) {
-            floorY = Math.max(floorY, b.topY);
-          } else if (ch.root.position.y < b.topY - 0.25) {
+          if (ch.root.position.y >= b.topY - 0.35 && ch.vy <= 0) floorY = Math.max(floorY, b.topY);
+          else if (ch.root.position.y < b.topY - 0.25) {
             if (px < pz) ch.root.position.x += dx >= 0 ? px : -px;
             else ch.root.position.z += dz >= 0 ? pz : -pz;
           }
@@ -1181,16 +1417,12 @@
       return floorY;
     }
 
-    // --- Main Loop ---
-    let lastTs = performance.now();
-    let time = 0;
-    let camoUiTimer = 0;
+    let lastTs = performance.now(), time = 0, camoUiTimer = 0;
 
     function animate(ts) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
-      lastTs = ts;
-      time += dt;
+      lastTs = ts; time += dt;
 
       if (gamePhase === 'prep' || gamePhase === 'hunt') {
         phaseTimer = Math.max(0, phaseTimer - dt);
@@ -1204,7 +1436,6 @@
           if (phaseTimer <= 0) checkRoundOver();
         }
 
-        // Player Movement (blocked while painting!)
         if (playerCh && playerCh.alive) {
           let mx = 0, mz = 0;
           if (!paintMode) {
@@ -1214,11 +1445,10 @@
             if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
             if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
             const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
-            mx = ix * cosY + iz * sinY;
-            mz = -ix * sinY + iz * cosY;
+            mx = ix * cosY + iz * sinY; mz = -ix * sinY + iz * cosY;
           }
           const mLen = Math.hypot(mx, mz);
-          const spd = playerCh.isSeeker ? 9.5 : (playerCh.poseIdx === 0 ? 8.2 : 3.2);
+          const spd = playerCh.isSeeker ? 9.4 : (playerCh.poseIdx === 0 ? 8.2 : 3.2);
           if (mLen > 0.01) {
             mx /= mLen; mz /= mLen;
             playerCh.vx = mx * spd; playerCh.vz = mz * spd;
@@ -1231,66 +1461,43 @@
               while (diff < -Math.PI) diff += Math.PI * 2;
               playerCh.root.rotation.y += diff * Math.min(1, dt * 15);
             }
-          } else {
-            playerCh.vx = 0; playerCh.vz = 0;
-          }
-          if (playerCh.isSeeker) {
-            playerCh.root.rotation.y = camYaw + Math.PI;
-          }
+          } else { playerCh.vx = 0; playerCh.vz = 0; }
+          if (playerCh.isSeeker) playerCh.root.rotation.y = camYaw + Math.PI;
         }
 
-        // AI Seeker Patrol & Camouflage Vision Check (Hider Mode!)
         if (playerRole === 'hider' && gamePhase === 'hunt' && seekerCh) {
           seekerCh.aiTimer -= dt;
-          const dxG = seekerCh.aiGoal.x - seekerCh.root.position.x;
-          const dzG = seekerCh.aiGoal.z - seekerCh.root.position.z;
+          const dxG = seekerCh.aiGoal.x - seekerCh.root.position.x, dzG = seekerCh.aiGoal.z - seekerCh.root.position.z;
           if (seekerCh.aiTimer <= 0 || Math.hypot(dxG, dzG) < 1.6) {
             seekerCh.aiTimer = 2.6 + Math.random() * 2.2;
-            seekerCh.aiGoal.set((Math.random() - 0.5) * 28, 0, (Math.random() - 0.5) * 28);
+            seekerCh.aiGoal.set((Math.random() - 0.5) * 26, 0, (Math.random() - 0.5) * 26);
           }
           const dG = Math.hypot(dxG, dzG);
           if (dG > 0.1) {
-            seekerCh.vx = (dxG / dG) * 6.8;
-            seekerCh.vz = (dzG / dG) * 6.8;
-            seekerCh.root.position.x += seekerCh.vx * dt;
-            seekerCh.root.position.z += seekerCh.vz * dt;
+            seekerCh.vx = (dxG / dG) * 6.8; seekerCh.vz = (dzG / dG) * 6.8;
+            seekerCh.root.position.x += seekerCh.vx * dt; seekerCh.root.position.z += seekerCh.vz * dt;
             seekerCh.root.rotation.y = Math.atan2(dxG, dzG);
           }
-          // Check if AI Seeker spots poorly camouflaged player!
           if (playerCh && playerCh.alive) {
             const distP = seekerCh.root.position.distanceTo(playerCh.root.position);
             const camo = evaluateCamoScore(playerCh);
-            // 위장률이 높을수록 코앞까지 와도 못 알아봄!! 움직이거나 하얗게 남으면 바로 발각!
             const spotRange = Math.max(2.1, 13.5 * (1 - camo / 105));
             if (distP < spotRange && Math.random() < dt * 1.4) {
-              seekerCh.recoil = 1.0;
-              SND.shotgun();
-              SND.found();
-              playerCh.alive = false;
-              spawnShotFX(seekerCh.root.position, playerCh.root.position, true);
-              checkRoundOver();
+              seekerCh.recoil = 1.0; SND.shotgun(); SND.found();
+              playerCh.alive = false; spawnShotFX(playerCh.root.position, true); checkRoundOver();
             }
           }
         }
 
-        // Physics & Pose Animation for all characters
         for (const ch of characters) {
           const floorY = resolveWorldCollision(ch);
           if (!ch.grounded || ch.root.position.y > floorY) {
-            ch.grounded = false;
-            ch.vy -= 28 * dt;
-            ch.root.position.y += ch.vy * dt;
-            if (ch.root.position.y <= floorY) {
-              ch.root.position.y = floorY;
-              ch.vy = 0;
-              ch.grounded = true;
-            }
+            ch.grounded = false; ch.vy -= 28 * dt; ch.root.position.y += ch.vy * dt;
+            if (ch.root.position.y <= floorY) { ch.root.position.y = floorY; ch.vy = 0; ch.grounded = true; }
           }
-          const spd = Math.hypot(ch.vx, ch.vz);
-          updateChameleonPose(ch, dt, spd / 8.0);
+          updateChameleonPose(ch, dt, Math.hypot(ch.vx, ch.vz) / 8.0);
         }
 
-        // Update Live Camouflage Meter (Hider Mode)
         if (playerRole === 'hider' && playerCh && playerCh.alive) {
           camoUiTimer -= dt;
           if (camoUiTimer <= 0) {
@@ -1301,36 +1508,27 @@
             camoFill.style.background = camo >= 75 ? '#4ade80' : (camo >= 45 ? '#facc15' : '#fb7185');
             camoTip.textContent = camo >= 80
               ? '✨ 완벽 위장! 술래가 코앞을 지나쳐도 몰라요!'
-              : (camo >= 50 ? '👍 꽤 괜찮아요! 웅크리기(Ctrl)하면 더 완벽!' : '⚠️ 눈에 잘 띄어요! F 눌러 주변 색칠하세요!');
+              : (camo >= 50 ? '👍 꽤 좋아요! 웅크리기(Ctrl)하면 더 완벽!' : '⚠️ 눈에 잘 띄어요! F 눌러 주변 색칠하세요!');
           }
         }
         checkRoundOver();
       }
 
-      // FX update
       for (let i = fxList.length - 1; i >= 0; i--) {
-        const f = fxList[i];
-        f.life -= dt;
+        const f = fxList[i]; f.life -= dt;
         const p = Math.max(0, f.life / f.maxLife);
-        f.mesh.scale.setScalar(1 + (1 - p) * f.grow);
-        f.mat.opacity = p;
+        f.mesh.scale.setScalar(1 + (1 - p) * f.grow); f.mat.opacity = p;
         if (f.life <= 0) { scene.remove(f.mesh); fxList.splice(i, 1); }
       }
 
-      // Camera Update (Paint Studio Orbit vs PUBG 3rd-Person Mouse-Look!)
       if (playerCh) {
         const fp = playerCh.root.position;
         if (paintMode) {
-          const d = 3.2;
-          const h = Math.cos(paintCamPitch) * d;
-          camera.position.set(
-            fp.x + Math.sin(paintCamYaw) * h,
-            fp.y + 1.05 + Math.sin(paintCamPitch) * d,
-            fp.z + Math.cos(paintCamYaw) * h
-          );
+          const d = 3.0, h = Math.cos(paintCamPitch) * d;
+          camera.position.set(fp.x + Math.sin(paintCamYaw) * h, fp.y + 1.05 + Math.sin(paintCamPitch) * d, fp.z + Math.cos(paintCamYaw) * h);
           camera.lookAt(fp.x, fp.y + 0.95, fp.z);
         } else {
-          const d = playerCh.isSeeker ? Math.min(camDist, 5.2) : camDist;
+          const d = playerCh.isSeeker ? Math.min(camDist, 5.0) : camDist;
           const h = Math.cos(camPitch) * d;
           const baseY = fp.y + (playerCh.poseIdx === 1 ? 0.95 : 1.55);
           const tx = fp.x + Math.sin(camYaw) * h;
@@ -1339,16 +1537,11 @@
           camera.position.x += (tx - camera.position.x) * 0.35;
           camera.position.y += (ty - camera.position.y) * 0.35;
           camera.position.z += (tz - camera.position.z) * 0.35;
-          camera.lookAt(
-            fp.x - Math.sin(camYaw) * 6.0,
-            baseY - Math.sin(camPitch) * 4.8,
-            fp.z - Math.cos(camYaw) * 6.0
-          );
+          camera.lookAt(fp.x - Math.sin(camYaw) * 6.0, baseY - Math.sin(camPitch) * 4.8, fp.z - Math.cos(camYaw) * 6.0);
         }
       } else {
-        // Title screen gentle room overview
-        camera.position.set(Math.sin(time * 0.25) * 14, 7.5, Math.cos(time * 0.25) * 14);
-        camera.lookAt(0, 1.5, 0);
+        camera.position.set(Math.sin(time * 0.22) * 12.5, 6.2, Math.cos(time * 0.22) * 12.5);
+        camera.lookAt(0, 1.8, -2.5);
       }
 
       renderer.render(scene, camera);
