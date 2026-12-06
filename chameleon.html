@@ -3,230 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>말랑 카멜레온 3D — 색칠 위장 숨바꼭질 + 증강!</title>
+  <title>화이트 스튜디오 — 3D 캐릭터 테스트룸</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #dff6ff; color: #1e293b;
+      background: #f5f7fa; color: #1e293b;
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       touch-action: none;
     }
     #wrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
-    .hidden { display: none !important; }
 
-    /* Top HUD */
-    #topHud {
-      position: absolute; top: 14px; left: 16px; right: 16px;
-      display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10;
-    }
-    .pill {
-      background: rgba(255, 255, 255, 0.92);
-      border: 2.5px solid #0f172a;
-      border-radius: 16px; padding: 8px 16px;
-      box-shadow: 0 4px 0 #0f172a;
-      font-weight: 900; font-size: 14px; color: #0f172a;
-    }
-    #phaseBanner {
-      text-align: center;
-      background: #fef08a;
-      padding: 8px 22px;
-      font-size: 16px;
-    }
-    #timerNum { font-size: 22px; color: #e11d48; margin-left: 8px; font-variant-numeric: tabular-nums; }
-    #camoMeter {
-      margin-top: 6px; font-size: 12px; font-weight: 800; color: #0f172a;
-      background: rgba(255,255,255,0.9); border: 2px solid #0f172a; border-radius: 999px;
-      padding: 3px 12px; display: inline-block;
-    }
-
-    /* Paint Palette Panel (Right Side — 직관적 색칠 & 스포이트!) */
-    #paintPanel {
-      position: absolute; top: 82px; right: 16px; width: 214px;
-      background: rgba(255, 255, 255, 0.94);
-      border: 2.5px solid #0f172a; border-radius: 18px;
-      padding: 12px; box-shadow: 0 6px 0 #0f172a;
-      z-index: 12; display: flex; flex-direction: column; gap: 8px;
-    }
-    .panel-title { font-size: 13px; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
-    #paintCanvas {
-      width: 186px; height: 112px; border-radius: 12px;
-      border: 2px solid #0f172a; cursor: crosshair; background: #ffffff;
-      touch-action: none;
-    }
-    .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
-    .sw {
-      width: 26px; height: 26px; border-radius: 8px; border: 2px solid #0f172a;
-      cursor: pointer; transition: transform 0.08s;
-    }
-    .sw.active { transform: scale(1.16); box-shadow: 0 0 0 2.5px #38bdf8; }
-    .paint-btns { display: flex; gap: 6px; }
-    .mini-btn {
-      flex: 1; border: 2px solid #0f172a; border-radius: 10px;
-      padding: 6px 4px; font-size: 11.5px; font-weight: 900;
-      cursor: pointer; background: #e0f2fe; color: #0f172a;
-      box-shadow: 0 3px 0 #0f172a;
-    }
-    .mini-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0f172a; }
-    #eyedropBtn { background: #bbf7d0; }
-    #resetPaintBtn { background: #fee2e2; }
-
-    /* Bottom Pose & Skill Dock */
+    /* Minimal Bottom Pose Bar */
     #bottomDock {
-      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 8px; align-items: flex-end; z-index: 12;
-      flex-wrap: wrap; justify-content: center; max-width: 96vw;
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; align-items: center; z-index: 12;
+      flex-wrap: wrap; justify-content: center;
     }
     .pose-btn {
-      background: #ffffff; border: 2.5px solid #0f172a; border-radius: 14px;
-      padding: 8px 13px; font-size: 13px; font-weight: 900; color: #0f172a;
-      cursor: pointer; box-shadow: 0 4px 0 #0f172a;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #cbd5e1; border-radius: 12px;
+      padding: 8px 14px; font-size: 13px; font-weight: 800; color: #334155;
+      cursor: pointer; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
       display: flex; flex-direction: column; align-items: center; gap: 2px;
-      min-width: 72px;
+      min-width: 68px; transition: transform 0.08s, border-color 0.15s, background 0.15s;
     }
-    .pose-btn small { font-size: 10px; color: #64748b; }
-    .pose-btn.active { background: #fde047; transform: translateY(-3px); }
-    .pose-btn:active { transform: translateY(2px); }
-    #skillBtn {
-      background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff;
-      min-width: 118px;
-    }
-    #skillBtn small { color: #e0f2fe; }
-    #skillBtn.cooling { background: #94a3b8; }
+    .pose-btn small { font-size: 10px; color: #94a3b8; }
+    .pose-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; transform: translateY(-2px); }
+    .pose-btn.active small { color: #cbd5e1; }
+    .pose-btn:active { transform: translateY(1px); }
 
     #hintBox {
-      position: absolute; bottom: 16px; left: 16px;
-      background: rgba(255,255,255,0.88); border: 2px solid #0f172a;
-      border-radius: 12px; padding: 7px 11px; font-size: 11px; font-weight: 700;
-      line-height: 1.5; pointer-events: none; z-index: 10;
+      position: absolute; bottom: 18px; left: 18px;
+      background: rgba(255, 255, 255, 0.85); border: 1.5px solid #e2e8f0;
+      border-radius: 12px; padding: 8px 12px; font-size: 11.5px; font-weight: 600;
+      color: #475569; line-height: 1.55; pointer-events: none; z-index: 10;
     }
-    @media (max-width: 760px) {
-      #hintBox { display: none; }
-      #paintPanel { width: 178px; padding: 9px; top: 76px; right: 10px; }
-      #paintCanvas { width: 156px; height: 92px; }
-    }
-
-    #toast {
-      position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
-      background: #0f172a; color: #fde047; border: 2.5px solid #ffffff;
-      border-radius: 999px; padding: 9px 22px; font-size: 18px; font-weight: 900;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.28); pointer-events: none;
-      opacity: 0; transition: opacity 0.2s; z-index: 20; white-space: nowrap;
-    }
-
-    /* Modals (Start / Augment / Result) */
-    .overlay {
-      position: absolute; inset: 0;
-      background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px; z-index: 30;
-    }
-    .card {
-      width: min(520px, 100%); background: #ffffff;
-      border: 3px solid #0f172a; border-radius: 24px; padding: 24px 22px;
-      text-align: center; box-shadow: 0 10px 0 #0f172a;
-    }
-    .badge {
-      display: inline-block; background: #4ade80; color: #0f172a;
-      border: 2px solid #0f172a; border-radius: 999px;
-      font-size: 11px; font-weight: 900; padding: 4px 12px; margin-bottom: 10px;
-    }
-    .card h1 { font-size: 30px; font-weight: 900; margin-bottom: 6px; color: #0f172a; }
-    .card h1 span { color: #0284c7; }
-    .sub { font-size: 13.5px; color: #475569; line-height: 1.55; margin-bottom: 16px; font-weight: 600; }
-    .big-btn {
-      width: 100%; border: 3px solid #0f172a; border-radius: 16px; padding: 14px;
-      font-size: 18px; font-weight: 900; color: #0f172a; cursor: pointer;
-      background: #fde047; box-shadow: 0 5px 0 #0f172a;
-    }
-    .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0f172a; }
-    .aug-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
-    @media (max-width: 520px) { .aug-grid { grid-template-columns: 1fr; } }
-    .aug-card {
-      background: #f8fafc; border: 2.5px solid #0f172a; border-radius: 16px;
-      padding: 14px 10px; cursor: pointer; box-shadow: 0 4px 0 #0f172a;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-      transition: transform 0.1s, background 0.1s;
-    }
-    .aug-card:hover { background: #fef9c3; transform: translateY(-3px); }
-    .aug-card .ico { font-size: 30px; }
-    .aug-card b { font-size: 14px; color: #0f172a; }
-    .aug-card span { font-size: 11.5px; color: #475569; line-height: 1.35; font-weight: 600; }
+    @media (max-width: 720px) { #hintBox { display: none; } }
   </style>
 </head>
 <body>
   <div id="wrap">
-    <!-- Top HUD -->
-    <div id="topHud" class="hidden">
-      <div class="pill" id="augPill">⚡ 증강 없음</div>
-      <div style="text-align:center;">
-        <div class="pill" id="phaseBanner">🎨 위장 준비!<span id="timerNum">20</span></div>
-        <div id="camoMeter">위장률 0% (숨을 곳을 찾아 색칠하세요!)</div>
-      </div>
-      <div class="pill" id="scorePill">🏆 0승</div>
-    </div>
-
-    <!-- Live Paint Panel -->
-    <div id="paintPanel" class="hidden">
-      <div class="panel-title">
-        <span>🎨 내 몸 색칠하기</span>
-        <span style="font-size:11px;color:#64748b;">드래그해서 칠하기!</span>
-      </div>
-      <canvas id="paintCanvas" width="256" height="154"></canvas>
-      <div class="swatches" id="swatchBox"></div>
-      <div class="paint-btns">
-        <button class="mini-btn" id="eyedropBtn">🎯 주변 색 복사</button>
-        <button class="mini-btn" id="fillBtn">🪣 전체 칠하기</button>
-        <button class="mini-btn" id="resetPaintBtn">🧼 지우기</button>
-      </div>
-    </div>
-
-    <!-- Bottom Pose & Skill Dock -->
-    <div id="bottomDock" class="hidden">
+    <div id="bottomDock">
       <button class="pose-btn active" data-pose="stand"><span>🧍 서기</span><small>1</small></button>
       <button class="pose-btn" data-pose="flat"><span>🛌 눕기</span><small>2</small></button>
       <button class="pose-btn" data-pose="crouch"><span>🫧 웅크림</span><small>3</small></button>
       <button class="pose-btn" data-pose="handsup"><span>🙌 만세</span><small>4</small></button>
       <button class="pose-btn" data-pose="cube"><span>🧊 큐브</span><small>5</small></button>
-      <button class="pose-btn" id="skillBtn"><span id="skillLbl">⚡ 증강 스킬</span><small>E 키</small></button>
     </div>
 
-    <div id="hintBox" class="hidden">
-      <b>질주:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>구르기 회피:</b> Shift<br>
-      <b>시점:</b> 우클릭 드래그 &nbsp;|&nbsp; <b>포즈:</b> 1~5 &nbsp;|&nbsp; <b>증강:</b> E
-    </div>
-
-    <div id="toast"></div>
-
-    <!-- Start Overlay -->
-    <div id="startOverlay" class="overlay">
-      <div class="card">
-        <div class="badge">PARTY HIDE & SEEK • AUGMENT</div>
-        <h1>말랑 <span>카멜레온 3D!</span> 🦎</h1>
-        <p class="sub">새하얀 말랑 아바타에 <b>직접 색칠 & 주변 색 복사</b>로 완벽 위장!<br><b>눕기 · 웅크림 · 큐브 변신 + 예능 증강</b>으로 술래의 눈을 속여 살아남으세요!</p>
-        <button id="startBtn" class="big-btn">🎨 증강 고르고 위장 시작!</button>
-      </div>
-    </div>
-
-    <!-- Augment Pick Overlay -->
-    <div id="augOverlay" class="overlay hidden">
-      <div class="card">
-        <div class="badge" style="background:#fde047;">ROUND AUGMENT • 3택 1</div>
-        <h2 style="font-size:24px;font-weight:900;margin-bottom:4px;">이번 판 예능 증강을 고르세요!</h2>
-        <p class="sub" style="margin-bottom:10px;">단 한 줄, 직관적인 사기 능력으로 술래를 농락하세요!</p>
-        <div class="aug-grid" id="augGrid"></div>
-      </div>
-    </div>
-
-    <!-- Result Overlay -->
-    <div id="resultOverlay" class="overlay hidden">
-      <div class="card">
-        <div class="badge" id="resBadge">RESULT</div>
-        <h2 id="resTitle" style="font-size:28px;font-weight:900;margin-bottom:8px;"></h2>
-        <p id="resSub" class="sub"></p>
-        <button id="againBtn" class="big-btn">🔄 한 판 더! (새 증강 뽑기)</button>
-      </div>
+    <div id="hintBox">
+      <b>이동:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>구르기:</b> Shift<br>
+      <b>시점 회전:</b> 우클릭 드래그 &nbsp;|&nbsp; <b>포즈:</b> 1 ~ 5
     </div>
   </div>
 
@@ -243,66 +71,13 @@
     import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
     const wrap = document.getElementById('wrap');
-    const topHud = document.getElementById('topHud');
-    const augPill = document.getElementById('augPill');
-    const phaseBanner = document.getElementById('phaseBanner');
-    const timerNum = document.getElementById('timerNum');
-    const camoMeter = document.getElementById('camoMeter');
-    const scorePill = document.getElementById('scorePill');
-    const paintPanel = document.getElementById('paintPanel');
-    const paintCanvas = document.getElementById('paintCanvas');
-    const pCtx = paintCanvas.getContext('2d');
-    const swatchBox = document.getElementById('swatchBox');
-    const eyedropBtn = document.getElementById('eyedropBtn');
-    const fillBtn = document.getElementById('fillBtn');
-    const resetPaintBtn = document.getElementById('resetPaintBtn');
-    const bottomDock = document.getElementById('bottomDock');
-    const hintBox = document.getElementById('hintBox');
-    const skillBtn = document.getElementById('skillBtn');
-    const skillLbl = document.getElementById('skillLbl');
-    const toastEl = document.getElementById('toast');
-    const startOverlay = document.getElementById('startOverlay');
-    const startBtn = document.getElementById('startBtn');
-    const augOverlay = document.getElementById('augOverlay');
-    const augGrid = document.getElementById('augGrid');
-    const resultOverlay = document.getElementById('resultOverlay');
-    const resBadge = document.getElementById('resBadge');
-    const resTitle = document.getElementById('resTitle');
-    const resSub = document.getElementById('resSub');
-    const againBtn = document.getElementById('againBtn');
 
-    // --- Cute Sound FX ---
-    let audioCtx = null;
-    function initAudio() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    }
-    function popSound(f1 = 420, f2 = 680, dur = 0.09, type = 'sine', vol = 0.09) {
-      if (!audioCtx) return;
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f1, audioCtx.currentTime);
-      o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), audioCtx.currentTime + dur);
-      g.gain.setValueAtTime(vol, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + dur);
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.style.opacity = '1';
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 1700);
-    }
-
-    // --- Three.js Bright Toy-Gallery Scene (메챠 카멜레온 스타일!) ---
+    // --- Pure White Minimalist Studio Room ---
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdcf4ff);
-    scene.fog = new THREE.Fog(0xdcf4ff, 42, 90);
+    scene.background = new THREE.Color(0xf6f8fb);
+    scene.fog = new THREE.Fog(0xf6f8fb, 36, 85);
 
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 180);
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 160);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -316,624 +91,209 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Soft bright toybox lighting
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xffe4c4, 1.05));
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
-    sun.position.set(18, 28, 16);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -28; sun.shadow.camera.right = 28;
-    sun.shadow.camera.top = 28; sun.shadow.camera.bottom = -28;
-    scene.add(sun);
+    // Soft Studio Lighting (순백 캐릭터의 입체감과 바닥 그림자가 깔끔하게 살도록!)
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xdce3ee, 1.05));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(12, 22, 14);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -26; keyLight.shadow.camera.right = 26;
+    keyLight.shadow.camera.top = 26; keyLight.shadow.camera.bottom = -26;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.45);
+    fillLight.position.set(-14, 10, -10);
+    scene.add(fillLight);
 
-    // --- Colorful Stylized Camouflage Room (숨을 곳이 가득한 알록달록 토이룸!) ---
+    // Clean White Room (바닥 + 흰 벽 4면)
     const ROOM_HALF = 22;
-    const propsList = []; // { mesh, colorHex, x, z, r }
-
-    // Checker pastel floor
-    function makeFloorTex() {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
-      const g = c.getContext('2d');
-      g.fillStyle = '#fef3c7'; g.fillRect(0, 0, 512, 512);
-      g.fillStyle = '#fde68a';
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-        if ((x + y) % 2 === 0) g.fillRect(x * 64, y * 64, 64, 64);
-      }
-      const t = new THREE.CanvasTexture(c);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(4, 4);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    }
-    const floor = new THREE.Mesh(
+    const roomFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(ROOM_HALF * 2, ROOM_HALF * 2),
-      new THREE.MeshStandardMaterial({ map: makeFloorTex(), roughness: 0.85 })
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.92, metalness: 0.0 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
+    roomFloor.rotation.x = -Math.PI / 2;
+    roomFloor.receiveShadow = true;
+    scene.add(roomFloor);
 
-    // 4 Colorful Accent Walls (각 벽마다 색이 달라서 위장하는 재미 2배!)
-    const wallSpecs = [
-      { x: 0, z: -ROOM_HALF, ry: 0, col: 0xff7b7b },      // Coral Red Wall
-      { x: 0, z: ROOM_HALF, ry: Math.PI, col: 0x60a5fa }, // Sky Blue Wall
-      { x: -ROOM_HALF, z: 0, ry: Math.PI / 2, col: 0x4ade80 }, // Mint Green Wall
-      { x: ROOM_HALF, z: 0, ry: -Math.PI / 2, col: 0xc084fc }  // Lavender Wall
-    ];
-    wallSpecs.forEach(w => {
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(ROOM_HALF * 2, 8, 1.2),
-        new THREE.MeshStandardMaterial({ color: w.col, roughness: 0.8 })
-      );
-      m.position.set(w.x, 4, w.z);
-      m.rotation.y = w.ry;
-      m.receiveShadow = true;
-      scene.add(m);
-      propsList.push({ mesh: m, colorHex: w.col, x: w.x, z: w.z, isWall: true });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.0 });
+    [
+      { x: 0, z: -ROOM_HALF, ry: 0 },
+      { x: 0, z: ROOM_HALF, ry: Math.PI },
+      { x: -ROOM_HALF, z: 0, ry: Math.PI / 2 },
+      { x: ROOM_HALF, z: 0, ry: -Math.PI / 2 }
+    ].forEach(w => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, 12, 0.8), wallMat);
+      wall.position.set(w.x, 6, w.z);
+      wall.rotation.y = w.ry;
+      wall.receiveShadow = true;
+      scene.add(wall);
     });
 
-    // Colorful Camouflage Props (상자, 소파, 원기둥, 러그, 블록, 화분 등 22개!)
-    function addProp(geo, col, x, y, z, r = 2.0) {
-      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.72 });
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      scene.add(m);
-      propsList.push({ mesh: m, colorHex: col, x, z, r });
-      return m;
-    }
+    // --- Pure White Seamless Hand-Drawn 3D Character + GPU Smooth Animation ---
+    const clayUniforms = {
+      uRunPhase: { value: 0 },
+      uMoveBlend: { value: 0 },
+      uAirBlend: { value: 0 },
+      uPoseMode: { value: 0 }
+    };
 
-    // Stacked Toy Crates & Blocks
-    addProp(new THREE.BoxGeometry(3.2, 2.6, 3.2), 0xf97316, -12, 1.3, -11, 2.6);
-    addProp(new THREE.BoxGeometry(2.2, 2.0, 2.2), 0xfacc15, -9.2, 1.0, -10.5, 2.0);
-    addProp(new THREE.BoxGeometry(2.8, 3.8, 2.8), 0xec4899, 12, 1.9, -12, 2.4);
-    addProp(new THREE.BoxGeometry(2.4, 2.2, 2.4), 0x38bdf8, 14.5, 1.1, -9.6, 2.1);
-    addProp(new THREE.BoxGeometry(3.5, 2.0, 3.5), 0x22c55e, -13, 1.0, 10, 2.7);
-    addProp(new THREE.BoxGeometry(2.2, 3.4, 2.2), 0xa855f7, 13, 1.7, 11, 2.2);
-
-    // Cozy Giant Sofa & Ottoman
-    addProp(new THREE.BoxGeometry(7.2, 1.5, 3.0), 0xef4444, 0, 0.75, -15, 4.0);
-    addProp(new THREE.BoxGeometry(7.2, 2.4, 0.9), 0xdc2626, 0, 1.9, -16.1, 4.0);
-    addProp(new THREE.CylinderGeometry(1.8, 1.8, 1.1, 20), 0xfef08a, 0, 0.55, -10.2, 2.2);
-
-    // Giant Pastel Pillars & Spheres (완벽 위장 스팟!)
-    addProp(new THREE.CylinderGeometry(1.3, 1.3, 5.2, 20), 0x38bdf8, -6, 2.6, 2, 2.0);
-    addProp(new THREE.CylinderGeometry(1.3, 1.3, 5.2, 20), 0xf472b6, 7, 2.6, -2, 2.0);
-    addProp(new THREE.SphereGeometry(1.9, 20, 20), 0x4ade80, -4, 1.9, 13, 2.4);
-    addProp(new THREE.SphereGeometry(1.7, 20, 20), 0xfb923c, 6, 1.7, 12, 2.2);
-    addProp(new THREE.BoxGeometry(5.5, 0.14, 4.0), 0x60a5fa, -11, 0.07, -1, 3.2); // Blue Rug (눕기 위장 최적!)
-    addProp(new THREE.BoxGeometry(5.0, 0.14, 5.0), 0xf43f5e, 11, 0.07, 2, 3.2);   // Pink-Red Rug
-    addProp(new THREE.BoxGeometry(4.6, 0.14, 4.6), 0xfacc15, 0, 0.07, 4, 3.0);    // Yellow Center Rug
-
-    // --- Paintable Texture Canvas (512x512 실시간 3D 아바타 색칠!) ---
-    const avCanvas = document.createElement('canvas');
-    avCanvas.width = 256; avCanvas.height = 154;
-    const avCtx = avCanvas.getContext('2d');
-    const avatarTex = new THREE.CanvasTexture(avCanvas);
-    avatarTex.colorSpace = THREE.SRGBColorSpace;
-
-    function resetPaint(hex = '#ffffff') {
-      pCtx.fillStyle = hex;
-      pCtx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
-      syncAvatarTexture();
-    }
-    function syncAvatarTexture() {
-      avCtx.drawImage(paintCanvas, 0, 0);
-      avatarTex.needsUpdate = true;
-    }
-
-    // Compute average painted RGB on the avatar canvas for real camouflage detection!
-    function getAvatarAverageColor() {
-      const data = pCtx.getImageData(0, 0, paintCanvas.width, paintCanvas.height).data;
-      let r = 0, g = 0, b = 0, cnt = 0;
-      for (let i = 0; i < data.length; i += 64) {
-        r += data[i]; g += data[i + 1]; b += data[i + 2]; cnt++;
-      }
-      return new THREE.Color((r / cnt) / 255, (g / cnt) / 255, (b / cnt) / 255);
-    }
-
-    // Swatch Palette
-    const PALETTE = [
-      '#ffffff', '#ff7b7b', '#ef4444', '#f97316', '#facc15', '#fef08a',
-      '#4ade80', '#22c55e', '#38bdf8', '#60a5fa', '#c084fc', '#ec4899'
-    ];
-    let brushColor = '#ff7b7b';
-    PALETTE.forEach((hex, idx) => {
-      const d = document.createElement('div');
-      d.className = 'sw' + (idx === 1 ? ' active' : '');
-      d.style.background = hex;
-      d.addEventListener('click', () => {
-        brushColor = hex;
-        document.querySelectorAll('.sw').forEach(el => el.classList.remove('active'));
-        d.classList.add('active');
-        popSound(520, 720, 0.06);
-      });
-      swatchBox.appendChild(d);
+    const whiteClayMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      roughness: 0.38,
+      metalness: 0.0,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.35
     });
-
-    // Interactive Painting on Paint Pad
-    let painting = false;
-    function paintAt(e) {
-      const rect = paintCanvas.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * paintCanvas.width;
-      const y = ((e.clientY - rect.top) / rect.height) * paintCanvas.height;
-      pCtx.fillStyle = brushColor;
-      pCtx.beginPath();
-      pCtx.arc(x, y, 16, 0, Math.PI * 2);
-      pCtx.fill();
-      syncAvatarTexture();
-    }
-    paintCanvas.addEventListener('pointerdown', e => { initAudio(); painting = true; paintAt(e); });
-    window.addEventListener('pointermove', e => { if (painting) paintAt(e); });
-    window.addEventListener('pointerup', () => { painting = false; });
-
-    fillBtn.addEventListener('click', () => {
-      initAudio(); resetPaint(brushColor); popSound(340, 620, 0.1);
-      showToast('🪣 내 몸 전체 색칠 완료!');
-    });
-    resetPaintBtn.addEventListener('click', () => {
-      initAudio(); resetPaint('#ffffff'); popSound(480, 260, 0.1);
-      showToast('🧼 새하얀 백지 아바타로 초기화!');
-    });
-
-    function sampleNearestColorHex() {
-      let bestCol = 0xfef3c7, bestD = 999;
-      // Check walls & props
-      for (const p of propsList) {
-        let d;
-        if (p.isWall) {
-          d = p.x === 0 ? Math.abs(player.position.z - p.z) : Math.abs(player.position.x - p.x);
-        } else {
-          d = Math.hypot(player.position.x - p.x, player.position.z - p.z) - (p.r * 0.5);
+    whiteClayMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uRunPhase = clayUniforms.uRunPhase;
+      shader.uniforms.uMoveBlend = clayUniforms.uMoveBlend;
+      shader.uniforms.uAirBlend = clayUniforms.uAirBlend;
+      shader.uniforms.uPoseMode = clayUniforms.uPoseMode;
+      shader.vertexShader = `
+        uniform float uRunPhase;
+        uniform float uMoveBlend;
+        uniform float uAirBlend;
+        uniform float uPoseMode;
+        vec3 rotXAround(vec3 p, vec3 pivot, float a) {
+          vec3 q = p - pivot;
+          float c = cos(a), s = sin(a);
+          return pivot + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
         }
-        if (d < bestD) { bestD = d; bestCol = p.colorHex; }
-      }
-      if (bestD > 4.2) bestCol = 0xfef3c7; // floor
-      return bestCol;
-    }
+        vec3 rotZAround(vec3 p, vec3 pivot, float a) {
+          vec3 q = p - pivot;
+          float c = cos(a), s = sin(a);
+          return pivot + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z);
+        }
+      ` + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        {
+          vec3 p = transformed;
+          float s = sin(uRunPhase);
+          float c = cos(uRunPhase);
 
-    eyedropBtn.addEventListener('click', () => {
-      initAudio();
-      const hexNum = sampleNearestColorHex();
-      const hexStr = '#' + hexNum.toString(16).padStart(6, '0');
-      brushColor = hexStr;
-      resetPaint(hexStr);
-      popSound(540, 980, 0.12, 'triangle');
-      showToast('🎯 주변 색 스포이트 복사 완료!!');
-    });
+          float legMask = 1.0 - smoothstep(0.62, 0.84, p.y);
+          float kneeMask = 1.0 - smoothstep(0.24, 0.46, p.y);
+          float leftLegW = legMask * (1.0 - smoothstep(-0.04, 0.04, p.x));
+          float rightLegW = legMask * smoothstep(-0.04, 0.04, p.x);
 
-    // --- Build Ultra-Smooth Seamless Single-Piece Clay Figurine (보내주신 사진 1:1 원피스 SDF 점토 피규어 + GPU 스무스 관절 변형!) ---
-    function makeSeamlessClayMaterial(baseColorOrMap, isPlayer = false) {
-      const mat = new THREE.MeshPhysicalMaterial(
-        isPlayer
-          ? { map: baseColorOrMap, roughness: 0.34, metalness: 0.02, clearcoat: 0.22, clearcoatRoughness: 0.35 }
-          : { color: baseColorOrMap || 0xffffff, roughness: 0.36, metalness: 0.02, clearcoat: 0.22, clearcoatRoughness: 0.35 }
+          float armY = smoothstep(0.76, 0.96, p.y) * (1.0 - smoothstep(1.26, 1.42, p.y));
+          float leftArmW = armY * (1.0 - smoothstep(-0.34, -0.18, p.x));
+          float rightArmW = armY * smoothstep(0.18, 0.34, p.x);
+
+          if (uPoseMode > 0.5 && uPoseMode < 1.5) {
+            p.y *= 0.62; p.x *= 1.15; p.z *= 1.15;
+          } else if (uPoseMode > 1.5) {
+            if (leftArmW > 0.001) p = mix(p, rotZAround(p, vec3(-0.24, 1.32, 0.0), -2.4 * leftArmW), leftArmW);
+            if (rightArmW > 0.001) p = mix(p, rotZAround(p, vec3(0.24, 1.32, 0.0), 2.4 * rightArmW), rightArmW);
+          } else {
+            float lHipAng = mix(s * 0.92 * uMoveBlend, -0.85, uAirBlend);
+            float rHipAng = mix(-s * 0.92 * uMoveBlend, 0.42, uAirBlend);
+            float lKneeAng = mix(max(0.0, s) * 1.05 * uMoveBlend, 1.15, uAirBlend);
+            float rKneeAng = mix(max(0.0, -s) * 1.05 * uMoveBlend, 0.55, uAirBlend);
+
+            if (leftLegW > 0.001) {
+              vec3 pl = rotXAround(p, vec3(-0.14, 0.80, 0.0), lHipAng);
+              pl = rotXAround(pl, vec3(-0.15, 0.42, 0.0), lKneeAng * kneeMask);
+              p = mix(p, pl, leftLegW);
+            }
+            if (rightLegW > 0.001) {
+              vec3 pr = rotXAround(p, vec3(0.14, 0.80, 0.0), rHipAng);
+              pr = rotXAround(pr, vec3(0.15, 0.42, 0.0), rKneeAng * kneeMask);
+              p = mix(p, pr, rightLegW);
+            }
+
+            float lArmAng = mix(-s * 0.88 * uMoveBlend, -0.75, uAirBlend);
+            float rArmAng = mix(s * 0.88 * uMoveBlend, 0.65, uAirBlend);
+            if (leftArmW > 0.001) p = mix(p, rotXAround(p, vec3(-0.24, 1.24, 0.0), lArmAng), leftArmW);
+            if (rightArmW > 0.001) p = mix(p, rotXAround(p, vec3(0.24, 1.24, 0.0), rArmAng), rightArmW);
+
+            float lean = mix(0.22 * uMoveBlend, 0.16, uAirBlend);
+            p = rotXAround(p, vec3(0.0, 0.82, 0.0), lean);
+            p.y += abs(c) * 0.14 * uMoveBlend * (1.0 - uAirBlend);
+          }
+          transformed = p;
+        }`
       );
-      const u = {
-        uRunPhase: { value: 0 },
-        uMoveBlend: { value: 0 },
-        uAirBlend: { value: 0 },
-        uPoseMode: { value: 0 } // 0:stand, 1:crouch, 2:handsup
-      };
-      mat.userData.clayUniforms = u;
-      mat.onBeforeCompile = (shader) => {
-        shader.uniforms.uRunPhase = u.uRunPhase;
-        shader.uniforms.uMoveBlend = u.uMoveBlend;
-        shader.uniforms.uAirBlend = u.uAirBlend;
-        shader.uniforms.uPoseMode = u.uPoseMode;
-        shader.vertexShader = `
-          uniform float uRunPhase;
-          uniform float uMoveBlend;
-          uniform float uAirBlend;
-          uniform float uPoseMode;
-          vec3 rotXAround(vec3 p, vec3 pivot, float a) {
-            vec3 q = p - pivot;
-            float c = cos(a), s = sin(a);
-            return pivot + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
-          }
-          vec3 rotZAround(vec3 p, vec3 pivot, float a) {
-            vec3 q = p - pivot;
-            float c = cos(a), s = sin(a);
-            return pivot + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z);
-          }
-        ` + shader.vertexShader;
-        shader.vertexShader = shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          {
-            vec3 p = transformed;
-            float s = sin(uRunPhase);
-            float c = cos(uRunPhase);
+    };
 
-            // 사용자님 손그림 비율(키 1.82m)에 딱 맞춘 부드러운 부위별 가중치!
-            float legMask = 1.0 - smoothstep(0.62, 0.84, p.y);
-            float kneeMask = 1.0 - smoothstep(0.24, 0.46, p.y);
-            float leftLegW = legMask * (1.0 - smoothstep(-0.04, 0.04, p.x));
-            float rightLegW = legMask * smoothstep(-0.04, 0.04, p.x);
+    const player = new THREE.Group();
+    const clayHolder = new THREE.Group();
+    player.add(clayHolder);
 
-            float armY = smoothstep(0.76, 0.96, p.y) * (1.0 - smoothstep(1.26, 1.42, p.y));
-            float leftArmW = armY * (1.0 - smoothstep(-0.34, -0.18, p.x));
-            float rightArmW = armY * smoothstep(0.18, 0.34, p.x);
-
-            // 1) 포즈: 웅크리기 (uPoseMode == 1)
-            if (uPoseMode > 0.5 && uPoseMode < 1.5) {
-              p.y *= 0.62;
-              p.x *= 1.15;
-              p.z *= 1.15;
-            }
-            // 2) 포즈: 만세! (uPoseMode == 2)
-            else if (uPoseMode > 1.5) {
-              if (leftArmW > 0.001) {
-                vec3 pa = rotZAround(p, vec3(-0.24, 1.44, 0.0), -2.55 * leftArmW);
-                p = mix(p, pa, leftArmW);
-              }
-              if (rightArmW > 0.001) {
-                vec3 pa = rotZAround(p, vec3(0.24, 1.44, 0.0), 2.55 * rightArmW);
-                p = mix(p, pa, rightArmW);
-              }
-            }
-            // 3) 날렵한 스프린트 질주 + 공중 파쿠르!
-            else {
-              float lHipAng = mix(s * 0.92 * uMoveBlend, -0.85, uAirBlend);
-              float rHipAng = mix(-s * 0.92 * uMoveBlend, 0.42, uAirBlend);
-              float lKneeAng = mix(max(0.0, s) * 1.05 * uMoveBlend, 1.15, uAirBlend);
-              float rKneeAng = mix(max(0.0, -s) * 1.05 * uMoveBlend, 0.55, uAirBlend);
-
-              if (leftLegW > 0.001) {
-                vec3 pl = rotXAround(p, vec3(-0.14, 0.92, 0.0), lHipAng);
-                pl = rotXAround(pl, vec3(-0.15, 0.48, 0.0), lKneeAng * kneeMask);
-                p = mix(p, pl, leftLegW);
-              }
-              if (rightLegW > 0.001) {
-                vec3 pr = rotXAround(p, vec3(0.14, 0.92, 0.0), rHipAng);
-                pr = rotXAround(pr, vec3(0.15, 0.48, 0.0), rKneeAng * kneeMask);
-                p = mix(p, pr, rightLegW);
-              }
-
-              float lArmAng = mix(-s * 0.88 * uMoveBlend, -0.75, uAirBlend);
-              float rArmAng = mix(s * 0.88 * uMoveBlend, 0.65, uAirBlend);
-              if (leftArmW > 0.001) {
-                vec3 pa = rotXAround(p, vec3(-0.24, 1.44, 0.0), lArmAng);
-                p = mix(p, pa, leftArmW);
-              }
-              if (rightArmW > 0.001) {
-                vec3 pa = rotXAround(p, vec3(0.24, 1.44, 0.0), rArmAng);
-                p = mix(p, pa, rightArmW);
-              }
-
-              // 상체 날렵한 전방 기울임 & 리듬감
-              float lean = mix(0.22 * uMoveBlend, 0.16, uAirBlend);
-              p = rotXAround(p, vec3(0.0, 0.92, 0.0), lean);
-              p.y += abs(c) * 0.14 * uMoveBlend * (1.0 - uAirBlend);
-            }
-            transformed = p;
-          }`
-        );
-      };
-      mat.customProgramCacheKey = () => `seamless_clay_${isPlayer ? 'p' : 'npc'}`;
-      return mat;
-    }
-
-    const avatarMat = makeSeamlessClayMaterial(avatarTex, true);
-    let clayModelGeo = null;
-    const clayInstances = [];
+    const cubeMorph = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), whiteClayMat);
+    cubeMorph.position.y = 0.7;
+    cubeMorph.castShadow = true;
+    cubeMorph.visible = false;
+    player.add(cubeMorph);
+    scene.add(player);
 
     new OBJLoader().load('./assets/models/chameleon_clay_man.obj', (obj) => {
       obj.traverse((child) => {
-        if (child.isMesh && !clayModelGeo) {
-          clayModelGeo = child.geometry;
-          clayModelGeo.computeVertexNormals();
+        if (child.isMesh) {
+          child.geometry.computeVertexNormals();
+          child.material = whiteClayMat;
+          child.castShadow = true;
+          child.receiveShadow = true;
         }
       });
-      if (clayModelGeo) {
-        clayInstances.forEach((inst) => attachSeamlessClayMesh(inst));
-      }
+      clayHolder.add(obj);
     });
 
-    function attachSeamlessClayMesh(av) {
-      if (!clayModelGeo || av.userData.clayMesh) return;
-      const m = new THREE.Mesh(clayModelGeo, av.userData.clayMat);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      av.userData.bodyGroup.visible = false;
-      av.userData.clayHolder.add(m);
-      av.userData.clayMesh = m;
-    }
-
-    // Fallback smooth torso while OBJ downloads (~0.2s)
-    const smoothTorsoProfile = [
-      new THREE.Vector2(0.01, 0.80),
-      new THREE.Vector2(0.22, 0.84),
-      new THREE.Vector2(0.26, 0.94),
-      new THREE.Vector2(0.23, 1.12),
-      new THREE.Vector2(0.27, 1.38),
-      new THREE.Vector2(0.32, 1.54),
-      new THREE.Vector2(0.20, 1.65),
-      new THREE.Vector2(0.11, 1.72),
-      new THREE.Vector2(0.09, 1.80),
-      new THREE.Vector2(0.01, 1.82)
-    ];
-    const smoothTorsoGeo = new THREE.LatheGeometry(smoothTorsoProfile, 32);
-    smoothTorsoGeo.scale(1.06, 1.0, 0.72);
-
-    function createSquishyChameleon(useSharedMat = true, customColor = null) {
-      const root = new THREE.Group();
-      const mat = useSharedMat ? avatarMat : makeSeamlessClayMaterial(customColor || 0xffffff, false);
-
-      const clayHolder = new THREE.Group();
-      root.add(clayHolder);
-
-      const bodyGroup = new THREE.Group();
-      root.add(bodyGroup);
-
-      // Fallback procedural meshes (hidden instantly once seamless clay OBJ loads!)
-      const torso = new THREE.Mesh(smoothTorsoGeo, mat);
-      torso.castShadow = true;
-      bodyGroup.add(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 24, 18), mat);
-      head.position.y = 1.98;
-      bodyGroup.add(head);
-
-      function makeArm(side) {
-        const sh = new THREE.Group();
-        sh.position.set(side * 0.31, 1.54, 0);
-        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.26, 12, 16), mat);
-        upper.position.y = -0.17;
-        sh.add(upper);
-        const elbow = new THREE.Group();
-        elbow.position.y = -0.34;
-        const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.28, 12, 16), mat);
-        lower.position.y = -0.17;
-        elbow.add(lower);
-        sh.add(elbow);
-        sh.userData = { elbow };
-        return sh;
-      }
-      const armL = makeArm(-1);
-      const armR = makeArm(1);
-      bodyGroup.add(armL, armR);
-
-      function makeLeg(side) {
-        const hip = new THREE.Group();
-        hip.position.set(side * 0.145, 0.92, 0);
-        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.32, 12, 16), mat);
-        thigh.position.y = -0.21;
-        hip.add(thigh);
-        const knee = new THREE.Group();
-        knee.position.y = -0.44;
-        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.34, 12, 16), mat);
-        shin.position.y = -0.22;
-        knee.add(shin);
-        hip.add(knee);
-        hip.userData = { knee };
-        return hip;
-      }
-      const legL = makeLeg(-1);
-      const legR = makeLeg(1);
-      bodyGroup.add(legL, legR);
-
-      // Cube Morph Mesh (포즈 5번: 큐브 변신!)
-      const cubeMorph = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), mat);
-      cubeMorph.position.y = 0.76;
-      cubeMorph.castShadow = true;
-      cubeMorph.visible = false;
-      root.add(cubeMorph);
-
-      root.userData = { bodyGroup, clayHolder, clayMat: mat, clayMesh: null, head, armL, armR, legL, legR, cubeMorph };
-      clayInstances.push(root);
-      if (clayModelGeo) attachSeamlessClayMesh(root);
-      scene.add(root);
-      return root;
-    }
-
-    function animateAgileRun(av, runPhase, isMoving, isAirborne, dt) {
-      const u = av.userData;
-      const cu = u.clayMat && u.clayMat.userData.clayUniforms;
-      if (cu) {
-        cu.uRunPhase.value = runPhase;
-        cu.uMoveBlend.value += ((isMoving ? 1 : 0) - cu.uMoveBlend.value) * Math.min(1, dt * 12);
-        cu.uAirBlend.value += ((isAirborne ? 1 : 0) - cu.uAirBlend.value) * Math.min(1, dt * 14);
-      }
-      const sm = Math.min(1, dt * 15);
-      if (isAirborne) {
-        u.bodyGroup.rotation.x += (0.18 - u.bodyGroup.rotation.x) * sm;
-        u.legL.rotation.x += (-0.92 - u.legL.rotation.x) * sm;
-        u.legL.userData.knee.rotation.x += (1.32 - u.legL.userData.knee.rotation.x) * sm;
-        u.legR.rotation.x += (0.42 - u.legR.rotation.x) * sm;
-        u.legR.userData.knee.rotation.x += (0.62 - u.legR.userData.knee.rotation.x) * sm;
-        u.armL.rotation.x += (-0.82 - u.armL.rotation.x) * sm;
-        u.armR.rotation.x += (0.62 - u.armR.rotation.x) * sm;
-        return;
-      }
-      if (isMoving) {
-        const s = Math.sin(runPhase);
-        const c = Math.cos(runPhase);
-        u.bodyGroup.rotation.x += ((0.24 + Math.abs(c) * 0.05) - u.bodyGroup.rotation.x) * sm;
-        u.bodyGroup.position.y += ((Math.abs(c) * 0.16) - u.bodyGroup.position.y) * sm;
-        u.legL.rotation.x += (s * 0.96 - u.legL.rotation.x) * sm;
-        u.legR.rotation.x += (-s * 0.96 - u.legR.rotation.x) * sm;
-        u.armL.rotation.x += (-s * 0.90 - u.armL.rotation.x) * sm;
-        u.armR.rotation.x += (s * 0.90 - u.armR.rotation.x) * sm;
-      } else {
-        const lerp = Math.min(1, dt * 10);
-        u.bodyGroup.rotation.x += (0 - u.bodyGroup.rotation.x) * lerp;
-        u.bodyGroup.position.y += (Math.sin(runPhase * 0.22) * 0.025 - u.bodyGroup.position.y) * lerp;
-        u.legL.rotation.x *= 0.85; u.legR.rotation.x *= 0.85;
-        u.armL.rotation.x *= 0.85; u.armR.rotation.x *= 0.85;
-      }
-    }
-
-    const player = createSquishyChameleon(true);
-    resetPaint('#ffffff');
-
-    // --- Cute AI Hunter (술래: 탐정 모자 + 레이저 손전등!) ---
-    const hunter = createSquishyChameleon(false, 0x1e293b);
-    hunter.scale.setScalar(1.22);
-    // Red Visor + Detective Cap
-    const hat = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.54, 0.62, 0.25, 16),
-      new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 })
-    );
-    hat.position.y = 2.3;
-    hunter.userData.bodyGroup.add(hat);
-    // Scanning Spotlight Cone
-    const coneGeo = new THREE.ConeGeometry(3.4, 9.5, 20, 1, true);
-    coneGeo.translate(0, -4.75, 0);
-    coneGeo.rotateX(-Math.PI / 2);
-    const scanCone = new THREE.Mesh(
-      coneGeo,
-      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
-    );
-    scanCone.position.set(0, 1.35, 0.5);
-    hunter.add(scanCone);
-    hunter.visible = false;
-
-    // --- Game State & Augments (예능 증강 3택 1!) ---
-    const AUGMENTS = [
-      {
-        id: 'clone', ico: '🤡', title: '가짜 분신 소환',
-        desc: 'E 키: 내 색칠 그대로 가짜 분신을 2마리까지 세워 술래 낚기!',
-        cd: 8,
-        use: () => {
-          const decoy = createSquishyChameleon(true);
-          decoy.position.copy(player.position);
-          decoy.rotation.y = player.rotation.y;
-          applyPoseToAvatar(decoy, currentPose);
-          decoys.push({ mesh: decoy, life: 16 });
-          popSound(320, 820, 0.14, 'triangle');
-          showToast('🤡 가짜 분신 소환! 얼른 도망가세요!');
-        }
-      },
-      {
-        id: 'auto_camo', ico: '🎨', title: '1초 완벽 위장',
-        desc: 'E 키: 주변 벽·소품 색 즉시 복사 + 5초간 발각 확률 절반!',
-        cd: 9,
-        use: () => {
-          const hexNum = sampleNearestColorHex();
-          resetPaint('#' + hexNum.toString(16).padStart(6, '0'));
-          stealthBoost = 5.0;
-          popSound(580, 1180, 0.16, 'sine');
-          showToast('🎨 1초 완벽 위장! (5초간 은신 강화!)');
-        }
-      },
-      {
-        id: 'smoke', ico: '💨', title: '연막탄 & 터보 도주',
-        desc: 'E 키: 귀여운 연막 구름을 터뜨리고 3초간 2배속 질주!',
-        cd: 8,
-        use: () => {
-          speedBoost = 3.0;
-          for (let i = 0; i < 10; i++) {
-            const p = new THREE.Mesh(
-              new THREE.SphereGeometry(0.65 + Math.random() * 0.55, 10, 10),
-              new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })
-            );
-            p.position.set(
-              player.position.x + (Math.random() - 0.5) * 3.5,
-              0.8 + Math.random() * 1.8,
-              player.position.z + (Math.random() - 0.5) * 3.5
-            );
-            scene.add(p);
-            smokes.push({ mesh: p, life: 2.2 });
-          }
-          popSound(220, 120, 0.2, 'sawtooth', 0.08);
-          showToast('💨 연막탄 펑! 3초 터보 질주!!');
-        }
-      }
-    ];
-
-    let gamePhase = 'start'; // start | aug | hide | seek | over
-    let phaseTimer = 20;
-    let wins = 0;
-    let activeAug = null;
-    let skillCd = 0;
-    let stealthBoost = 0;
-    let speedBoost = 0;
+    // --- Controls (WASD / Space Jump / Shift Roll / 1~5 Pose / Right-Click Orbit) ---
     let currentPose = 'stand';
-    let decoys = [];
-    let smokes = [];
-    let hunterTarget = new THREE.Vector3(0, 0, 0);
-    let hunterWait = 0;
-    let caughtProgress = 0;
-
     let camYaw = 0;
     let camDrag = { active: false, lastX: 0 };
     let playerVy = 0, grounded = true;
     let rollTimer = 0, rollCd = 0;
     const keys = {};
 
-    function applyPoseToAvatar(av, pose) {
-      const u = av.userData;
-      const hasClay = !!u.clayMesh;
-      u.bodyGroup.visible = !hasClay && pose !== 'cube';
-      if (u.clayHolder) u.clayHolder.visible = pose !== 'cube';
-      u.cubeMorph.visible = pose === 'cube';
-      u.bodyGroup.position.set(0, 0, 0);
-      u.bodyGroup.rotation.set(0, 0, 0);
-      u.bodyGroup.scale.set(1, 1, 1);
-      if (u.clayHolder) { u.clayHolder.position.set(0, 0, 0); u.clayHolder.rotation.set(0, 0, 0); u.clayHolder.scale.set(1, 1, 1); }
-      const cu = u.clayMat && u.clayMat.userData.clayUniforms;
-      if (cu) cu.uPoseMode.value = 0;
-
-      if (pose === 'flat') {
-        u.bodyGroup.rotation.x = Math.PI / 2;
-        u.bodyGroup.position.set(0, 0.24, -0.95);
-        if (u.clayHolder) { u.clayHolder.rotation.x = Math.PI / 2; u.clayHolder.position.set(0, 0.20, -0.95); }
-      } else if (pose === 'crouch') {
-        u.bodyGroup.position.y = -0.35;
-        if (cu) cu.uPoseMode.value = 1;
-      } else if (pose === 'handsup') {
-        u.armL.rotation.z = -2.95;
-        u.armR.rotation.z = 2.95;
-        if (cu) cu.uPoseMode.value = 2;
-      }
-    }
-
     function setPose(pose) {
       currentPose = pose;
-      applyPoseToAvatar(player, pose);
+      clayHolder.visible = pose !== 'cube';
+      cubeMorph.visible = pose === 'cube';
+      clayHolder.position.set(0, 0, 0);
+      clayHolder.rotation.set(0, 0, 0);
+      clayUniforms.uPoseMode.value = 0;
+
+      if (pose === 'flat') {
+        clayHolder.rotation.x = Math.PI / 2;
+        clayHolder.position.set(0, 0.28, -0.85);
+      } else if (pose === 'crouch') {
+        clayUniforms.uPoseMode.value = 1;
+      } else if (pose === 'handsup') {
+        clayUniforms.uPoseMode.value = 2;
+      }
+
       document.querySelectorAll('.pose-btn[data-pose]').forEach(b => {
         b.classList.toggle('active', b.dataset.pose === pose);
       });
-      popSound(380, 560, 0.08, 'triangle');
     }
 
     document.querySelectorAll('.pose-btn[data-pose]').forEach(btn => {
-      btn.addEventListener('click', () => { initAudio(); setPose(btn.dataset.pose); });
+      btn.addEventListener('click', () => setPose(btn.dataset.pose));
     });
-
-    function useAugmentSkill() {
-      if ((gamePhase !== 'hide' && gamePhase !== 'seek') || !activeAug || skillCd > 0) return;
-      initAudio();
-      activeAug.use();
-      skillCd = activeAug.cd;
-    }
-    skillBtn.addEventListener('click', useAugmentSkill);
 
     window.addEventListener('keydown', e => {
       const c = e.code;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
       keys[c] = true;
-      if (gamePhase === 'hide' || gamePhase === 'seek') {
-        if (c === 'Digit1') setPose('stand');
-        else if (c === 'Digit2') setPose('flat');
-        else if (c === 'Digit3') setPose('crouch');
-        else if (c === 'Digit4') setPose('handsup');
-        else if (c === 'Digit5') setPose('cube');
-        else if (c === 'KeyE') useAugmentSkill();
-        else if ((c === 'ShiftLeft' || c === 'ShiftRight') && rollCd <= 0 && grounded) {
-          rollTimer = 0.36; rollCd = 1.1; setPose('stand'); popSound(420, 780, 0.12, 'triangle');
-        }
-        else if (c === 'Space' && grounded) {
-          playerVy = 12.2; grounded = false; setPose('stand'); popSound(300, 620, 0.1);
-        }
+      if (c === 'Digit1') setPose('stand');
+      else if (c === 'Digit2') setPose('flat');
+      else if (c === 'Digit3') setPose('crouch');
+      else if (c === 'Digit4') setPose('handsup');
+      else if (c === 'Digit5') setPose('cube');
+      else if ((c === 'ShiftLeft' || c === 'ShiftRight') && rollCd <= 0 && grounded) {
+        rollTimer = 0.36; rollCd = 0.9; setPose('stand');
+      } else if (c === 'Space' && grounded) {
+        playerVy = 12.2; grounded = false; setPose('stand');
       }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
     renderer.domElement.addEventListener('pointerdown', e => {
-      if (e.button === 2) { camDrag.active = true; camDrag.lastX = e.clientX; }
+      if (e.button === 2 || e.button === 0) { camDrag.active = true; camDrag.lastX = e.clientX; }
     });
     window.addEventListener('pointermove', e => {
       if (camDrag.active) {
@@ -944,73 +304,6 @@
     window.addEventListener('pointerup', () => { camDrag.active = false; });
     window.addEventListener('contextmenu', e => e.preventDefault());
 
-    function openAugmentPicker() {
-      gamePhase = 'aug';
-      startOverlay.classList.add('hidden');
-      resultOverlay.classList.add('hidden');
-      augOverlay.classList.remove('hidden');
-      augGrid.innerHTML = '';
-      AUGMENTS.forEach(a => {
-        const el = document.createElement('button');
-        el.className = 'aug-card';
-        el.innerHTML = `<div class="ico">${a.ico}</div><b>${a.title}</b><span>${a.desc}</span>`;
-        el.addEventListener('click', () => {
-          initAudio();
-          activeAug = a;
-          augOverlay.classList.add('hidden');
-          startRound();
-        });
-        augGrid.appendChild(el);
-      });
-    }
-
-    function startRound() {
-      decoys.forEach(d => scene.remove(d.mesh)); decoys = [];
-      smokes.forEach(s => scene.remove(s.mesh)); smokes = [];
-      player.position.set(0, 0, 6);
-      player.rotation.y = 0;
-      setPose('stand');
-      resetPaint('#ffffff');
-      hunter.visible = false;
-      hunter.position.set(0, 0, -18);
-      caughtProgress = 0;
-      skillCd = 0; stealthBoost = 0; speedBoost = 0;
-      gamePhase = 'hide';
-      phaseTimer = 18;
-
-      topHud.classList.remove('hidden');
-      paintPanel.classList.remove('hidden');
-      bottomDock.classList.remove('hidden');
-      hintBox.classList.remove('hidden');
-      augPill.textContent = `${activeAug.ico} ${activeAug.title}`;
-      skillLbl.textContent = `${activeAug.ico} ${activeAug.title}`;
-      scorePill.textContent = `🏆 ${wins}승`;
-      showToast('🎨 18초 안에 숨어서 주변 색으로 위장하세요!');
-    }
-
-    startBtn.addEventListener('click', () => { initAudio(); openAugmentPicker(); });
-    againBtn.addEventListener('click', () => { initAudio(); openAugmentPicker(); });
-
-    function computeCamouflageScore() {
-      const targetHex = sampleNearestColorHex();
-      const targetCol = new THREE.Color(targetHex);
-      const myCol = getAvatarAverageColor();
-      const dist = Math.hypot(targetCol.r - myCol.r, targetCol.g - myCol.g, targetCol.b - myCol.b);
-      let pct = Math.round(Math.max(0, Math.min(100, (1 - dist / 1.15) * 100)));
-      if (currentPose === 'flat' || currentPose === 'crouch' || currentPose === 'cube') pct = Math.min(100, pct + 14);
-      if (stealthBoost > 0) pct = Math.min(100, pct + 25);
-      return pct;
-    }
-
-    function pickNewHunterTarget() {
-      // Distract hunter if a decoy is alive!
-      if (decoys.length > 0 && Math.random() < 0.65) {
-        hunterTarget.copy(decoys[0].mesh.position);
-      } else {
-        hunterTarget.set((Math.random() - 0.5) * 34, 0, (Math.random() - 0.5) * 34);
-      }
-    }
-
     // --- Main Loop ---
     let lastTs = performance.now();
     let time = 0;
@@ -1020,158 +313,56 @@
       lastTs = ts;
       time += dt;
 
-      if (gamePhase === 'hide' || gamePhase === 'seek') {
-        if (skillCd > 0) skillCd = Math.max(0, skillCd - dt);
-        if (stealthBoost > 0) stealthBoost = Math.max(0, stealthBoost - dt);
-        if (speedBoost > 0) speedBoost = Math.max(0, speedBoost - dt);
-        if (rollCd > 0) rollCd = Math.max(0, rollCd - dt);
-        skillBtn.classList.toggle('cooling', skillCd > 0);
-        skillLbl.textContent = skillCd > 0 ? `⏳ ${skillCd.toFixed(1)}s` : `${activeAug.ico} ${activeAug.title}`;
+      if (rollCd > 0) rollCd = Math.max(0, rollCd - dt);
 
-        // Movement (camera-relative WASD + 날렵한 스프린트 & 파쿠르 구르기!)
-        let ix = 0, iz = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
-        if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
-        const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
-        let mx = ix * cosY + iz * sinY;
-        let mz = -ix * sinY + iz * cosY;
-        const mLen = Math.hypot(mx, mz);
-        const isMoving = mLen > 0.01 || rollTimer > 0;
-        if (rollTimer > 0) {
-          rollTimer = Math.max(0, rollTimer - dt);
-          const fx = Math.sin(player.rotation.y), fz = Math.cos(player.rotation.y);
-          player.position.x = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.x + fx * 17.5 * dt));
-          player.position.z = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.z + fz * 17.5 * dt));
-          player.userData.bodyGroup.rotation.x = (1 - rollTimer / 0.36) * Math.PI * 2;
-          player.userData.bodyGroup.position.y = Math.sin((rollTimer / 0.36) * Math.PI) * 0.45;
-          if (player.userData.clayHolder) {
-            player.userData.clayHolder.rotation.x = (1 - rollTimer / 0.36) * Math.PI * 2;
-            player.userData.clayHolder.position.y = Math.sin((rollTimer / 0.36) * Math.PI) * 0.45;
-          }
-          if (rollTimer === 0) applyPoseToAvatar(player, currentPose);
-        } else if (mLen > 0.01) {
-          mx /= mLen; mz /= mLen;
-          const spd = (currentPose === 'stand' || currentPose === 'handsup' ? 10.6 : 4.8) * (speedBoost > 0 ? 1.85 : 1);
-          player.position.x = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.x + mx * spd * dt));
-          player.position.z = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.z + mz * spd * dt));
-          const targetRot = Math.atan2(mx, mz);
-          let diff = targetRot - player.rotation.y;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          player.rotation.y += diff * Math.min(1, dt * 14);
-        }
+      let ix = 0, iz = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+      const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+      let mx = ix * cosY + iz * sinY;
+      let mz = -ix * sinY + iz * cosY;
+      const mLen = Math.hypot(mx, mz);
 
-        // Jump physics
-        if (!grounded) {
-          playerVy -= 30 * dt;
-          player.position.y += playerVy * dt;
-          if (player.position.y <= 0) { player.position.y = 0; playerVy = 0; grounded = true; }
-        }
-
-        // 날렵한 관절 스프린트 / 공중 파쿠르 애니메이션!
-        if (currentPose === 'stand' && rollTimer <= 0) {
-          animateAgileRun(player, time * (speedBoost > 0 ? 22 : 16), mLen > 0.01, !grounded, dt);
-        }
-
-        // Camo meter update
-        const camoPct = computeCamouflageScore();
-        camoMeter.textContent = `위장률 ${camoPct}% ${camoPct >= 82 ? '✨ 완벽 은신!' : camoPct >= 55 ? '👍 꽤 잘 숨음' : '⚠️ 너무 눈에 띔!'}`;
-
-        // Phase countdown
-        phaseTimer -= dt;
-        timerNum.textContent = Math.max(0, Math.ceil(phaseTimer));
-        if (gamePhase === 'hide' && phaseTimer <= 0) {
-          gamePhase = 'seek';
-          phaseTimer = 32;
-          phaseBanner.innerHTML = '🚨 술래 출현! 버티기<span id="timerNum">32</span>';
-          hunter.visible = true;
-          hunter.position.set(0, 0, -18);
-          pickNewHunterTarget();
-          popSound(220, 660, 0.25, 'sawtooth', 0.12);
-          showToast('🚨 술래가 들어왔습니다! 움직이지 마세요!!');
-        } else if (gamePhase === 'seek') {
-          const tSpan = document.getElementById('timerNum');
-          if (tSpan) tSpan.textContent = Math.max(0, Math.ceil(phaseTimer));
-
-          // Hunter patrol AI
-          const dx = hunterTarget.x - hunter.position.x;
-          const dz = hunterTarget.z - hunter.position.z;
-          const distT = Math.hypot(dx, dz);
-          if (distT > 1.2) {
-            hunter.position.x += (dx / distT) * 7.4 * dt;
-            hunter.position.z += (dz / distT) * 7.4 * dt;
-            hunter.rotation.y = Math.atan2(dx, dz);
-            animateAgileRun(hunter, time * 14, true, false, dt);
-          } else {
-            hunterWait += dt;
-            hunter.rotation.y += dt * 1.6;
-            animateAgileRun(hunter, time * 14, false, false, dt);
-            if (hunterWait > 1.4) { hunterWait = 0; pickNewHunterTarget(); }
-          }
-
-          // Check if hunter spots player in spotlight cone!
-          const px = player.position.x - hunter.position.x;
-          const pz = player.position.z - hunter.position.z;
-          const pd = Math.hypot(px, pz);
-          const hfx = Math.sin(hunter.rotation.y), hfz = Math.cos(hunter.rotation.y);
-          const dot = pd > 0.01 ? (px * hfx + pz * hfz) / pd : 1;
-          const inCone = pd < 10.5 && dot > 0.72;
-          const spotted = inCone && (isMoving || camoPct < 74);
-
-          if (spotted) {
-            caughtProgress += dt * (isMoving ? 1.8 : 0.9);
-            scanCone.material.color.setHex(0xff2d55);
-            if (caughtProgress >= 1.0) {
-              gamePhase = 'over';
-              resBadge.textContent = 'CAUGHT!';
-              resBadge.style.background = '#fb7185';
-              resTitle.textContent = '😱 들켰다!! 위장 실패!';
-              resSub.textContent = `위장률 ${camoPct}% — 다음 판엔 주변 색 복사(🎯) + 포즈 변신으로 완벽하게 숨어보세요!`;
-              resultOverlay.classList.remove('hidden');
-              popSound(320, 90, 0.35, 'sawtooth', 0.14);
-            }
-          } else {
-            caughtProgress = Math.max(0, caughtProgress - dt * 0.6);
-            scanCone.material.color.setHex(0xfef08a);
-          }
-
-          if (phaseTimer <= 0 && gamePhase === 'seek') {
-            wins++;
-            gamePhase = 'over';
-            resBadge.textContent = 'VICTORY! 🎉';
-            resBadge.style.background = '#4ade80';
-            resTitle.textContent = '🦎 완벽 위장 성공!! 승리!';
-            resSub.textContent = `술래의 코앞에서 살아남았습니다! (누적 ${wins}승 • 위장률 ${camoPct}%)`;
-            resultOverlay.classList.remove('hidden');
-            popSound(520, 1040, 0.3, 'triangle', 0.14);
-          }
-        }
-
-        // Update Decoys & Smokes
-        for (let i = decoys.length - 1; i >= 0; i--) {
-          decoys[i].life -= dt;
-          if (decoys[i].life <= 0) { scene.remove(decoys[i].mesh); decoys.splice(i, 1); }
-        }
-        for (let i = smokes.length - 1; i >= 0; i--) {
-          smokes[i].life -= dt;
-          smokes[i].mesh.position.y += dt * 0.7;
-          smokes[i].mesh.scale.addScalar(dt * 0.4);
-          smokes[i].mesh.material.opacity = Math.max(0, smokes[i].life / 2.2 * 0.85);
-          if (smokes[i].life <= 0) { scene.remove(smokes[i].mesh); smokes.splice(i, 1); }
-        }
+      if (rollTimer > 0) {
+        rollTimer = Math.max(0, rollTimer - dt);
+        const fx = Math.sin(player.rotation.y), fz = Math.cos(player.rotation.y);
+        player.position.x = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.x + fx * 17 * dt));
+        player.position.z = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.z + fz * 17 * dt));
+        clayHolder.rotation.x = (1 - rollTimer / 0.36) * Math.PI * 2;
+        clayHolder.position.y = Math.sin((rollTimer / 0.36) * Math.PI) * 0.45;
+        if (rollTimer === 0) setPose(currentPose);
+      } else if (mLen > 0.01) {
+        mx /= mLen; mz /= mLen;
+        const spd = currentPose === 'stand' || currentPose === 'handsup' ? 10.6 : 4.8;
+        player.position.x = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.x + mx * spd * dt));
+        player.position.z = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.z + mz * spd * dt));
+        const targetRot = Math.atan2(mx, mz);
+        let diff = targetRot - player.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        player.rotation.y += diff * Math.min(1, dt * 14);
       }
 
-      // Smooth Cute 3rd-Person Camera
-      const camDist = 10.5, camH = 6.2;
+      if (!grounded) {
+        playerVy -= 30 * dt;
+        player.position.y += playerVy * dt;
+        if (player.position.y <= 0) { player.position.y = 0; playerVy = 0; grounded = true; }
+      }
+
+      clayUniforms.uRunPhase.value = time * 16;
+      clayUniforms.uMoveBlend.value += (((mLen > 0.01 && currentPose === 'stand' && rollTimer <= 0) ? 1 : 0) - clayUniforms.uMoveBlend.value) * Math.min(1, dt * 12);
+      clayUniforms.uAirBlend.value += ((!grounded ? 1 : 0) - clayUniforms.uAirBlend.value) * Math.min(1, dt * 14);
+
+      const camDist = 8.2, camH = 4.2;
       const tx = player.position.x + Math.sin(camYaw) * camDist;
       const ty = camH + player.position.y * 0.6;
       const tz = player.position.z + Math.cos(camYaw) * camDist;
       camera.position.x += (tx - camera.position.x) * 0.12;
       camera.position.y += (ty - camera.position.y) * 0.12;
       camera.position.z += (tz - camera.position.z) * 0.12;
-      camera.lookAt(player.position.x, 1.3 + player.position.y * 0.5, player.position.z);
+      camera.lookAt(player.position.x, 1.15 + player.position.y * 0.5, player.position.z);
 
       renderer.render(scene, camera);
     }
