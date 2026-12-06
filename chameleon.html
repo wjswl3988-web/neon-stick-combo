@@ -72,12 +72,12 @@
 
     const wrap = document.getElementById('wrap');
 
-    // --- Pure White Minimalist Studio Room ---
+    // --- Pure White Minimalist Studio Room (3배 확장!) ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf6f8fb);
-    scene.fog = new THREE.Fog(0xf6f8fb, 36, 85);
+    scene.fog = new THREE.Fog(0xf6f8fb, 65, 160);
 
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 160);
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 260);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -94,19 +94,19 @@
     // Soft Studio Lighting (순백 캐릭터의 입체감과 바닥 그림자가 깔끔하게 살도록!)
     scene.add(new THREE.HemisphereLight(0xffffff, 0xdce3ee, 1.05));
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    keyLight.position.set(12, 22, 14);
+    keyLight.position.set(22, 36, 24);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
-    keyLight.shadow.camera.left = -26; keyLight.shadow.camera.right = 26;
-    keyLight.shadow.camera.top = 26; keyLight.shadow.camera.bottom = -26;
+    keyLight.shadow.camera.left = -48; keyLight.shadow.camera.right = 48;
+    keyLight.shadow.camera.top = 48; keyLight.shadow.camera.bottom = -48;
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
     const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.45);
-    fillLight.position.set(-14, 10, -10);
+    fillLight.position.set(-22, 16, -18);
     scene.add(fillLight);
 
-    // Clean White Room (바닥 + 흰 벽 4면)
-    const ROOM_HALF = 22;
+    // Clean White Room (면적 3배 확장! ROOM_HALF 22 → 38)
+    const ROOM_HALF = 38;
     const roomFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(ROOM_HALF * 2, ROOM_HALF * 2),
       new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.92, metalness: 0.0 })
@@ -122,8 +122,8 @@
       { x: -ROOM_HALF, z: 0, ry: Math.PI / 2 },
       { x: ROOM_HALF, z: 0, ry: -Math.PI / 2 }
     ].forEach(w => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, 12, 0.8), wallMat);
-      wall.position.set(w.x, 6, w.z);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(ROOM_HALF * 2, 18, 0.8), wallMat);
+      wall.position.set(w.x, 9, w.z);
       wall.rotation.y = w.ry;
       wall.receiveShadow = true;
       scene.add(wall);
