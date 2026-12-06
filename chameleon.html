@@ -547,15 +547,15 @@
             float s = sin(uRunPhase);
             float c = cos(uRunPhase);
 
-            // 부드러운 부위별 가중치 (이음새 0% 유기적 점토 변형!)
-            float legMask = 1.0 - smoothstep(0.74, 0.96, p.y);
-            float kneeMask = 1.0 - smoothstep(0.32, 0.56, p.y);
+            // 사용자님 손그림 비율(키 1.82m)에 딱 맞춘 부드러운 부위별 가중치!
+            float legMask = 1.0 - smoothstep(0.62, 0.84, p.y);
+            float kneeMask = 1.0 - smoothstep(0.24, 0.46, p.y);
             float leftLegW = legMask * (1.0 - smoothstep(-0.04, 0.04, p.x));
             float rightLegW = legMask * smoothstep(-0.04, 0.04, p.x);
 
-            float armY = smoothstep(0.70, 0.95, p.y) * (1.0 - smoothstep(1.42, 1.56, p.y));
-            float leftArmW = armY * (1.0 - smoothstep(-0.34, -0.20, p.x));
-            float rightArmW = armY * smoothstep(0.20, 0.34, p.x);
+            float armY = smoothstep(0.76, 0.96, p.y) * (1.0 - smoothstep(1.26, 1.42, p.y));
+            float leftArmW = armY * (1.0 - smoothstep(-0.34, -0.18, p.x));
+            float rightArmW = armY * smoothstep(0.18, 0.34, p.x);
 
             // 1) 포즈: 웅크리기 (uPoseMode == 1)
             if (uPoseMode > 0.5 && uPoseMode < 1.5) {
