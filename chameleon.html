@@ -502,64 +502,72 @@
       showToast('🎯 주변 색 스포이트 복사 완료!!');
     });
 
-    // --- Build Sleek Minimalist White Humanoid Figure (보내주신 사진 1:1 비율 + 팔꿈치/무릎 관절 날렵한 질주!) ---
-    const avatarMat = new THREE.MeshStandardMaterial({ map: avatarTex, roughness: 0.42, metalness: 0.05 });
+    // --- Build Ultra-Smooth Porcelain-Clay Minimalist Humanoid (사진처럼 이음새 0% 매끈한 원피스 실루엣!) ---
+    const avatarMat = new THREE.MeshPhysicalMaterial({
+      map: avatarTex, roughness: 0.36, metalness: 0.02,
+      clearcoat: 0.28, clearcoatRoughness: 0.32
+    });
+
+    // 하나의 연속된 곡선으로 깎아낸 매끈한 상체·어깨·목 (LatheGeometry — 이음새 ZERO!)
+    const smoothTorsoProfile = [
+      new THREE.Vector2(0.01, 0.80),
+      new THREE.Vector2(0.22, 0.84),
+      new THREE.Vector2(0.26, 0.94), // 골반
+      new THREE.Vector2(0.23, 1.12), // 슬림 허리
+      new THREE.Vector2(0.27, 1.38), // 가슴
+      new THREE.Vector2(0.32, 1.54), // 부드럽게 이어지는 어깨선
+      new THREE.Vector2(0.20, 1.65),
+      new THREE.Vector2(0.11, 1.72), // 매끈한 목선
+      new THREE.Vector2(0.09, 1.80),
+      new THREE.Vector2(0.01, 1.82)
+    ];
+    const smoothTorsoGeo = new THREE.LatheGeometry(smoothTorsoProfile, 32);
+    smoothTorsoGeo.scale(1.06, 1.0, 0.72); // 앞뒤로 자연스럽고 매끈한 인체 단면!
 
     function createSquishyChameleon(useSharedMat = true, customColor = null) {
       const root = new THREE.Group();
       const mat = useSharedMat
         ? avatarMat
-        : new THREE.MeshStandardMaterial({ color: customColor || 0xffffff, roughness: 0.45 });
+        : new THREE.MeshPhysicalMaterial({
+            color: customColor || 0xffffff, roughness: 0.36, metalness: 0.02,
+            clearcoat: 0.28, clearcoatRoughness: 0.32
+          });
 
       const bodyGroup = new THREE.Group();
       root.add(bodyGroup);
 
-      // 매끈하고 슬림한 상체 (사진처럼 목·어깨·몸통이 자연스럽게 이어지는 미니멀 화이트 피규어!)
-      const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), mat);
-      pelvis.position.y = 0.94;
-      pelvis.scale.set(1.05, 0.85, 0.78);
-      pelvis.castShadow = true;
-      bodyGroup.add(pelvis);
-
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.46, 12, 18), mat);
-      torso.position.y = 1.32;
-      torso.scale.set(1.18, 1.0, 0.72);
+      // 1) 이음새 없는 원피스 매끈 상체 + 목
+      const torso = new THREE.Mesh(smoothTorsoGeo, mat);
       torso.castShadow = true;
       torso.receiveShadow = true;
       bodyGroup.add(torso);
 
-      // 어깨 라인
-      const shoulderBar = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.44, 10, 14), mat);
-      shoulderBar.rotation.z = Math.PI / 2;
-      shoulderBar.position.y = 1.56;
-      shoulderBar.scale.set(1.0, 1.0, 0.82);
-      shoulderBar.castShadow = true;
-      bodyGroup.add(shoulderBar);
-
-      // 목 & 동글 깔끔한 머리 (무표정 미니멀 화이트!)
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.18, 12), mat);
-      neck.position.y = 1.72;
-      bodyGroup.add(neck);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 20, 18), mat);
+      // 2) 고해상도 매끈한 달걀형 머리
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 32, 24), mat);
       head.position.y = 1.98;
-      head.scale.set(0.95, 1.06, 0.98);
+      head.scale.set(0.94, 1.07, 0.98);
       head.castShadow = true;
       bodyGroup.add(head);
 
-      // 관절형 팔 (어깨 → 상완 → 팔꿈치 → 전완: 뛸 때 팔꿈치가 멋있게 굽혀짐!)
+      // 3) 구형 관절로 매끈하게 이어지는 2단 팔 (어깨·팔꿈치·손끝 전부 부드러운 곡선!)
       function makeArm(side) {
         const sh = new THREE.Group();
-        sh.position.set(side * 0.36, 1.56, 0);
-        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.28, 10, 12), mat);
-        upper.position.y = -0.18;
+        sh.position.set(side * 0.31, 1.54, 0);
+        const shJoint = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), mat);
+        shJoint.castShadow = true;
+        sh.add(shJoint);
+
+        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.26, 16, 24), mat);
+        upper.position.y = -0.17;
         upper.castShadow = true;
         sh.add(upper);
 
         const elbow = new THREE.Group();
-        elbow.position.y = -0.36;
-        const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.28, 10, 12), mat);
-        lower.position.y = -0.18;
+        elbow.position.y = -0.34;
+        const elJoint = new THREE.Mesh(new THREE.SphereGeometry(0.094, 18, 14), mat);
+        elbow.add(elJoint);
+        const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.28, 16, 24), mat);
+        lower.position.y = -0.17;
         lower.castShadow = true;
         elbow.add(lower);
         sh.add(elbow);
@@ -570,18 +578,23 @@
       const armR = makeArm(1);
       bodyGroup.add(armL, armR);
 
-      // 관절형 다리 (고관절 → 허벅지 → 무릎 → 종아리: 뛸 때 무릎이 날렵하게 꺾이며 질주!)
+      // 4) 구형 관절로 매끈하게 이어지는 2단 다리 (고관절·무릎·발끝 전부 부드러운 곡선!)
       function makeLeg(side) {
         const hip = new THREE.Group();
-        hip.position.set(side * 0.155, 0.92, 0);
-        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.34, 10, 12), mat);
-        thigh.position.y = -0.22;
+        hip.position.set(side * 0.145, 0.92, 0);
+        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 16), mat);
+        hip.add(hipJoint);
+
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.118, 0.32, 16, 24), mat);
+        thigh.position.y = -0.21;
         thigh.castShadow = true;
         hip.add(thigh);
 
         const knee = new THREE.Group();
-        knee.position.y = -0.45;
-        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.34, 10, 12), mat);
+        knee.position.y = -0.44;
+        const knJoint = new THREE.Mesh(new THREE.SphereGeometry(0.106, 18, 14), mat);
+        knee.add(knJoint);
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.34, 16, 24), mat);
         shin.position.y = -0.22;
         shin.castShadow = true;
         knee.add(shin);
@@ -593,9 +606,9 @@
       const legR = makeLeg(1);
       bodyGroup.add(legL, legR);
 
-      // Cube Morph Mesh (포즈 5번: 큐브 변신!)
-      const cubeMorph = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 1.55), mat);
-      cubeMorph.position.y = 0.78;
+      // Cube Morph Mesh (포즈 5번: 매끈한 둥근 큐브 변신!)
+      const cubeMorph = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), mat);
+      cubeMorph.position.y = 0.76;
       cubeMorph.castShadow = true;
       cubeMorph.visible = false;
       root.add(cubeMorph);
@@ -607,52 +620,59 @@
 
     function animateAgileRun(av, runPhase, isMoving, isAirborne, dt) {
       const u = av.userData;
+      const sm = Math.min(1, dt * 15);
       if (isAirborne) {
-        // 공중 점프 파쿠르 포즈! (한쪽 무릎 끌어올리고 양팔 균형!)
-        u.bodyGroup.rotation.x += (0.18 - u.bodyGroup.rotation.x) * Math.min(1, dt * 12);
-        u.legL.rotation.x += (-0.95 - u.legL.rotation.x) * Math.min(1, dt * 12);
-        u.legL.userData.knee.rotation.x += (1.35 - u.legL.userData.knee.rotation.x) * Math.min(1, dt * 12);
-        u.legR.rotation.x += (0.45 - u.legR.rotation.x) * Math.min(1, dt * 12);
-        u.legR.userData.knee.rotation.x += (0.65 - u.legR.userData.knee.rotation.x) * Math.min(1, dt * 12);
-        u.armL.rotation.x += (-0.85 - u.armL.rotation.x) * Math.min(1, dt * 12);
-        u.armR.rotation.x += (0.65 - u.armR.rotation.x) * Math.min(1, dt * 12);
-        u.armL.userData.elbow.rotation.x += (-0.9 - u.armL.userData.elbow.rotation.x) * Math.min(1, dt * 12);
-        u.armR.userData.elbow.rotation.x += (-0.9 - u.armR.userData.elbow.rotation.x) * Math.min(1, dt * 12);
+        // 부드럽게 이어지는 공중 파쿠르 포즈!
+        u.bodyGroup.rotation.x += (0.18 - u.bodyGroup.rotation.x) * sm;
+        u.legL.rotation.x += (-0.92 - u.legL.rotation.x) * sm;
+        u.legL.userData.knee.rotation.x += (1.32 - u.legL.userData.knee.rotation.x) * sm;
+        u.legR.rotation.x += (0.42 - u.legR.rotation.x) * sm;
+        u.legR.userData.knee.rotation.x += (0.62 - u.legR.userData.knee.rotation.x) * sm;
+        u.armL.rotation.x += (-0.82 - u.armL.rotation.x) * sm;
+        u.armR.rotation.x += (0.62 - u.armR.rotation.x) * sm;
+        u.armL.userData.elbow.rotation.x += (-0.88 - u.armL.userData.elbow.rotation.x) * sm;
+        u.armR.userData.elbow.rotation.x += (-0.88 - u.armR.userData.elbow.rotation.x) * sm;
         return;
       }
       if (isMoving) {
-        // ⚡ 날렵한 단거리 스프린트 러닝 사이클! (상체 전방 숙임 + 무릎 굽힘 + 팔꿈치 펌핑!)
+        // ⚡ 버터처럼 부드러운 날렵한 스프린트 러닝 사이클!
         const s = Math.sin(runPhase);
         const c = Math.cos(runPhase);
-        u.bodyGroup.rotation.x = 0.24 + Math.abs(c) * 0.05;
-        u.bodyGroup.rotation.y = s * 0.14;
-        u.bodyGroup.position.y = Math.abs(c) * 0.16;
+        u.bodyGroup.rotation.x += ((0.24 + Math.abs(c) * 0.05) - u.bodyGroup.rotation.x) * sm;
+        u.bodyGroup.rotation.y += ((s * 0.14) - u.bodyGroup.rotation.y) * sm;
+        u.bodyGroup.position.y += ((Math.abs(c) * 0.16) - u.bodyGroup.position.y) * sm;
 
-        // 다리 스윙 + 뒤로 찰 때 무릎 확 접기!
-        u.legL.rotation.x = s * 0.98;
-        u.legL.userData.knee.rotation.x = Math.max(0.12, (s > 0 ? s * 1.35 : -s * 0.55));
-        u.legR.rotation.x = -s * 0.98;
-        u.legR.userData.knee.rotation.x = Math.max(0.12, (-s > 0 ? -s * 1.35 : s * 0.55));
+        const targetLegL = s * 0.96;
+        const targetKneeL = Math.max(0.12, (s > 0 ? s * 1.32 : -s * 0.52));
+        const targetLegR = -s * 0.96;
+        const targetKneeR = Math.max(0.12, (-s > 0 ? -s * 1.32 : s * 0.52));
+        u.legL.rotation.x += (targetLegL - u.legL.rotation.x) * sm;
+        u.legL.userData.knee.rotation.x += (targetKneeL - u.legL.userData.knee.rotation.x) * sm;
+        u.legR.rotation.x += (targetLegR - u.legR.rotation.x) * sm;
+        u.legR.userData.knee.rotation.x += (targetKneeR - u.legR.userData.knee.rotation.x) * sm;
 
-        // 팔 펌핑 (팔꿈치 90도 굽혀 날렵하게!)
-        u.armL.rotation.x = -s * 0.92;
-        u.armL.rotation.z = -0.14;
-        u.armL.userData.elbow.rotation.x = -1.15 - Math.max(0, -s) * 0.45;
-        u.armR.rotation.x = s * 0.92;
-        u.armR.rotation.z = 0.14;
-        u.armR.userData.elbow.rotation.x = -1.15 - Math.max(0, s) * 0.45;
+        u.armL.rotation.x += ((-s * 0.90) - u.armL.rotation.x) * sm;
+        u.armL.rotation.z += (-0.12 - u.armL.rotation.z) * sm;
+        u.armL.userData.elbow.rotation.x += ((-1.12 - Math.max(0, -s) * 0.42) - u.armL.userData.elbow.rotation.x) * sm;
+        u.armR.rotation.x += ((s * 0.90) - u.armR.rotation.x) * sm;
+        u.armR.rotation.z += (0.12 - u.armR.rotation.z) * sm;
+        u.armR.userData.elbow.rotation.x += ((-1.12 - Math.max(0, s) * 0.42) - u.armR.userData.elbow.rotation.x) * sm;
       } else {
         // 부드러운 호흡 대기 자세
         const lerp = Math.min(1, dt * 10);
         u.bodyGroup.rotation.x += (0 - u.bodyGroup.rotation.x) * lerp;
         u.bodyGroup.rotation.y += (0 - u.bodyGroup.rotation.y) * lerp;
-        u.bodyGroup.position.y = Math.sin(runPhase * 0.22) * 0.025;
-        u.legL.rotation.x *= 0.82; u.legR.rotation.x *= 0.82;
-        u.legL.userData.knee.rotation.x *= 0.82; u.legR.userData.knee.rotation.x *= 0.82;
-        u.armL.rotation.x *= 0.82; u.armR.rotation.x *= 0.82;
-        u.armL.rotation.z += (-0.12 - u.armL.rotation.z) * lerp;
-        u.armR.rotation.z += (0.12 - u.armR.rotation.z) * lerp;
-        u.armL.userData.elbow.rotation.x *= 0.82; u.armR.userData.elbow.rotation.x *= 0.82;
+        u.bodyGroup.position.y += (Math.sin(runPhase * 0.22) * 0.025 - u.bodyGroup.position.y) * lerp;
+        u.legL.rotation.x += (0 - u.legL.rotation.x) * lerp;
+        u.legR.rotation.x += (0 - u.legR.rotation.x) * lerp;
+        u.legL.userData.knee.rotation.x += (0 - u.legL.userData.knee.rotation.x) * lerp;
+        u.legR.userData.knee.rotation.x += (0 - u.legR.userData.knee.rotation.x) * lerp;
+        u.armL.rotation.x += (0 - u.armL.rotation.x) * lerp;
+        u.armR.rotation.x += (0 - u.armR.rotation.x) * lerp;
+        u.armL.rotation.z += (-0.10 - u.armL.rotation.z) * lerp;
+        u.armR.rotation.z += (0.10 - u.armR.rotation.z) * lerp;
+        u.armL.userData.elbow.rotation.x += (0 - u.armL.userData.elbow.rotation.x) * lerp;
+        u.armR.userData.elbow.rotation.x += (0 - u.armR.userData.elbow.rotation.x) * lerp;
       }
     }
 
