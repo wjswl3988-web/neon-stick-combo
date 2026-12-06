@@ -260,8 +260,8 @@
     </div>
 
     <div id="joyHint" class="hidden">
-      <b>이동:</b> WASD &nbsp;|&nbsp; <b>시점:</b> 우클릭 드래그 / <b>C</b> 시점전환<br>
-      <b>공격:</b> Space / 좌클릭 &nbsp;|&nbsp; <b>방어:</b> Shift / Q &nbsp;|&nbsp; <b>돌진:</b> E &nbsp;|&nbsp; <b style="color:#ff4d6d;">무쌍: R</b>
+      <b>이동:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>시점:</b> 우클릭 드래그 / <b>C</b> 전환<br>
+      <b>공격:</b> 좌클릭 / J (공중 찍기!) &nbsp;|&nbsp; <b>방어:</b> Shift / Q &nbsp;|&nbsp; <b>돌진:</b> E &nbsp;|&nbsp; <b style="color:#ff4d6d;">무쌍: R</b>
     </div>
 
     <div id="controls" class="hidden">
@@ -276,7 +276,7 @@
         <span id="musouTxt">🔥 무쌍</span>
         <small>R (필살기)</small>
       </button>
-      <button id="atkBtn" class="act-btn"><span>⚔️ 공격!</span><small>Space (3타 검기)</small></button>
+      <button id="atkBtn" class="act-btn"><span>⚔️ 공격!</span><small>좌클릭 / J</small></button>
     </div>
 
     <!-- Start Overlay -->
@@ -1431,13 +1431,33 @@
       let camDrag = { active: false, lastX: 0, moved: false };
       let targetFov = 54;
 
+      // 🦘 3D 점프 물리 상태 (Space 점프 + 공중 내려찍기!)
+      let heroVy = 0;
+      let isGrounded = true;
+      let airSlamming = false;
+
+      function doJump() {
+        if (mode !== 'play' || musouActive || !isGrounded) return;
+        initAudio();
+        heroVy = 13.8;
+        isGrounded = false;
+        airSlamming = false;
+        sfx(240, 520, 0.12, 'triangle', 0.08);
+        spawnMusouRing(hero.position, 0x38bdf8, 3.6, 0.18);
+        if (mixamoReady && mixamoActions.jump) {
+          playMixamoAnim('jump', 0.06, 1.05, true, 0.08);
+          mixamoAttackLock = 0.42;
+        }
+      }
+
       const keys = {};
       window.addEventListener('keydown', e => {
         const c = e.code;
         if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
         keys[c] = true;
         if (mode === 'play') {
-          if (c === 'Space') doAttack();
+          if (c === 'Space') doJump();
+          else if (c === 'KeyJ') doAttack();
           else if (c === 'ShiftLeft' || c === 'KeyQ') doGuard();
           else if (c === 'KeyE') doDash();
           else if (c === 'KeyR') doMusou();
@@ -1588,6 +1608,7 @@
         killsToBoss = 65; spawnCd = 0.15;
         hero.position.set(0, 0, 0);
         hero.rotation.y = 0;
+        heroVy = 0; isGrounded = true; airSlamming = false;
 
         startOverlay.classList.add('hidden');
         overOverlay.classList.add('hidden');
@@ -1674,7 +1695,17 @@
       function doAttack() {
         if (mode !== 'play' || musouActive) return;
         initAudio();
-        atkStep = (atkStep % 3) + 1; // 1: 왼쪽 베기 → 2: 오른쪽 역베기 → 3: 도약 내려찍기!
+        // 공중에서 공격하면 초고속 공중 내려찍기(Air Slam) 발동!!
+        if (!isGrounded && hero.position.y > 0.55) {
+          airSlamming = true;
+          heroVy = -26;
+          if (mixamoReady && mixamoActions.jump) {
+            playMixamoAnim('jump', 0.04, 2.2, true, 0.25);
+            mixamoAttackLock = 0.45;
+          }
+          return;
+        }
+        atkStep = (atkStep % 3) + 1; // 1: 왼쪽 베기 → 2: 오른쪽 역베기 → 3: 발도 일섬!
         const isThird = atkStep === 3;
         hero.userData.swingType = atkStep;
         hero.userData.swingAnim = 1.0;
@@ -2221,7 +2252,48 @@
                 playMixamoAnim('idle', 0.18, 1.0, false);
               }
             }
-            if (mixamoReady && !musouActive) hero.position.y = 0; // 3D 모션 자체가 점프·달리기 표현!
+            if (mixamoReady && !musouActive && isGrounded) hero.position.y = 0; // 지상일 때만 0 고정 (점프 중엔 실제 높이 유지!)
+          }
+          // 🦘 3D 점프 중력 & 착지 + 공중 내려찍기 대폭발 처리!
+          if (!isGrounded && !musouActive) {
+            heroVy -= 34 * dt;
+            hero.position.y += heroVy * dt;
+            if (hero.position.y <= 0) {
+              hero.position.y = 0;
+              heroVy = 0;
+              isGrounded = true;
+              if (airSlamming) {
+                airSlamming = false;
+                SND.bigWave();
+                shake = Math.min(1.4, shake + 0.95);
+                hitStop = 0.055;
+                spawnMusouRing(hero.position, 0x00f0ff, 11.5, 0.24);
+                spawnMusouRing(hero.position, 0xffffff, 8.5, 0.3);
+                for (let k = 0; k < 6; k++) spawnMusouSlashLine(hero.position, 9);
+                spawn3DShards(hero.position, 0x00f0ff, 18);
+                showToast('⚡ 공중 내려찍기 일섬!!', '#38bdf8');
+                for (const e of enemies) {
+                  if (e.flying) continue;
+                  const dx = e.mesh.position.x - hero.position.x;
+                  const dz = e.mesh.position.z - hero.position.z;
+                  const d = Math.hypot(dx, dz) || 0.1;
+                  if (d < 8.5) {
+                    e.hp -= 85;
+                    e.flash = 0.14;
+                    e.stun = 0.65;
+                    e.mesh.position.x += (dx / d) * 4.5;
+                    e.mesh.position.z += (dz / d) * 4.5;
+                    addCombo(1, '⚡ 공중 찍기!!');
+                    score += 180 + combo * 6;
+                  }
+                }
+                if (bossObj && bossObj.hp > 0 && hero.position.distanceTo(bossObj.mesh.position) < 9.5) {
+                  bossObj.hp -= 95;
+                  bossObj.flash = 0.15;
+                  addCombo(2, '⚡ 보스 공중 강타!!');
+                }
+              }
+            }
           }
           updateSwordTrail(hero.userData.swingAnim > 0.15 || mixamoAttackLock > 0.08 || (musouActive && musouElapsed >= 0.62));
 
@@ -2350,8 +2422,11 @@
                   e.mesh.userData.legs[2].rotation.x = -ls; e.mesh.userData.legs[3].rotation.x = ls;
                 }
               } else {
-                hurtPlayer(e.kind === 'scythe' ? '낫발톱 괴수 돌격!' : '기계 야수 습격!');
-                e.mesh.position.x -= (dx / d) * 3.5; e.mesh.position.z -= (dz / d) * 3.5;
+                // 점프 중(공중 회피!)이면 지상 괴수 공격 회피 가능!
+                if (hero.position.y < 1.15) {
+                  hurtPlayer(e.kind === 'scythe' ? '낫발톱 괴수 돌격!' : '기계 야수 습격!');
+                  e.mesh.position.x -= (dx / d) * 3.5; e.mesh.position.z -= (dz / d) * 3.5;
+                }
               }
             }
           }
