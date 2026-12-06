@@ -72,6 +72,22 @@
       border-radius: 12px; padding: 8px 13px; font-size: 11.5px; font-weight: 700;
       color: #334155; line-height: 1.55; pointer-events: none; z-index: 10;
     }
+    #crosshair {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 22px; height: 22px; pointer-events: none; z-index: 14; opacity: 0.85;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: #0f172a; border-radius: 2px;
+      box-shadow: 0 0 0 1.5px rgba(255,255,255,0.92);
+    }
+    #crosshair::before { left: 10px; top: 2px; width: 2px; height: 18px; }
+    #crosshair::after { top: 10px; left: 2px; width: 18px; height: 2px; }
+    #lockBanner {
+      position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.86); color: #ffffff; border: 2px solid #fde047;
+      border-radius: 999px; padding: 7px 18px; font-size: 13px; font-weight: 800;
+      pointer-events: none; z-index: 14; white-space: nowrap;
+    }
     #bottomBtns {
       position: absolute; bottom: 18px; right: 18px;
       display: flex; gap: 10px; z-index: 12;
@@ -143,9 +159,11 @@
     <div id="popLayer"></div>
     <div id="toast"></div>
 
+    <div id="crosshair" class="hidden"></div>
+    <div id="lockBanner" class="hidden">🖱️ 화면 클릭하면 배그식 마우스 시점 ON! (ESC 해제)</div>
     <div id="hintBox" class="hidden">
       <b>이동:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>구르기:</b> Shift<br>
-      <b>공격:</b> 좌클릭 &nbsp;|&nbsp; <b>시점:</b> 우클릭 드래그 &nbsp;|&nbsp; <b>줌:</b> 마우스 휠
+      <b>공격:</b> 좌클릭 &nbsp;|&nbsp; <b>시점:</b> 마우스 이동 (ESC 해제) &nbsp;|&nbsp; <b>줌:</b> 마우스 휠
     </div>
 
     <div id="bottomBtns" class="hidden">
@@ -210,6 +228,8 @@
     const impactFlash = document.getElementById('impactFlash');
     const popLayer = document.getElementById('popLayer');
     const hintBox = document.getElementById('hintBox');
+    const crosshair = document.getElementById('crosshair');
+    const lockBanner = document.getElementById('lockBanner');
     const bottomBtns = document.getElementById('bottomBtns');
     const atkBtn = document.getElementById('atkBtn');
     const rollBtn = document.getElementById('rollBtn');
@@ -635,9 +655,30 @@
     let bullets = [];
     let vfxList = [];
 
-    let camYaw = 0, camDist = 15.5;
-    let camDrag = { active: false, lastX: 0 };
+    let camYaw = 0, camPitch = 0.42, camDist = 14.5;
+    let camDrag = { active: false, lastX: 0, lastY: 0 };
+    let isPointerLocked = false;
     const keys = {};
+
+    function requestGameLock() {
+      if (phase !== 'play') return;
+      try {
+        if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
+      } catch (_) {}
+    }
+    function exitGameLock() {
+      try {
+        if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+      } catch (_) {}
+    }
+    document.addEventListener('pointerlockchange', () => {
+      isPointerLocked = document.pointerLockElement === renderer.domElement;
+      if (phase === 'play') {
+        lockBanner.classList.toggle('hidden', isPointerLocked);
+      } else {
+        lockBanner.classList.add('hidden');
+      }
+    });
 
     function spawnFighter(isPlayer, colorHex, x, z, augId) {
       const root = new THREE.Group();
@@ -872,6 +913,9 @@
     }
 
     function openAugmentPicker(forcedMode = null) {
+      exitGameLock();
+      crosshair.classList.add('hidden');
+      lockBanner.classList.add('hidden');
       currentMode = forcedMode || (Math.random() < 0.5 ? 'bat' : 'gun');
       phase = 'aug';
       startOverlay.classList.add('hidden');
@@ -916,6 +960,9 @@
       topHud.classList.remove('hidden');
       hintBox.classList.remove('hidden');
       bottomBtns.classList.remove('hidden');
+      crosshair.classList.remove('hidden');
+      lockBanner.classList.toggle('hidden', isPointerLocked);
+      requestGameLock();
       augPill.textContent = `${activeAug.ico} ${activeAug.title}`;
       modePill.textContent = currentMode === 'bat' ? '🔨 뿅망치 장외 홈런전!' : '🔫 화이트 아레나 총격전!';
       atkBtn.textContent = currentMode === 'bat' ? '🔨 뿅망치! (좌클릭)' : '🔫 사격! (좌클릭)';
@@ -950,11 +997,23 @@
     renderer.domElement.addEventListener('pointerdown', e => {
       if (phase !== 'play') return;
       initAudio();
-      if (e.button === 2) { camDrag.active = true; camDrag.lastX = e.clientX; }
+      if (!isPointerLocked && e.button === 0) {
+        requestGameLock();
+      }
+      if (e.button === 2) { camDrag.active = true; camDrag.lastX = e.clientX; camDrag.lastY = e.clientY; }
       else if (e.button === 0 && playerF) doFighterAttack(playerF);
     });
-    window.addEventListener('pointermove', e => {
-      if (camDrag.active) { camYaw -= (e.clientX - camDrag.lastX) * 0.0075; camDrag.lastX = e.clientX; }
+    window.addEventListener('mousemove', e => {
+      if (phase !== 'play') return;
+      if (isPointerLocked) {
+        // 배틀그라운드식 자유 마우스 시점 (상하좌우!)
+        camYaw -= e.movementX * 0.0028;
+        camPitch = Math.max(-0.18, Math.min(1.12, camPitch + e.movementY * 0.0024));
+      } else if (camDrag.active) {
+        camYaw -= (e.clientX - camDrag.lastX) * 0.007;
+        camPitch = Math.max(-0.18, Math.min(1.12, camPitch + (e.clientY - camDrag.lastY) * 0.0055));
+        camDrag.lastX = e.clientX; camDrag.lastY = e.clientY;
+      }
     });
     window.addEventListener('pointerup', () => { camDrag.active = false; });
     window.addEventListener('wheel', e => { camDist = Math.max(8, Math.min(28, camDist + e.deltaY * 0.01)); }, { passive: true });
@@ -968,14 +1027,20 @@
 
       if (!playerF || !playerF.alive) {
         phase = 'over';
+        exitGameLock();
+        crosshair.classList.add('hidden');
+        lockBanner.classList.add('hidden');
         resBadge.textContent = 'KNOCKED OUT!';
         resBadge.style.background = '#fb7185';
-        resTitle.textContent = currentMode === 'bat' ? '⚾ 장외 홈런으로 날아갔어요!!' : '🔫 아쉽게 탈락!';
+        resTitle.textContent = currentMode === 'bat' ? '🔨 장외 홈런으로 날아갔어요!!' : '🔫 아쉽게 탈락!';
         resSub.textContent = `다음 라운드에 새 모드 + 새 증강으로 바로 설욕하세요! (누적 ${wins}승)`;
         resultOverlay.classList.remove('hidden');
       } else if (aliveList.length <= 1) {
         wins++;
         phase = 'over';
+        exitGameLock();
+        crosshair.classList.add('hidden');
+        lockBanner.classList.add('hidden');
         resBadge.textContent = 'CHAMPION! 🏆';
         resBadge.style.background = '#4ade80';
         resTitle.textContent = '🎉 최후의 1인 우승!!';
@@ -1003,6 +1068,28 @@
       }
     }
 
+    function updatePubgCamera(smoothPos = true) {
+      const focusPos = playerF && playerF.alive ? playerF.root.position : new THREE.Vector3(0, 0, 0);
+      const effDist = Math.max(6.5, camDist - camPunch);
+      const horiz = Math.cos(camPitch) * effDist;
+      const baseY = Math.max(0, focusPos.y) * 0.55 + 1.65;
+      const tx = focusPos.x + Math.sin(camYaw) * horiz + (Math.random() - 0.5) * shake;
+      const ty = Math.max(0.85, baseY + Math.sin(camPitch) * effDist) + (Math.random() - 0.5) * shake;
+      const tz = focusPos.z + Math.cos(camYaw) * horiz + (Math.random() - 0.5) * shake;
+      if (smoothPos) {
+        camera.position.x += (tx - camera.position.x) * 0.35;
+        camera.position.y += (ty - camera.position.y) * 0.35;
+        camera.position.z += (tz - camera.position.z) * 0.35;
+      } else {
+        camera.position.set(tx, ty, tz);
+      }
+      // 배그처럼 마우스를 위로 올리면 하늘 쪽을 올려다보고, 내리면 아래를 내려다봄!
+      const lookX = focusPos.x - Math.sin(camYaw) * 6.0;
+      const lookY = baseY - Math.sin(camPitch) * 5.2;
+      const lookZ = focusPos.z - Math.cos(camYaw) * 6.0;
+      camera.lookAt(lookX, lookY, lookZ);
+    }
+
     // --- Main Loop ---
     let lastTs = performance.now();
     let time = 0;
@@ -1023,13 +1110,7 @@
             f.mat.emissiveIntensity = 1.1;
           }
         }
-        // 히트스톱 중에도 카메라는 강하게 흔들리고 줌펀치!
-        const focusPosH = playerF && playerF.alive ? playerF.root.position : new THREE.Vector3(0, 0, 0);
-        const effDistH = Math.max(6.5, camDist - camPunch);
-        camera.position.x = focusPosH.x + Math.sin(camYaw) * effDistH + (Math.random() - 0.5) * shake * 1.15;
-        camera.position.y = effDistH * 0.62 + Math.max(0, focusPosH.y) * 0.5 + (Math.random() - 0.5) * shake * 1.15;
-        camera.position.z = focusPosH.z + Math.cos(camYaw) * effDistH + (Math.random() - 0.5) * shake * 1.15;
-        camera.lookAt(focusPosH.x, 1.2 + Math.max(0, focusPosH.y) * 0.4, focusPosH.z);
+        updatePubgCamera(false);
         renderer.render(scene, camera);
         return;
       }
@@ -1095,13 +1176,21 @@
             mx /= mLen; mz /= mLen;
             f.root.position.x += mx * baseSpd * dt;
             f.root.position.z += mz * baseSpd * dt;
-            if (f.isPlayer || currentMode === 'bat') {
+            if ((f.isPlayer && currentMode === 'bat') || (!f.isPlayer && currentMode === 'bat')) {
               const tRot = Math.atan2(mx, mz);
               let diff = tRot - f.root.rotation.y;
               while (diff > Math.PI) diff -= Math.PI * 2;
               while (diff < -Math.PI) diff += Math.PI * 2;
               f.root.rotation.y += diff * Math.min(1, dt * 14);
             }
+          }
+          // 배그식 조준: 총격전에서는 내 캐릭터가 항상 중앙 조준점 방향을 바라봄!
+          if (f.isPlayer && currentMode === 'gun') {
+            const aimRot = camYaw + Math.PI;
+            let diff = aimRot - f.root.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            f.root.rotation.y += diff * Math.min(1, dt * 20);
           }
 
           // Knockback velocity + gravity!
@@ -1280,17 +1369,8 @@
         checkRoundEnd();
       }
 
-      // Smooth Camera Follow + Impact Zoom Punch!
-      const focusPos = playerF && playerF.alive ? playerF.root.position : new THREE.Vector3(0, 0, 0);
-      const effDist = Math.max(6.5, camDist - camPunch);
-      const camH = effDist * 0.62;
-      const tx = focusPos.x + Math.sin(camYaw) * effDist + (Math.random() - 0.5) * shake;
-      const ty = camH + Math.max(0, focusPos.y) * 0.5 + (Math.random() - 0.5) * shake;
-      const tz = focusPos.z + Math.cos(camYaw) * effDist + (Math.random() - 0.5) * shake;
-      camera.position.x += (tx - camera.position.x) * 0.14;
-      camera.position.y += (ty - camera.position.y) * 0.14;
-      camera.position.z += (tz - camera.position.z) * 0.14;
-      camera.lookAt(focusPos.x, 1.2 + Math.max(0, focusPos.y) * 0.4, focusPos.z);
+      // Smooth PUBG Mouse-Look Camera Follow + Impact Zoom Punch!
+      updatePubgCamera(true);
 
       renderer.render(scene, camera);
     }
