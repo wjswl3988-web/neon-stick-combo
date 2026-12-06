@@ -1431,17 +1431,21 @@
       let camDrag = { active: false, lastX: 0, moved: false };
       let targetFov = 54;
 
-      // 🦘 3D 점프 물리 상태 (Space 점프 + 공중 내려찍기!)
+      // 🦘 3D 점프 물리 상태 (Space 점프 + 공중 체공 3연타 에어콤보!)
       let heroVy = 0;
       let isGrounded = true;
       let airSlamming = false;
+      let airComboStep = 0;
+      let airHangTimer = 0;
 
       function doJump() {
         if (mode !== 'play' || musouActive || !isGrounded) return;
         initAudio();
-        heroVy = 13.8;
+        heroVy = 14.5;
         isGrounded = false;
         airSlamming = false;
+        airComboStep = 0;
+        airHangTimer = 0;
         sfx(240, 520, 0.12, 'triangle', 0.08);
         spawnMusouRing(hero.position, 0x38bdf8, 3.6, 0.18);
         if (mixamoReady && mixamoActions.jump) {
@@ -1608,7 +1612,7 @@
         killsToBoss = 65; spawnCd = 0.15;
         hero.position.set(0, 0, 0);
         hero.rotation.y = 0;
-        heroVy = 0; isGrounded = true; airSlamming = false;
+        heroVy = 0; isGrounded = true; airSlamming = false; airComboStep = 0; airHangTimer = 0;
 
         startOverlay.classList.add('hidden');
         overOverlay.classList.add('hidden');
@@ -1695,15 +1699,65 @@
       function doAttack() {
         if (mode !== 'play' || musouActive) return;
         initAudio();
-        // 공중에서 공격하면 초고속 공중 내려찍기(Air Slam) 발동!!
+        // 🔥 공중 체공 에어콤보! (1~2타는 중력 무시하고 공중에 떠서 2연타 검기 → 3타에 내려찍기 피니시!)
         if (!isGrounded && hero.position.y > 0.55) {
-          airSlamming = true;
-          heroVy = -26;
-          if (mixamoReady && mixamoActions.jump) {
-            playMixamoAnim('jump', 0.04, 2.2, true, 0.25);
-            mixamoAttackLock = 0.45;
+          if (airSlamming) return;
+          airComboStep++;
+          const colHex = elems.fire ? 0xff6b35 : elems.bolt ? 0xfacc15 : elems.water ? 0x38bdf8 : elems.wind ? 0x34d399 : 0x00f0ff;
+          // 가까운 적 자동 조준
+          let nearest = null, bestD = 12;
+          for (const e of enemies) {
+            if (e.flying) continue;
+            const d = Math.hypot(hero.position.x - e.mesh.position.x, hero.position.z - e.mesh.position.z);
+            if (d < bestD) { bestD = d; nearest = e.mesh; }
           }
-          return;
+          if (nearest) hero.rotation.y = Math.atan2(nearest.position.x - hero.position.x, nearest.position.z - hero.position.z);
+          const fx = Math.sin(hero.rotation.y), fz = Math.cos(hero.rotation.y);
+
+          if (airComboStep <= 2) {
+            // 공중 1~2타: 중력 정지(체공!) + 살짝 띄우며 공중 검기 2연타!
+            airHangTimer = 0.42;
+            heroVy = 1.6;
+            SND.hit();
+            sfx(airComboStep === 1 ? 1250 : 1480, 260, 0.09, 'triangle', 0.09);
+            hitStop = 0.024;
+            shake = Math.min(1.0, shake + 0.25);
+            if (mixamoReady) {
+              const key = airComboStep === 1 ? 'slash1' : 'slash2';
+              if (mixamoActions[key]) {
+                playMixamoAnim(key, 0.04, 2.25, true, 0.16);
+                mixamoAttackLock = 0.30;
+              }
+            }
+            spawnMusouSlashLine(new THREE.Vector3(hero.position.x + fx * 2.2, hero.position.y + 0.6, hero.position.z + fz * 2.2), 6);
+            spawn3DWave(colHex, 52 + waveLv * 14, 34, 15, 3.6);
+            // 발밑 & 전방 공중 타격!
+            for (const e of enemies) {
+              if (e.flying) continue;
+              const hd = Math.hypot(hero.position.x - e.mesh.position.x, hero.position.z - e.mesh.position.z);
+              if (hd < 6.8) {
+                e.hp -= 48;
+                e.flash = 0.12;
+                e.stun = 0.4;
+                applyElem(e, fx, fz, false);
+                addCombo(1, `✨ 공중 ${airComboStep}연타!!`);
+                score += 170 + combo * 6;
+                spawn3DShards(e.mesh.position, colHex, 8);
+              }
+            }
+            updateHUD();
+            return;
+          } else {
+            // 공중 3타 피니시: 초고속 공중 내려찍기(Air Slam)!!
+            airSlamming = true;
+            airHangTimer = 0;
+            heroVy = -28;
+            if (mixamoReady && mixamoActions.jump) {
+              playMixamoAnim('jump', 0.04, 2.2, true, 0.25);
+              mixamoAttackLock = 0.45;
+            }
+            return;
+          }
         }
         atkStep = (atkStep % 3) + 1; // 1: 왼쪽 베기 → 2: 오른쪽 역베기 → 3: 발도 일섬!
         const isThird = atkStep === 3;
@@ -2254,14 +2308,21 @@
             }
             if (mixamoReady && !musouActive && isGrounded) hero.position.y = 0; // 지상일 때만 0 고정 (점프 중엔 실제 높이 유지!)
           }
-          // 🦘 3D 점프 중력 & 착지 + 공중 내려찍기 대폭발 처리!
+          // 🦘 3D 점프 중력 (공중 1~2타 체공 중엔 무중력처럼 떠 있음!) & 착지 공중 내려찍기!
           if (!isGrounded && !musouActive) {
-            heroVy -= 34 * dt;
+            if (airHangTimer > 0) {
+              airHangTimer = Math.max(0, airHangTimer - dt);
+              heroVy -= 3.5 * dt; // 무중력 체공!
+            } else {
+              heroVy -= 34 * dt;
+            }
             hero.position.y += heroVy * dt;
             if (hero.position.y <= 0) {
               hero.position.y = 0;
               heroVy = 0;
               isGrounded = true;
+              airComboStep = 0;
+              airHangTimer = 0;
               if (airSlamming) {
                 airSlamming = false;
                 SND.bigWave();
