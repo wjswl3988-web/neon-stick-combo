@@ -483,7 +483,10 @@
         uAirBlend: { value: 0 },
         uWobble: { value: 0.0 }, // 🫧 말캉 젤리 증강 뽑으면 0.95!
         uTime: { value: 0 },
-        uSquash: { value: 0 }
+        uSquash: { value: 0 },
+        uRightArmPitch: { value: 0.35 },
+        uTorsoPitch: { value: 0 },
+        uTorsoTwist: { value: 0 }
       };
       mat.userData.u = u;
       mat.onBeforeCompile = (shader) => {
@@ -491,9 +494,14 @@
         shader.vertexShader = `
           uniform float uRunPhase; uniform float uMoveBlend; uniform float uAirBlend;
           uniform float uWobble; uniform float uTime; uniform float uSquash;
+          uniform float uRightArmPitch; uniform float uTorsoPitch; uniform float uTorsoTwist;
           vec3 rotXAround(vec3 p, vec3 pivot, float a) {
             vec3 q = p - pivot; float c = cos(a), s = sin(a);
             return pivot + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
+          }
+          vec3 rotYAround(vec3 p, vec3 pivot, float a) {
+            vec3 q = p - pivot; float c = cos(a), s = sin(a);
+            return pivot + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c);
           }
         ` + shader.vertexShader;
         shader.vertexShader = shader.vertexShader.replace(
@@ -504,19 +512,44 @@
             float w = uWobble;
             float lag = w * (p.y * 2.0 + abs(p.x) * 2.5);
             float s = sin(uRunPhase - lag), c = cos(uRunPhase - lag);
+            float idleBreathe = sin(uTime * 3.6) * (1.0 - uMoveBlend) * (1.0 - uAirBlend);
+            float airFlail = sin(uTime * 24.0) * 0.65;
+
             float legMask = 1.0 - smoothstep(0.62, 0.84, p.y);
             float leftLegW = legMask * (1.0 - smoothstep(-0.04, 0.04, p.x));
             float rightLegW = legMask * smoothstep(-0.04, 0.04, p.x);
-            float armY = smoothstep(0.76, 0.96, p.y) * (1.0 - smoothstep(1.26, 1.42, p.y));
+            float upperMask = smoothstep(0.74, 1.05, p.y);
+            float armY = smoothstep(0.76, 0.96, p.y) * (1.0 - smoothstep(1.26, 1.44, p.y));
             float leftArmW = armY * (1.0 - smoothstep(-0.34, -0.18, p.x));
             float rightArmW = armY * smoothstep(0.18, 0.34, p.x);
-            float amp = 1.0 + w * 0.5;
-            if (leftLegW > 0.001) p = mix(p, rotXAround(p, vec3(-0.14, 0.80, 0.0), mix(s * 0.9 * amp * uMoveBlend, -0.8, uAirBlend)), leftLegW);
-            if (rightLegW > 0.001) p = mix(p, rotXAround(p, vec3(0.14, 0.80, 0.0), mix(-s * 0.9 * amp * uMoveBlend, 0.4, uAirBlend)), rightLegW);
-            if (leftArmW > 0.001) p = mix(p, rotXAround(p, vec3(-0.24, 1.24, 0.0), mix(-s * 0.85 * amp * uMoveBlend, -0.7, uAirBlend)), leftArmW);
-            if (rightArmW > 0.001) p = mix(p, rotXAround(p, vec3(0.24, 1.24, 0.0), mix(s * 0.85 * amp * uMoveBlend, 0.6, uAirBlend)), rightArmW);
-            p = rotXAround(p, vec3(0.0, 0.82, 0.0), 0.2 * uMoveBlend);
-            p.y += abs(c) * 0.13 * uMoveBlend * (1.0 - uAirBlend);
+
+            float amp = 1.0 + w * 0.45;
+            // 다리: 달릴 때 경쾌하게 + 공중에선 귀여운 버둥버둥!
+            float lLegAng = mix(s * 1.05 * amp * uMoveBlend, -0.55 + airFlail, uAirBlend);
+            float rLegAng = mix(-s * 1.05 * amp * uMoveBlend, 0.35 - airFlail, uAirBlend);
+            if (leftLegW > 0.001) p = mix(p, rotXAround(p, vec3(-0.14, 0.80, 0.0), lLegAng), leftLegW);
+            if (rightLegW > 0.001) p = mix(p, rotXAround(p, vec3(0.14, 0.80, 0.0), rLegAng), rightLegW);
+
+            // 왼팔: 신나게 팔 흔들기 / 점프 시 만세!
+            float lArmAng = mix(-s * 1.05 * amp * uMoveBlend - 0.12 * idleBreathe, -1.35 + airFlail * 0.5, uAirBlend);
+            if (leftArmW > 0.001) p = mix(p, rotXAround(p, vec3(-0.24, 1.24, 0.0), lArmAng), leftArmW);
+
+            // 오른팔: 뿅망치/총 모션과 완벽 연동!! (번쩍 들었다가 쾅!! 내리찍기!)
+            if (rightArmW > 0.001) p = mix(p, rotXAround(p, vec3(0.24, 1.24, 0.0), uRightArmPitch), rightArmW);
+
+            // 상체 비틀기 + 앞뒤 젖힘 (달리기 리듬 + 뿅망치 풀스윙 반동!)
+            if (upperMask > 0.001) {
+              vec3 q = rotYAround(p, vec3(0.0, 0.85, 0.0), s * 0.22 * uMoveBlend + uTorsoTwist);
+              q = rotXAround(q, vec3(0.0, 0.85, 0.0), 0.24 * uMoveBlend + uTorsoPitch);
+              p = mix(p, q, upperMask);
+            }
+
+            // 숨쉬기 + 통통 튀는 달리기 바운스!
+            p.y += abs(c) * 0.16 * uMoveBlend * (1.0 - uAirBlend);
+            p.y *= (1.0 + idleBreathe * 0.028);
+            p.x *= (1.0 - idleBreathe * 0.018);
+            p.z *= (1.0 - idleBreathe * 0.018);
+
             if (w > 0.01) {
               float hN = clamp(p.y / 1.82, 0.0, 1.0);
               float j = (0.02 + uMoveBlend * 0.075) * w * hN;
@@ -691,14 +724,14 @@
       fallback.position.y = 0.9;
       visual.add(fallback);
 
-      // Weapon Pivot attached to cute stubby right hand!
+      // Weapon Pivot anchored cleanly at cute stubby right hand!
       const weaponPivot = new THREE.Group();
-      weaponPivot.position.set(0.56, 1.05, 0.15);
+      weaponPivot.position.set(0.46, 1.16, 0.16);
       visual.add(weaponPivot);
 
       if (currentMode === 'bat') {
         const hammer = createPpyongHammer(augId === 'gold');
-        hammer.rotation.set(0.28, 0.3, -0.45);
+        hammer.rotation.set(0.18, 0.15, -0.22);
         weaponPivot.add(hammer);
       } else {
         const gun = createToyBlaster(augId === 'gold');
@@ -716,7 +749,7 @@
         vx: 0, vy: 0, vz: 0, grounded: true,
         alive: true, pct: 0, hp: augId === 'giant' ? 4 : 3,
         augId, atkCd: 0, swingAnim: 0, rollTimer: 0, rollCd: 0,
-        hitFlash: 0, hitLagJitter: 0, tumbleTimer: 0, smokeCd: 0,
+        hitFlash: 0, hitLagJitter: 0, tumbleTimer: 0, smokeCd: 0, stepDustCd: 0, bankZ: 0,
         squash: 0, squashVel: 0, aiTimer: 0, aiTarget: null, phaseOff: Math.random() * 6
       };
       if (sharedClayGeo) attachClayToFighter(f); else pendingCharacters.push(f);
@@ -986,6 +1019,8 @@
         if (c === 'Space' && playerF.grounded) {
           playerF.vy = playerF.augId === 'jelly' ? 17.5 : 12.2;
           playerF.grounded = false;
+          playerF.squashVel -= 9.5; // 점프 순간 위로 쭈욱 늘어나는 스트레치!
+          spawnRingVFX(playerF.root.position, 0xffffff, 2.2, 0.08);
           SND.jump();
         } else if (c === 'ShiftLeft' || c === 'ShiftRight') {
           doFighterRoll(playerF);
@@ -1208,7 +1243,8 @@
             f.root.position.y += f.vy * dt;
             if (!offPlatform && f.root.position.y <= 0) {
               f.root.position.y = 0; f.vy = 0; f.grounded = true;
-              f.squashVel += 7.0;
+              f.squashVel += 11.0; // 착지 쫀득 스쿼시!
+              spawnSmokePuff(new THREE.Vector3(f.root.position.x, -0.7, f.root.position.z), 0xffffff);
             }
           }
           resolveCover(f);
@@ -1252,34 +1288,103 @@
             f.visual.rotation.z *= 0.78;
           }
 
-          // Weapon Swing Animation (초고속 스냅 풀스윙!)
-          if (f.swingAnim > 0) {
-            f.swingAnim = Math.max(0, f.swingAnim - dt * 5.2);
-            if (currentMode === 'bat') {
-              const p = 1 - f.swingAnim;
-              const snap = Math.pow(Math.sin(Math.min(1, p * 1.35) * Math.PI * 0.5), 0.55);
-              f.weaponPivot.rotation.y = -2.1 + snap * 4.7;
-              f.weaponPivot.rotation.x = Math.sin(p * Math.PI) * 0.35;
-              f.visual.rotation.y = -0.35 + snap * 1.35;
-            } else {
-              f.weaponPivot.position.z = 0.15 - f.swingAnim * 0.26;
+          // Cute Fall Guys Waddle, Turn Banking & Footstep Dust!
+          const u = f.mat.userData.u;
+          const runFreq = f.augId === 'turbo' ? 20 : 15;
+          const runPhaseVal = time * runFreq + f.phaseOff;
+          const isRunning = mLen > 0.01 && f.rollTimer <= 0 && f.grounded && f.tumbleTimer <= 0;
+          if (isRunning) {
+            // 폴가이즈식 귀엽게 뒤뚱뒤뚱 힙 스웨이!
+            const waddle = Math.sin(runPhaseVal) * 0.14;
+            f.bankZ += (waddle - f.bankZ) * Math.min(1, dt * 16);
+            f.stepDustCd -= dt;
+            if (f.stepDustCd <= 0) {
+              f.stepDustCd = f.augId === 'turbo' ? 0.14 : 0.22;
+              spawnSmokePuff(new THREE.Vector3(f.root.position.x, -0.72, f.root.position.z), 0xffffff);
             }
           } else {
-            f.weaponPivot.rotation.y *= 0.75;
-            f.weaponPivot.rotation.x *= 0.75;
-            f.visual.rotation.y *= 0.78;
-            f.weaponPivot.position.z = 0.15;
+            f.bankZ *= Math.max(0, 1 - dt * 12);
+          }
+          if (f.tumbleTimer <= 0 && f.rollTimer <= 0) {
+            f.visual.rotation.z = f.bankZ;
+          }
+
+          // Weapon & Full-Body Attack Animation (3단계 만화식 뿅망치 내리찍기 + 총 반동!)
+          let rightArmPitch = currentMode === 'gun' ? -1.45 : -0.45 + Math.sin(time * 3.6 + f.phaseOff) * 0.08;
+          let torsoPitch = 0;
+          let torsoTwist = 0;
+
+          if (f.swingAnim > 0) {
+            f.swingAnim = Math.max(0, f.swingAnim - dt * (currentMode === 'bat' ? 3.4 : 5.5));
+            const p = 1 - f.swingAnim;
+            if (currentMode === 'bat') {
+              if (p < 0.22) {
+                // 1단계: 머리 위로 번쩍 들어올리기! (예비 동작)
+                const t = p / 0.22;
+                const ease = t * t;
+                f.weaponPivot.rotation.x = -1.65 * ease;
+                f.weaponPivot.rotation.y = -0.35 * ease;
+                f.weaponPivot.position.y = 1.16 + 0.34 * ease;
+                f.weaponPivot.scale.set(0.92, 1.12, 0.92);
+                rightArmPitch = -0.45 - 1.75 * ease;
+                torsoPitch = -0.32 * ease;
+                torsoTwist = -0.38 * ease;
+              } else if (p < 0.50) {
+                // 2단계: 쾅!! 폭발적인 뿅망치 내리찍기!
+                const t = (p - 0.22) / 0.28;
+                const snap = 1 - Math.pow(1 - t, 3);
+                f.weaponPivot.rotation.x = -1.65 + snap * 3.35;
+                f.weaponPivot.rotation.y = -0.35 + snap * 1.15;
+                f.weaponPivot.position.y = 1.50 - snap * 0.52;
+                const bonkSq = Math.sin(t * Math.PI);
+                f.weaponPivot.scale.set(1 + bonkSq * 0.28, 1 - bonkSq * 0.22, 1 + bonkSq * 0.28);
+                rightArmPitch = -2.20 + snap * 2.85;
+                torsoPitch = -0.32 + snap * 0.85;
+                torsoTwist = -0.38 + snap * 1.10;
+              } else {
+                // 3단계: 탄성 반동으로 부드럽게 복귀!
+                const t = (p - 0.50) / 0.50;
+                const ease = 1 - Math.pow(1 - t, 2);
+                f.weaponPivot.rotation.x = 1.70 * (1 - ease);
+                f.weaponPivot.rotation.y = 0.80 * (1 - ease);
+                f.weaponPivot.position.y = 0.98 + 0.18 * ease;
+                f.weaponPivot.scale.setScalar(1);
+                rightArmPitch = 0.65 * (1 - ease) + (-0.45) * ease;
+                torsoPitch = 0.53 * (1 - ease);
+                torsoTwist = 0.72 * (1 - ease);
+              }
+              f.visual.rotation.y = torsoTwist * 0.45;
+            } else {
+              // 🔫 총격전 반동 킥!
+              const kick = Math.sin(f.swingAnim * Math.PI);
+              f.weaponPivot.position.z = 0.16 - kick * 0.26;
+              f.weaponPivot.rotation.x = -kick * 0.42;
+              rightArmPitch = -1.45 - kick * 0.35;
+              torsoPitch = -kick * 0.24;
+            }
+          } else {
+            // 대기/달리기 시 무기 자연스러운 리듬 흔들림!
+            const idleBob = Math.sin(time * 3.6 + f.phaseOff) * 0.05;
+            const runBob = isRunning ? Math.sin(runPhaseVal) * 0.18 : 0;
+            f.weaponPivot.rotation.x += ((runBob * 0.6) - f.weaponPivot.rotation.x) * Math.min(1, dt * 14);
+            f.weaponPivot.rotation.y *= 0.8;
+            f.weaponPivot.position.y += ((1.16 + idleBob + Math.abs(runBob) * 0.2) - f.weaponPivot.position.y) * Math.min(1, dt * 14);
+            f.weaponPivot.position.z = 0.16;
+            f.weaponPivot.scale.setScalar(1);
+            f.visual.rotation.y *= 0.8;
           }
 
           // Squash & Clay Shader Uniforms
-          f.squashVel += (((!f.grounded ? -0.3 : 0) - f.squash) * 55 - f.squashVel * 7.2) * dt;
-          f.squash = Math.max(-0.55, Math.min(0.8, f.squash + f.squashVel * dt));
-          const u = f.mat.userData.u;
+          f.squashVel += (((!f.grounded ? -0.32 : 0) - f.squash) * 58 - f.squashVel * 7.0) * dt;
+          f.squash = Math.max(-0.55, Math.min(0.85, f.squash + f.squashVel * dt));
           u.uTime.value = time;
-          u.uRunPhase.value = time * (f.augId === 'turbo' ? 21 : 16) + f.phaseOff;
+          u.uRunPhase.value = runPhaseVal;
           u.uMoveBlend.value += ((mLen > 0.01 && f.rollTimer <= 0 ? 1 : 0) - u.uMoveBlend.value) * Math.min(1, dt * 12);
           u.uAirBlend.value += ((!f.grounded ? 1 : 0) - u.uAirBlend.value) * Math.min(1, dt * 14);
           u.uSquash.value = f.squash;
+          u.uRightArmPitch.value = rightArmPitch;
+          u.uTorsoPitch.value = torsoPitch;
+          u.uTorsoTwist.value = torsoTwist;
         }
 
         // Update Bullets (총격전!)
