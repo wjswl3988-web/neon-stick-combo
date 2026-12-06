@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>말랑 파티 3D — 빠따 장외전 & 총격전 + 증강!</title>
+  <title>말랑 파티 3D — 뿅망치 장외전 & 총격전 + 증강!</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -133,7 +133,7 @@
     <div id="topHud" class="hidden">
       <div class="pill" id="augPill">⚡ 증강 없음</div>
       <div style="text-align:center;">
-        <div class="pill" id="modePill">⚾ 야구빠따 장외 홈런전!</div>
+        <div class="pill" id="modePill">🔨 뿅망치 장외 홈런전!</div>
         <div id="aliveSub">생존 6 / 6 • 내 상태: 0%</div>
       </div>
       <div class="pill" id="winPill">🏆 0승</div>
@@ -150,18 +150,18 @@
 
     <div id="bottomBtns" class="hidden">
       <button class="act-btn" id="rollBtn">💨 구르기 (Shift)</button>
-      <button class="act-btn" id="atkBtn">⚾ 휘두르기! (좌클릭)</button>
+      <button class="act-btn" id="atkBtn">🔨 뿅망치! (좌클릭)</button>
     </div>
 
     <!-- Start Overlay -->
     <div id="startOverlay" class="overlay">
       <div class="card">
         <div class="badge">RANDOM PARTY BRAWLER • AUGMENTS</div>
-        <h1>말랑 <span>파티 3D!</span> ⚾🔫</h1>
-        <p class="sub">매 판 <b>랜덤 모드(야구빠따 장외 홈런전 / 화이트 총격전)</b> + <b>예능 증강 3택 1</b>!<br><b>🫧 말캉 젤리 · 🦖 거대화 · 황금 빠따</b> 뽑고 상대를 장외로 날려버리세요!</p>
+        <h1>말랑 <span>파티 3D!</span> 🔨🔫</h1>
+        <p class="sub">매 판 <b>랜덤 모드(뿅망치 장외 홈런전 / 화이트 총격전)</b> + <b>예능 증강 3택 1</b>!<br><b>🫧 말캉 젤리 · 🦖 거대화 · 황금 뿅망치</b> 뽑고 상대를 장외로 날려버리세요!</p>
         <button id="randomStartBtn" class="big-btn">🎲 랜덤 모드로 바로 시작!</button>
         <div class="mode-row" style="margin-top:10px;">
-          <button id="batStartBtn" class="big-btn sec">⚾ 빠따 장외전만 해보기</button>
+          <button id="batStartBtn" class="big-btn sec">🔨 뿅망치 장외전만 해보기</button>
           <button id="gunStartBtn" class="big-btn sec">🔫 총격전만 해보기</button>
         </div>
       </div>
@@ -267,14 +267,14 @@
         noiseBurst(0.09, 0.14, 1400);
       },
       homerun: (heavy = false) => {
-        // ⚾ 스매시브라더스식 묵직한 "빡!! + 까아아앙!!" 4단 타격음!
-        noiseBurst(0.09, heavy ? 0.42 : 0.30, 1800); // 1) 빡! 파열음
+        // 🔨 뿅망치 초타격감 "빡!! + 삐요옹!! + 쾅!!" 사운드!
+        noiseBurst(0.08, heavy ? 0.38 : 0.28, 1700); // 1) 빡! 파열음
         sfx(155, 36, heavy ? 0.28 : 0.20, 'sine', heavy ? 0.34 : 0.26); // 2) 묵직한 저음 펀치
-        sfx(320, 75, 0.18, 'sawtooth', 0.18); // 3) 크런치 미드
-        sfx(1580, 1220, heavy ? 0.42 : 0.28, 'triangle', heavy ? 0.22 : 0.16); // 4) 알루미늄 빠따 "깡!!"
+        // 3) 뿅망치 특유의 "삐용!!" 고무 피리음 (올라갔다 튕기는 소리!)
+        sfx(620, heavy ? 1950 : 1580, 0.11, 'sine', heavy ? 0.24 : 0.19);
+        setTimeout(() => sfx(heavy ? 1850 : 1480, 880, heavy ? 0.16 : 0.11, 'triangle', heavy ? 0.18 : 0.13), 55);
         if (heavy) {
-          setTimeout(() => sfx(2360, 1780, 0.34, 'sine', 0.15), 25);
-          setTimeout(() => sfx(1180, 920, 0.38, 'triangle', 0.12), 55);
+          setTimeout(() => sfx(2200, 1450, 0.26, 'sine', 0.13), 90);
         }
       },
       shoot: () => {
@@ -514,24 +514,79 @@
       return mat;
     }
 
-    function createBaseballBat(isGold = false) {
+    function createPpyongHammer(isGold = false) {
       const g = new THREE.Group();
-      const woodMat = new THREE.MeshStandardMaterial({
-        color: isGold ? 0xfacc15 : 0xd99b52,
-        emissive: isGold ? 0x854d0e : 0x000000,
-        roughness: isGold ? 0.25 : 0.65,
-        metalness: isGold ? 0.7 : 0.05
+      const headMat = new THREE.MeshStandardMaterial({
+        color: isGold ? 0xfacc15 : 0xef4444,
+        emissive: isGold ? 0x92400e : 0x7f1d1d,
+        emissiveIntensity: isGold ? 0.35 : 0.22,
+        roughness: 0.26,
+        metalness: isGold ? 0.65 : 0.08
       });
-      const gripMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.55, 10), gripMat);
-      handle.position.y = 0.25;
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.065, 1.25, 14), woodMat);
-      barrel.position.y = 1.1;
-      barrel.castShadow = true;
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), woodMat);
-      tip.position.y = 1.72;
-      g.add(handle, barrel, tip);
-      if (isGold) g.scale.setScalar(1.32);
+      const capMat = new THREE.MeshStandardMaterial({
+        color: isGold ? 0xfef08a : 0xfacc15,
+        emissive: isGold ? 0x854d0e : 0x713f12,
+        emissiveIntensity: 0.2,
+        roughness: 0.32,
+        metalness: isGold ? 0.45 : 0.05
+      });
+      const handleMat = new THREE.MeshStandardMaterial({
+        color: isGold ? 0xf59e0b : 0xfacc15,
+        emissive: isGold ? 0x78350f : 0x422006,
+        emissiveIntensity: 0.16,
+        roughness: 0.35,
+        metalness: isGold ? 0.55 : 0.05
+      });
+
+      // 손잡이 + 아래 동그란 끝마감 (사용자 그림 그대로!)
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 1.05, 14), handleMat);
+      handle.position.y = 0.55;
+      handle.castShadow = true;
+      g.add(handle);
+
+      const pommel = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.038, 10, 16), headMat);
+      pommel.position.y = 0.03;
+      g.add(pommel);
+
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 0.16, 14), headMat);
+      collar.position.y = 1.04;
+      g.add(collar);
+
+      // 가로 아코디언 주름 뿅망치 머리! (가로 원통 + 5단 볼록 주름 + 양쪽 노란 타격면)
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 1.36;
+      g.add(headGroup);
+
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.32, 20), headMat);
+      core.rotation.z = Math.PI / 2;
+      core.castShadow = true;
+      headGroup.add(core);
+
+      // 아코디언 주름 5개!
+      const ribOffsets = [-0.46, -0.23, 0, 0.23, 0.46];
+      ribOffsets.forEach((rx) => {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.095, 12, 22), headMat);
+        rib.rotation.y = Math.PI / 2;
+        rib.position.x = rx;
+        rib.castShadow = true;
+        headGroup.add(rib);
+      });
+
+      // 양쪽 둥근 노란 타격면 캡
+      [-0.66, 0.66].forEach((ex) => {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.10, 20), capMat);
+        cap.rotation.z = Math.PI / 2;
+        cap.position.x = ex;
+        cap.castShadow = true;
+        headGroup.add(cap);
+
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.055, 10, 20), headMat);
+        rim.rotation.y = Math.PI / 2;
+        rim.position.x = ex * 0.96;
+        headGroup.add(rim);
+      });
+
+      if (isGold) g.scale.setScalar(1.36);
       return g;
     }
 
@@ -563,9 +618,9 @@
     // --- Augments (직관적 한 줄 예능 증강!) ---
     const AUGMENTS = [
       { id: 'jelly', ico: '🫧', title: '말캉 젤리', desc: '출렁출렁 젤리 변신! 점프 2배 + 맞을 때 넉백 50% 감소!' },
-      { id: 'giant', ico: '🦖', title: '거대화', desc: '몸집 1.5배! 빠따 홈런 파워 1.8배 & 체력 +1!' },
+      { id: 'giant', ico: '🦖', title: '거대화', desc: '몸집 1.5배! 뿅망치 홈런 파워 1.8배 & 체력 +1!' },
       { id: 'turbo', ico: '⚡', title: '초고속 터보', desc: '이동·구르기 속도 1.55배! 아무도 못 잡음!' },
-      { id: 'gold',  ico: '✨', title: '황금 무기', desc: '빠따는 거대 황금 빠따! 총격전은 3발 산탄총!' },
+      { id: 'gold',  ico: '✨', title: '황금 무기', desc: '뿅망치는 초대형 황금 뿅망치! 총격전은 3발 산탄총!' },
       { id: 'shock', ico: '💥', title: '충격파 구르기', desc: 'Shift 구르기할 때마다 주변 적 뻥!! 날려버림!' }
     ];
 
@@ -601,9 +656,9 @@
       visual.add(weaponPivot);
 
       if (currentMode === 'bat') {
-        const bat = createBaseballBat(augId === 'gold');
-        bat.rotation.set(0.35, 0, -0.55);
-        weaponPivot.add(bat);
+        const hammer = createPpyongHammer(augId === 'gold');
+        hammer.rotation.set(0.28, 0.3, -0.45);
+        weaponPivot.add(hammer);
       } else {
         const gun = createToyBlaster(augId === 'gold');
         weaponPivot.add(gun);
@@ -756,8 +811,8 @@
               camPunch = Math.min(3.8, camPunch + (isHeavy ? 3.2 : 1.8));
               triggerFlash(isHeavy ? 0.68 : 0.34);
               if (f.isPlayer) {
-                showToast(isHeavy ? '⚾ 까아아앙!! 초특급 홈런!!' : '💥 빡!! 강타!!');
-                spawnHitPopup(o.root.position, isHeavy ? `⚾ ${Math.round(o.pct)}%!!` : `💥 ${Math.round(o.pct)}%`, isHeavy ? 'mega' : '');
+                showToast(isHeavy ? '🔨 삐요오옹!! 초대형 장외 홈런!!' : '🔨 뿅!! 빡!! 강타!!');
+                spawnHitPopup(o.root.position, isHeavy ? `🔨 뿅!! ${Math.round(o.pct)}%!!` : `💥 ${Math.round(o.pct)}%`, isHeavy ? 'mega' : '');
               }
             }
             spawnImpactBurst(o.root.position, isHeavy);
@@ -823,7 +878,7 @@
       resultOverlay.classList.add('hidden');
       augOverlay.classList.remove('hidden');
 
-      augModeBadge.textContent = currentMode === 'bat' ? '⚾ 이번 판: 야구빠따 장외 홈런전!' : '🔫 이번 판: 화이트 총격전!';
+      augModeBadge.textContent = currentMode === 'bat' ? '🔨 이번 판: 뿅망치 장외 홈런전!' : '🔫 이번 판: 화이트 총격전!';
       augTitle.textContent = '예능 증강 3개 중 1개를 고르세요!';
       augGrid.innerHTML = '';
 
@@ -862,10 +917,10 @@
       hintBox.classList.remove('hidden');
       bottomBtns.classList.remove('hidden');
       augPill.textContent = `${activeAug.ico} ${activeAug.title}`;
-      modePill.textContent = currentMode === 'bat' ? '⚾ 야구빠따 장외 홈런전!' : '🔫 화이트 아레나 총격전!';
-      atkBtn.textContent = currentMode === 'bat' ? '⚾ 휘두르기! (좌클릭)' : '🔫 사격! (좌클릭)';
+      modePill.textContent = currentMode === 'bat' ? '🔨 뿅망치 장외 홈런전!' : '🔫 화이트 아레나 총격전!';
+      atkBtn.textContent = currentMode === 'bat' ? '🔨 뿅망치! (좌클릭)' : '🔫 사격! (좌클릭)';
       winPill.textContent = `🏆 ${wins}승`;
-      showToast(currentMode === 'bat' ? '⚾ 상대를 깡!! 쳐서 장외로 날려버리세요!' : '🔫 엄폐물 뒤에 숨어 최후의 1인이 되세요!');
+      showToast(currentMode === 'bat' ? '🔨 상대를 뿅!! 쳐서 장외로 날려버리세요!' : '🔫 엄폐물 뒤에 숨어 최후의 1인이 되세요!');
     }
 
     randomStartBtn.addEventListener('click', () => { initAudio(); openAugmentPicker(null); });
