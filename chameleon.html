@@ -244,6 +244,7 @@
     // --- Controls (WASD / Space Jump / Shift Roll / 1~5 Pose / Right-Click Orbit) ---
     let currentPose = 'stand';
     let camYaw = 0;
+    let camDist = 13.0;
     let camDrag = { active: false, lastX: 0 };
     let playerVy = 0, grounded = true;
     let rollTimer = 0, rollCd = 0;
@@ -302,6 +303,9 @@
       }
     });
     window.addEventListener('pointerup', () => { camDrag.active = false; });
+    window.addEventListener('wheel', e => {
+      camDist = Math.max(6, Math.min(26, camDist + e.deltaY * 0.01));
+    }, { passive: true });
     window.addEventListener('contextmenu', e => e.preventDefault());
 
     // --- Main Loop ---
@@ -355,7 +359,7 @@
       clayUniforms.uMoveBlend.value += (((mLen > 0.01 && currentPose === 'stand' && rollTimer <= 0) ? 1 : 0) - clayUniforms.uMoveBlend.value) * Math.min(1, dt * 12);
       clayUniforms.uAirBlend.value += ((!grounded ? 1 : 0) - clayUniforms.uAirBlend.value) * Math.min(1, dt * 14);
 
-      const camDist = 8.2, camH = 4.2;
+      const camH = camDist * 0.54;
       const tx = player.position.x + Math.sin(camYaw) * camDist;
       const ty = camH + player.position.y * 0.6;
       const tz = player.position.z + Math.cos(camYaw) * camDist;
