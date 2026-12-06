@@ -42,6 +42,30 @@
       opacity: 0; transition: opacity 0.18s; z-index: 20; white-space: nowrap;
     }
 
+    #impactFlash {
+      position: absolute; inset: 0; pointer-events: none; z-index: 15;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.65) 0%, rgba(253,224,71,0.35) 55%, rgba(251,113,133,0.45) 100%);
+      opacity: 0; transition: opacity 0.06s ease-out;
+    }
+    #popLayer {
+      position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 16;
+    }
+    .hit-pop {
+      position: absolute; font-weight: 900; font-size: 26px; color: #fde047;
+      text-shadow: -2.5px -2.5px 0 #0f172a, 2.5px -2.5px 0 #0f172a, -2.5px 2.5px 0 #0f172a, 2.5px 2.5px 0 #0f172a, 0 5px 0 #0f172a;
+      transform: translate(-50%, -50%) scale(0.5);
+      animation: popUp 0.68s cubic-bezier(0.18, 0.89, 0.32, 1.35) forwards;
+      white-space: nowrap;
+    }
+    .hit-pop.mega { font-size: 36px; color: #ffef5a; }
+    .hit-pop.gun { font-size: 22px; color: #fb7185; }
+    @keyframes popUp {
+      0% { opacity: 0; transform: translate(-50%, -30%) scale(0.45) rotate(-8deg); }
+      22% { opacity: 1; transform: translate(-50%, -65%) scale(1.28) rotate(4deg); }
+      45% { opacity: 1; transform: translate(-50%, -95%) scale(1.0) rotate(-2deg); }
+      100% { opacity: 0; transform: translate(-50%, -155%) scale(0.88) rotate(0deg); }
+    }
+
     #hintBox {
       position: absolute; bottom: 18px; left: 18px;
       background: rgba(255, 255, 255, 0.88); border: 1.5px solid #cbd5e1;
@@ -115,6 +139,8 @@
       <div class="pill" id="winPill">🏆 0승</div>
     </div>
 
+    <div id="impactFlash"></div>
+    <div id="popLayer"></div>
     <div id="toast"></div>
 
     <div id="hintBox" class="hidden">
@@ -181,6 +207,8 @@
     const aliveSub = document.getElementById('aliveSub');
     const winPill = document.getElementById('winPill');
     const toastEl = document.getElementById('toast');
+    const impactFlash = document.getElementById('impactFlash');
+    const popLayer = document.getElementById('popLayer');
     const hintBox = document.getElementById('hintBox');
     const bottomBtns = document.getElementById('bottomBtns');
     const atkBtn = document.getElementById('atkBtn');
@@ -216,20 +244,77 @@
       o.connect(g); g.connect(audioCtx.destination);
       o.start(); o.stop(audioCtx.currentTime + dur);
     }
+    function noiseBurst(dur, vol = 0.22, cutoff = 2200) {
+      if (!audioCtx) return;
+      const len = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(cutoff, audioCtx.currentTime);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+      src.start();
+    }
     const SND = {
-      swing: () => sfx(380, 140, 0.11, 'triangle', 0.08),
-      homerun: () => {
-        // 스매시브라더스 홈런 빠따 "까아아앙!!" 사운드!
-        sfx(1480, 1120, 0.32, 'triangle', 0.16);
-        sfx(240, 65, 0.24, 'sawtooth', 0.15);
-        setTimeout(() => sfx(2100, 1550, 0.22, 'sine', 0.10), 40);
+      swing: () => {
+        sfx(440, 120, 0.12, 'triangle', 0.10);
+        noiseBurst(0.09, 0.14, 1400);
       },
-      shoot: () => { sfx(920, 260, 0.08, 'square', 0.07); },
-      hitBullet: () => { sfx(420, 120, 0.09, 'sawtooth', 0.09); },
-      ko: () => { sfx(620, 90, 0.45, 'sawtooth', 0.14); setTimeout(() => sfx(880, 1320, 0.25, 'triangle', 0.11), 120); },
+      homerun: (heavy = false) => {
+        // ⚾ 스매시브라더스식 묵직한 "빡!! + 까아아앙!!" 4단 타격음!
+        noiseBurst(0.09, heavy ? 0.42 : 0.30, 1800); // 1) 빡! 파열음
+        sfx(155, 36, heavy ? 0.28 : 0.20, 'sine', heavy ? 0.34 : 0.26); // 2) 묵직한 저음 펀치
+        sfx(320, 75, 0.18, 'sawtooth', 0.18); // 3) 크런치 미드
+        sfx(1580, 1220, heavy ? 0.42 : 0.28, 'triangle', heavy ? 0.22 : 0.16); // 4) 알루미늄 빠따 "깡!!"
+        if (heavy) {
+          setTimeout(() => sfx(2360, 1780, 0.34, 'sine', 0.15), 25);
+          setTimeout(() => sfx(1180, 920, 0.38, 'triangle', 0.12), 55);
+        }
+      },
+      shoot: () => {
+        sfx(980, 220, 0.08, 'square', 0.08);
+        noiseBurst(0.05, 0.14, 2800);
+      },
+      hitBullet: () => {
+        noiseBurst(0.06, 0.22, 2400);
+        sfx(210, 65, 0.11, 'sine', 0.22);
+        sfx(1240, 1680, 0.055, 'triangle', 0.11); // 틱! 히트마커음
+      },
+      ko: () => {
+        noiseBurst(0.22, 0.30, 900);
+        sfx(190, 42, 0.45, 'sawtooth', 0.22);
+        setTimeout(() => sfx(880, 1560, 0.28, 'triangle', 0.15), 110);
+      },
       jump: () => sfx(280, 620, 0.1, 'sine', 0.08),
       roll: () => sfx(420, 740, 0.11, 'triangle', 0.08)
     };
+
+    function triggerFlash(alpha = 0.65) {
+      impactFlash.style.opacity = String(alpha);
+      setTimeout(() => { impactFlash.style.opacity = '0'; }, 75);
+    }
+
+    function spawnHitPopup(worldPos, text, cls = '') {
+      const v = worldPos.clone();
+      v.y += 2.1;
+      v.project(camera);
+      if (v.z > 1) return;
+      const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      const el = document.createElement('div');
+      el.className = 'hit-pop ' + cls;
+      el.textContent = text;
+      el.style.left = `${sx}px`;
+      el.style.top = `${sy}px`;
+      popLayer.appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
 
     let toastTimer = null;
     function showToast(msg) {
@@ -489,7 +574,7 @@
     let currentMode = 'bat'; // 'bat' | 'gun'
     let activeAug = null;
     let wins = 0;
-    let hitStop = 0, shake = 0;
+    let hitStop = 0, shake = 0, camPunch = 0;
     let fighters = [];
     let playerF = null;
     let bullets = [];
@@ -530,9 +615,12 @@
       scene.add(root);
       const f = {
         isPlayer, root, visual, weaponPivot, mat, fallback, clayMesh: null,
+        baseColor: new THREE.Color(colorHex),
+        baseEmissiveInt: colorHex === 0xffffff ? 0.24 : 0.08,
         vx: 0, vy: 0, vz: 0, grounded: true,
         alive: true, pct: 0, hp: augId === 'giant' ? 4 : 3,
         augId, atkCd: 0, swingAnim: 0, rollTimer: 0, rollCd: 0,
+        hitFlash: 0, hitLagJitter: 0, tumbleTimer: 0, smokeCd: 0,
         squash: 0, squashVel: 0, aiTimer: 0, aiTarget: null, phaseOff: Math.random() * 6
       };
       if (sharedClayGeo) attachClayToFighter(f); else pendingCharacters.push(f);
@@ -563,17 +651,79 @@
       }
     }
 
+    function spawnSwingArc(f, isGold) {
+      const rOuter = (isGold ? 4.2 : 3.2) * (f.augId === 'giant' ? 1.25 : 1.0);
+      const geo = new THREE.RingGeometry(rOuter * 0.42, rOuter, 24, 1, -Math.PI * 0.45, Math.PI * 1.15);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({
+        color: isGold ? 0xfde047 : 0xffffff,
+        side: THREE.DoubleSide, transparent: true, opacity: 0.92
+      });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(f.root.position.x, f.root.position.y + 1.15, f.root.position.z);
+      m.rotation.y = f.root.rotation.y - 0.55;
+      scene.add(m);
+      vfxList.push({ mesh: m, mat, type: 'arc', rotSpd: 10.5, life: 0.16, maxLife: 0.16 });
+    }
+
+    function spawnImpactBurst(pos, isHeavy = false) {
+      // 1) 거대 2중 충격파 링 (수평 + 수직!)
+      spawnRingVFX(pos, isHeavy ? 0xfde047 : 0xffffff, isHeavy ? 8.5 : 5.5, pos.y + 1.1);
+      const vGeo = new THREE.RingGeometry(0.55, 1.15, 24);
+      const vMat = new THREE.MeshBasicMaterial({ color: isHeavy ? 0xfb7185 : 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
+      const vm = new THREE.Mesh(vGeo, vMat);
+      vm.position.set(pos.x, pos.y + 1.15, pos.z);
+      vm.lookAt(camera.position);
+      scene.add(vm);
+      vfxList.push({ mesh: vm, mat: vMat, type: 'ring', maxScale: isHeavy ? 6.8 : 4.2, life: 0.24, maxLife: 0.24 });
+
+      // 2) 만화 스타일 뾰족한 타격 별/파편 쾅!!
+      const shardGeo = new THREE.ConeGeometry(isHeavy ? 0.22 : 0.15, isHeavy ? 1.35 : 0.9, 5);
+      const count = isHeavy ? 18 : 11;
+      for (let i = 0; i < count; i++) {
+        const col = i % 2 === 0 ? 0xfde047 : (isHeavy ? 0xfb7185 : 0xffffff);
+        const sMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1 });
+        const sm = new THREE.Mesh(shardGeo, sMat);
+        sm.position.set(pos.x, pos.y + 1.1, pos.z);
+        const a = Math.random() * Math.PI * 2;
+        const elev = (Math.random() - 0.2) * 1.1;
+        const sp = (isHeavy ? 14 : 9) + Math.random() * 14;
+        const vx = Math.cos(a) * Math.cos(elev) * sp;
+        const vy = Math.sin(elev) * sp + 4.5;
+        const vz = Math.sin(a) * Math.cos(elev) * sp;
+        sm.lookAt(pos.x + vx, pos.y + 1.1 + vy, pos.z + vz);
+        sm.rotateX(Math.PI / 2);
+        scene.add(sm);
+        vfxList.push({ mesh: sm, mat: sMat, type: 'shard', vx, vy, vz, life: isHeavy ? 0.42 : 0.30, maxLife: isHeavy ? 0.42 : 0.30 });
+      }
+    }
+
+    function spawnSmokePuff(pos, colHex = 0xffffff) {
+      const geo = new THREE.SphereGeometry(0.32 + Math.random() * 0.22, 8, 8);
+      const mat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.78 });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(pos.x + (Math.random() - 0.5) * 0.4, pos.y + 0.9 + (Math.random() - 0.5) * 0.4, pos.z + (Math.random() - 0.5) * 0.4);
+      scene.add(m);
+      vfxList.push({ mesh: m, mat, type: 'smoke', life: 0.36, maxLife: 0.36 });
+    }
+
     function doFighterAttack(f) {
       if (!f.alive || f.atkCd > 0) return;
       const fx = Math.sin(f.root.rotation.y), fz = Math.cos(f.root.rotation.y);
 
       if (currentMode === 'bat') {
-        f.atkCd = 0.42;
+        f.atkCd = 0.40;
         f.swingAnim = 1.0;
+        f.squashVel += 5.5;
+        // 휘두를 때 앞으로 살짝 스텝 돌진! (타격감 UP!)
+        f.vx += fx * 5.2;
+        f.vz += fz * 5.2;
+        spawnSwingArc(f, f.augId === 'gold');
         if (f.isPlayer) SND.swing();
 
-        const range = (f.augId === 'gold' ? 4.4 : 3.4) * (f.augId === 'giant' ? 1.25 : 1.0);
-        const basePower = (f.augId === 'gold' ? 28 : 21) * (f.augId === 'giant' ? 1.45 : 1.0);
+        const range = (f.augId === 'gold' ? 4.6 : 3.6) * (f.augId === 'giant' ? 1.25 : 1.0);
+        const basePower = (f.augId === 'gold' ? 30 : 22) * (f.augId === 'giant' ? 1.45 : 1.0);
+        let hitAny = false;
 
         for (const o of fighters) {
           if (o === f || !o.alive) continue;
@@ -581,34 +731,48 @@
           const dz = o.root.position.z - f.root.position.z;
           const d = Math.hypot(dx, dz);
           if (d < range) {
+            hitAny = true;
             // 스매시브라더스식 퍼센트 비례 홈런 장외 날리기!!
-            o.pct += f.augId === 'gold' ? 45 : 32;
+            const dmg = f.augId === 'gold' ? 48 : 34;
+            o.pct += dmg;
+            const isHeavy = o.pct >= 70 || f.augId === 'gold' || f.augId === 'giant';
             const jellyDef = o.augId === 'jelly' ? 0.55 : 1.0;
-            const launch = (basePower + o.pct * 0.24) * jellyDef;
+            const launch = (basePower + o.pct * 0.27) * jellyDef;
             const dirX = d > 0.01 ? dx / d : fx;
             const dirZ = d > 0.01 ? dz / d : fz;
             o.vx = dirX * launch;
             o.vz = dirZ * launch;
-            o.vy = 9.5 + o.pct * 0.08 * jellyDef;
+            o.vy = (isHeavy ? 12.2 : 9.8) + o.pct * 0.09 * jellyDef;
             o.grounded = false;
-            o.squashVel += 9.0;
+            o.squashVel += isHeavy ? 15.0 : 11.0;
+            o.hitFlash = isHeavy ? 0.20 : 0.14;
+            o.hitLagJitter = isHeavy ? 0.22 : 0.14;
+            o.tumbleTimer = isHeavy ? 1.05 : 0.65;
 
-            SND.homerun();
+            SND.homerun(isHeavy);
             if (f.isPlayer || o.isPlayer) {
-              hitStop = 0.075;
-              shake = Math.min(1.5, shake + 0.85);
-              if (f.isPlayer) showToast(o.pct >= 80 ? '⚾ 홈런!! 장외로 날아갑니다!!' : '💥 깡!! 강타!!');
+              hitStop = isHeavy ? 0.145 : 0.095;
+              shake = Math.min(2.6, shake + (isHeavy ? 1.85 : 1.15));
+              camPunch = Math.min(3.8, camPunch + (isHeavy ? 3.2 : 1.8));
+              triggerFlash(isHeavy ? 0.68 : 0.34);
+              if (f.isPlayer) {
+                showToast(isHeavy ? '⚾ 까아아앙!! 초특급 홈런!!' : '💥 빡!! 강타!!');
+                spawnHitPopup(o.root.position, isHeavy ? `⚾ ${Math.round(o.pct)}%!!` : `💥 ${Math.round(o.pct)}%`, isHeavy ? 'mega' : '');
+              }
             }
-            spawnRingVFX(o.root.position, 0xfde047, 5.5, o.root.position.y + 1.0);
-            spawnSparks(o.root.position, 0xfde047, 14);
+            spawnImpactBurst(o.root.position, isHeavy);
           }
         }
+        if (hitAny && f.isPlayer) f.squashVel += 6.0;
       } else {
         // 🔫 네온 총격전 발사!
-        f.atkCd = 0.28;
-        f.swingAnim = 0.6;
-        f.squashVel += 3.5;
-        if (f.isPlayer) SND.shoot();
+        f.atkCd = 0.26;
+        f.swingAnim = 0.7;
+        f.squashVel += 4.2;
+        if (f.isPlayer) {
+          SND.shoot();
+          shake = Math.min(1.0, shake + 0.22);
+        }
 
         const angles = f.augId === 'gold' ? [-0.22, 0, 0.22] : [0];
         const bSize = f.augId === 'giant' ? 0.34 : 0.20;
@@ -621,7 +785,7 @@
           );
           bm.position.set(f.root.position.x + bx * 1.1, f.root.position.y + 1.15, f.root.position.z + bz * 1.1);
           scene.add(bm);
-          bullets.push({ mesh: bm, owner: f, vx: bx * 30, vz: bz * 30, life: 1.4, r: bSize + 0.65 });
+          bullets.push({ mesh: bm, owner: f, vx: bx * 32, vz: bz * 32, life: 1.4, r: bSize + 0.68 });
         });
       }
     }
@@ -793,8 +957,29 @@
       lastTs = ts;
       time += dt;
 
-      if (hitStop > 0) { hitStop -= dt; renderer.render(scene, camera); return; }
-      if (shake > 0) shake = Math.max(0, shake - 3.5 * dt);
+      if (hitStop > 0) {
+        hitStop -= dt;
+        // 스매시브라더스식 히트스톱 진동! (맞은 캐릭터가 덜덜 떨리며 충격 흡수!)
+        for (const f of fighters) {
+          if (f.alive && f.hitLagJitter > 0) {
+            f.visual.position.x = (Math.random() - 0.5) * 0.42;
+            f.visual.position.z = (Math.random() - 0.5) * 0.42;
+            f.mat.emissive.setHex(0xffffff);
+            f.mat.emissiveIntensity = 1.1;
+          }
+        }
+        // 히트스톱 중에도 카메라는 강하게 흔들리고 줌펀치!
+        const focusPosH = playerF && playerF.alive ? playerF.root.position : new THREE.Vector3(0, 0, 0);
+        const effDistH = Math.max(6.5, camDist - camPunch);
+        camera.position.x = focusPosH.x + Math.sin(camYaw) * effDistH + (Math.random() - 0.5) * shake * 1.15;
+        camera.position.y = effDistH * 0.62 + Math.max(0, focusPosH.y) * 0.5 + (Math.random() - 0.5) * shake * 1.15;
+        camera.position.z = focusPosH.z + Math.cos(camYaw) * effDistH + (Math.random() - 0.5) * shake * 1.15;
+        camera.lookAt(focusPosH.x, 1.2 + Math.max(0, focusPosH.y) * 0.4, focusPosH.z);
+        renderer.render(scene, camera);
+        return;
+      }
+      if (shake > 0) shake = Math.max(0, shake - 5.2 * dt);
+      if (camPunch > 0) camPunch = Math.max(0, camPunch - 12.0 * dt);
 
       if (phase === 'play') {
         for (const f of fighters) {
@@ -895,19 +1080,50 @@
             continue;
           }
 
-          // Weapon Swing Animation
+          // Hit Flash & Hit-Lag Jitter Recovery
+          f.visual.position.x = 0; f.visual.position.z = 0;
+          if (f.hitLagJitter > 0) f.hitLagJitter = Math.max(0, f.hitLagJitter - dt);
+          if (f.hitFlash > 0) {
+            f.hitFlash = Math.max(0, f.hitFlash - dt);
+            f.mat.emissive.setHex(f.hitFlash > 0.07 ? 0xffffff : 0xfb7185);
+            f.mat.emissiveIntensity = 0.95;
+          } else {
+            f.mat.emissive.copy(f.baseColor);
+            f.mat.emissiveIntensity = f.baseEmissiveInt;
+          }
+
+          // Tumble Spin & Smash Bros White Smoke Trail when blasted!
+          if (f.tumbleTimer > 0) {
+            f.tumbleTimer = Math.max(0, f.tumbleTimer - dt);
+            f.visual.rotation.x += dt * 16.0;
+            f.visual.rotation.z += dt * 11.5;
+            f.smokeCd -= dt;
+            if (f.smokeCd <= 0) {
+              f.smokeCd = 0.032;
+              spawnSmokePuff(f.root.position, f.pct >= 70 ? 0xfef08a : 0xffffff);
+            }
+            if (f.grounded && f.tumbleTimer < 0.45) f.tumbleTimer = 0;
+          } else if (f.rollTimer <= 0) {
+            f.visual.rotation.x *= 0.78;
+            f.visual.rotation.z *= 0.78;
+          }
+
+          // Weapon Swing Animation (초고속 스냅 풀스윙!)
           if (f.swingAnim > 0) {
-            f.swingAnim = Math.max(0, f.swingAnim - dt * 4.5);
+            f.swingAnim = Math.max(0, f.swingAnim - dt * 5.2);
             if (currentMode === 'bat') {
               const p = 1 - f.swingAnim;
-              f.weaponPivot.rotation.y = -1.6 + Math.sin(p * Math.PI) * 3.8;
-              f.visual.rotation.y = Math.sin(p * Math.PI) * 0.85;
+              const snap = Math.pow(Math.sin(Math.min(1, p * 1.35) * Math.PI * 0.5), 0.55);
+              f.weaponPivot.rotation.y = -2.1 + snap * 4.7;
+              f.weaponPivot.rotation.x = Math.sin(p * Math.PI) * 0.35;
+              f.visual.rotation.y = -0.35 + snap * 1.35;
             } else {
-              f.weaponPivot.position.z = 0.15 - f.swingAnim * 0.22;
+              f.weaponPivot.position.z = 0.15 - f.swingAnim * 0.26;
             }
           } else {
-            f.weaponPivot.rotation.y *= 0.8;
-            f.visual.rotation.y *= 0.8;
+            f.weaponPivot.rotation.y *= 0.75;
+            f.weaponPivot.rotation.x *= 0.75;
+            f.visual.rotation.y *= 0.78;
             f.weaponPivot.position.z = 0.15;
           }
 
@@ -943,18 +1159,28 @@
               if (hd < b.r && f.root.position.y < 1.9) {
                 hit = true;
                 f.hp--;
-                f.squashVel += 7.5;
-                f.vx += b.vx * 0.25; f.vz += b.vz * 0.25;
+                f.squashVel += 10.5;
+                f.hitFlash = 0.14;
+                f.hitLagJitter = 0.08;
+                f.vx += b.vx * 0.36; f.vz += b.vz * 0.36;
                 SND.hitBullet();
-                spawnSparks(f.root.position, 0xfb7185, 10);
+                spawnImpactBurst(f.root.position, f.hp <= 0);
+                if (b.owner.isPlayer) {
+                  hitStop = f.hp <= 0 ? 0.10 : 0.04;
+                  shake = Math.min(1.6, shake + (f.hp <= 0 ? 1.2 : 0.45));
+                  camPunch = Math.min(2.2, camPunch + (f.hp <= 0 ? 2.0 : 0.7));
+                  if (f.hp <= 0) triggerFlash(0.45);
+                  spawnHitPopup(f.root.position, f.hp <= 0 ? '💥 K.O.!!' : '💢 -1❤️', f.hp <= 0 ? 'mega' : 'gun');
+                }
                 if (f.hp <= 0) {
                   f.alive = false; f.root.visible = false;
                   SND.ko();
-                  spawnSparks(f.root.position, 0xfde047, 18);
+                  spawnSparks(f.root.position, 0xfde047, 22);
                   if (b.owner.isPlayer) showToast('🔫 명중! 1명 처치!!');
                   checkRoundEnd();
                 } else if (f.isPlayer) {
-                  shake = 0.6;
+                  shake = 0.85;
+                  triggerFlash(0.28);
                   checkRoundEnd();
                 }
                 break;
@@ -972,7 +1198,22 @@
           if (v.type === 'ring') {
             const sc = 1 + (1 - p) * v.maxScale;
             v.mesh.scale.set(sc, sc, sc);
+            v.mat.opacity = p * 0.92;
+          } else if (v.type === 'arc') {
+            v.mesh.rotation.y += v.rotSpd * dt;
             v.mat.opacity = p * 0.9;
+            const sc = 0.9 + (1 - p) * 0.3;
+            v.mesh.scale.set(sc, sc, sc);
+          } else if (v.type === 'smoke') {
+            v.mesh.position.y += dt * 1.4;
+            const sc = 0.7 + (1 - p) * 1.4;
+            v.mesh.scale.setScalar(sc);
+            v.mat.opacity = p * 0.7;
+          } else if (v.type === 'shard') {
+            v.vy -= 26 * dt;
+            v.mesh.position.x += v.vx * dt; v.mesh.position.y += v.vy * dt; v.mesh.position.z += v.vz * dt;
+            v.mesh.scale.set(Math.max(0.05, p), Math.max(0.15, p * 1.3), Math.max(0.05, p));
+            v.mat.opacity = p;
           } else {
             v.vy -= 22 * dt;
             v.mesh.position.x += v.vx * dt; v.mesh.position.y += v.vy * dt; v.mesh.position.z += v.vz * dt;
@@ -984,15 +1225,16 @@
         checkRoundEnd();
       }
 
-      // Smooth Camera Follow
+      // Smooth Camera Follow + Impact Zoom Punch!
       const focusPos = playerF && playerF.alive ? playerF.root.position : new THREE.Vector3(0, 0, 0);
-      const camH = camDist * 0.62;
-      const tx = focusPos.x + Math.sin(camYaw) * camDist + (Math.random() - 0.5) * shake;
+      const effDist = Math.max(6.5, camDist - camPunch);
+      const camH = effDist * 0.62;
+      const tx = focusPos.x + Math.sin(camYaw) * effDist + (Math.random() - 0.5) * shake;
       const ty = camH + Math.max(0, focusPos.y) * 0.5 + (Math.random() - 0.5) * shake;
-      const tz = focusPos.z + Math.cos(camYaw) * camDist + (Math.random() - 0.5) * shake;
-      camera.position.x += (tx - camera.position.x) * 0.12;
-      camera.position.y += (ty - camera.position.y) * 0.12;
-      camera.position.z += (tz - camera.position.z) * 0.12;
+      const tz = focusPos.z + Math.cos(camYaw) * effDist + (Math.random() - 0.5) * shake;
+      camera.position.x += (tx - camera.position.x) * 0.14;
+      camera.position.y += (ty - camera.position.y) * 0.14;
+      camera.position.z += (tz - camera.position.z) * 0.14;
       camera.lookAt(focusPos.x, 1.2 + Math.max(0, focusPos.y) * 0.4, focusPos.z);
 
       renderer.render(scene, camera);
