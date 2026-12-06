@@ -233,12 +233,14 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
       }
     }
   </script>
   <script type="module">
     import * as THREE from 'three';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
     const wrap = document.getElementById('wrap');
     const topHud = document.getElementById('topHud');
@@ -502,73 +504,188 @@
       showToast('🎯 주변 색 스포이트 복사 완료!!');
     });
 
-    // --- Build Ultra-Smooth Porcelain-Clay Minimalist Humanoid (사진처럼 이음새 0% 매끈한 원피스 실루엣!) ---
-    const avatarMat = new THREE.MeshPhysicalMaterial({
-      map: avatarTex, roughness: 0.36, metalness: 0.02,
-      clearcoat: 0.28, clearcoatRoughness: 0.32
+    // --- Build Ultra-Smooth Seamless Single-Piece Clay Figurine (보내주신 사진 1:1 원피스 SDF 점토 피규어 + GPU 스무스 관절 변형!) ---
+    function makeSeamlessClayMaterial(baseColorOrMap, isPlayer = false) {
+      const mat = new THREE.MeshPhysicalMaterial(
+        isPlayer
+          ? { map: baseColorOrMap, roughness: 0.34, metalness: 0.02, clearcoat: 0.22, clearcoatRoughness: 0.35 }
+          : { color: baseColorOrMap || 0xffffff, roughness: 0.36, metalness: 0.02, clearcoat: 0.22, clearcoatRoughness: 0.35 }
+      );
+      const u = {
+        uRunPhase: { value: 0 },
+        uMoveBlend: { value: 0 },
+        uAirBlend: { value: 0 },
+        uPoseMode: { value: 0 } // 0:stand, 1:crouch, 2:handsup
+      };
+      mat.userData.clayUniforms = u;
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uRunPhase = u.uRunPhase;
+        shader.uniforms.uMoveBlend = u.uMoveBlend;
+        shader.uniforms.uAirBlend = u.uAirBlend;
+        shader.uniforms.uPoseMode = u.uPoseMode;
+        shader.vertexShader = `
+          uniform float uRunPhase;
+          uniform float uMoveBlend;
+          uniform float uAirBlend;
+          uniform float uPoseMode;
+          vec3 rotXAround(vec3 p, vec3 pivot, float a) {
+            vec3 q = p - pivot;
+            float c = cos(a), s = sin(a);
+            return pivot + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
+          }
+          vec3 rotZAround(vec3 p, vec3 pivot, float a) {
+            vec3 q = p - pivot;
+            float c = cos(a), s = sin(a);
+            return pivot + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z);
+          }
+        ` + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          {
+            vec3 p = transformed;
+            float s = sin(uRunPhase);
+            float c = cos(uRunPhase);
+
+            // 부드러운 부위별 가중치 (이음새 0% 유기적 점토 변형!)
+            float legMask = 1.0 - smoothstep(0.74, 0.96, p.y);
+            float kneeMask = 1.0 - smoothstep(0.32, 0.56, p.y);
+            float leftLegW = legMask * (1.0 - smoothstep(-0.04, 0.04, p.x));
+            float rightLegW = legMask * smoothstep(-0.04, 0.04, p.x);
+
+            float armY = smoothstep(0.70, 0.95, p.y) * (1.0 - smoothstep(1.42, 1.56, p.y));
+            float leftArmW = armY * (1.0 - smoothstep(-0.34, -0.20, p.x));
+            float rightArmW = armY * smoothstep(0.20, 0.34, p.x);
+
+            // 1) 포즈: 웅크리기 (uPoseMode == 1)
+            if (uPoseMode > 0.5 && uPoseMode < 1.5) {
+              p.y *= 0.62;
+              p.x *= 1.15;
+              p.z *= 1.15;
+            }
+            // 2) 포즈: 만세! (uPoseMode == 2)
+            else if (uPoseMode > 1.5) {
+              if (leftArmW > 0.001) {
+                vec3 pa = rotZAround(p, vec3(-0.24, 1.44, 0.0), -2.55 * leftArmW);
+                p = mix(p, pa, leftArmW);
+              }
+              if (rightArmW > 0.001) {
+                vec3 pa = rotZAround(p, vec3(0.24, 1.44, 0.0), 2.55 * rightArmW);
+                p = mix(p, pa, rightArmW);
+              }
+            }
+            // 3) 날렵한 스프린트 질주 + 공중 파쿠르!
+            else {
+              float lHipAng = mix(s * 0.92 * uMoveBlend, -0.85, uAirBlend);
+              float rHipAng = mix(-s * 0.92 * uMoveBlend, 0.42, uAirBlend);
+              float lKneeAng = mix(max(0.0, s) * 1.05 * uMoveBlend, 1.15, uAirBlend);
+              float rKneeAng = mix(max(0.0, -s) * 1.05 * uMoveBlend, 0.55, uAirBlend);
+
+              if (leftLegW > 0.001) {
+                vec3 pl = rotXAround(p, vec3(-0.14, 0.92, 0.0), lHipAng);
+                pl = rotXAround(pl, vec3(-0.15, 0.48, 0.0), lKneeAng * kneeMask);
+                p = mix(p, pl, leftLegW);
+              }
+              if (rightLegW > 0.001) {
+                vec3 pr = rotXAround(p, vec3(0.14, 0.92, 0.0), rHipAng);
+                pr = rotXAround(pr, vec3(0.15, 0.48, 0.0), rKneeAng * kneeMask);
+                p = mix(p, pr, rightLegW);
+              }
+
+              float lArmAng = mix(-s * 0.88 * uMoveBlend, -0.75, uAirBlend);
+              float rArmAng = mix(s * 0.88 * uMoveBlend, 0.65, uAirBlend);
+              if (leftArmW > 0.001) {
+                vec3 pa = rotXAround(p, vec3(-0.24, 1.44, 0.0), lArmAng);
+                p = mix(p, pa, leftArmW);
+              }
+              if (rightArmW > 0.001) {
+                vec3 pa = rotXAround(p, vec3(0.24, 1.44, 0.0), rArmAng);
+                p = mix(p, pa, rightArmW);
+              }
+
+              // 상체 날렵한 전방 기울임 & 리듬감
+              float lean = mix(0.22 * uMoveBlend, 0.16, uAirBlend);
+              p = rotXAround(p, vec3(0.0, 0.92, 0.0), lean);
+              p.y += abs(c) * 0.14 * uMoveBlend * (1.0 - uAirBlend);
+            }
+            transformed = p;
+          }`
+        );
+      };
+      mat.customProgramCacheKey = () => `seamless_clay_${isPlayer ? 'p' : 'npc'}`;
+      return mat;
+    }
+
+    const avatarMat = makeSeamlessClayMaterial(avatarTex, true);
+    let clayModelGeo = null;
+    const clayInstances = [];
+
+    new OBJLoader().load('./assets/models/chameleon_clay_man.obj', (obj) => {
+      obj.traverse((child) => {
+        if (child.isMesh && !clayModelGeo) {
+          clayModelGeo = child.geometry;
+          clayModelGeo.computeVertexNormals();
+        }
+      });
+      if (clayModelGeo) {
+        clayInstances.forEach((inst) => attachSeamlessClayMesh(inst));
+      }
     });
 
-    // 하나의 연속된 곡선으로 깎아낸 매끈한 상체·어깨·목 (LatheGeometry — 이음새 ZERO!)
+    function attachSeamlessClayMesh(av) {
+      if (!clayModelGeo || av.userData.clayMesh) return;
+      const m = new THREE.Mesh(clayModelGeo, av.userData.clayMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      av.userData.bodyGroup.visible = false;
+      av.userData.clayHolder.add(m);
+      av.userData.clayMesh = m;
+    }
+
+    // Fallback smooth torso while OBJ downloads (~0.2s)
     const smoothTorsoProfile = [
       new THREE.Vector2(0.01, 0.80),
       new THREE.Vector2(0.22, 0.84),
-      new THREE.Vector2(0.26, 0.94), // 골반
-      new THREE.Vector2(0.23, 1.12), // 슬림 허리
-      new THREE.Vector2(0.27, 1.38), // 가슴
-      new THREE.Vector2(0.32, 1.54), // 부드럽게 이어지는 어깨선
+      new THREE.Vector2(0.26, 0.94),
+      new THREE.Vector2(0.23, 1.12),
+      new THREE.Vector2(0.27, 1.38),
+      new THREE.Vector2(0.32, 1.54),
       new THREE.Vector2(0.20, 1.65),
-      new THREE.Vector2(0.11, 1.72), // 매끈한 목선
+      new THREE.Vector2(0.11, 1.72),
       new THREE.Vector2(0.09, 1.80),
       new THREE.Vector2(0.01, 1.82)
     ];
     const smoothTorsoGeo = new THREE.LatheGeometry(smoothTorsoProfile, 32);
-    smoothTorsoGeo.scale(1.06, 1.0, 0.72); // 앞뒤로 자연스럽고 매끈한 인체 단면!
+    smoothTorsoGeo.scale(1.06, 1.0, 0.72);
 
     function createSquishyChameleon(useSharedMat = true, customColor = null) {
       const root = new THREE.Group();
-      const mat = useSharedMat
-        ? avatarMat
-        : new THREE.MeshPhysicalMaterial({
-            color: customColor || 0xffffff, roughness: 0.36, metalness: 0.02,
-            clearcoat: 0.28, clearcoatRoughness: 0.32
-          });
+      const mat = useSharedMat ? avatarMat : makeSeamlessClayMaterial(customColor || 0xffffff, false);
+
+      const clayHolder = new THREE.Group();
+      root.add(clayHolder);
 
       const bodyGroup = new THREE.Group();
       root.add(bodyGroup);
 
-      // 1) 이음새 없는 원피스 매끈 상체 + 목
+      // Fallback procedural meshes (hidden instantly once seamless clay OBJ loads!)
       const torso = new THREE.Mesh(smoothTorsoGeo, mat);
       torso.castShadow = true;
-      torso.receiveShadow = true;
       bodyGroup.add(torso);
-
-      // 2) 고해상도 매끈한 달걀형 머리
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 32, 24), mat);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 24, 18), mat);
       head.position.y = 1.98;
-      head.scale.set(0.94, 1.07, 0.98);
-      head.castShadow = true;
       bodyGroup.add(head);
 
-      // 3) 구형 관절로 매끈하게 이어지는 2단 팔 (어깨·팔꿈치·손끝 전부 부드러운 곡선!)
       function makeArm(side) {
         const sh = new THREE.Group();
         sh.position.set(side * 0.31, 1.54, 0);
-        const shJoint = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), mat);
-        shJoint.castShadow = true;
-        sh.add(shJoint);
-
-        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.26, 16, 24), mat);
+        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.26, 12, 16), mat);
         upper.position.y = -0.17;
-        upper.castShadow = true;
         sh.add(upper);
-
         const elbow = new THREE.Group();
         elbow.position.y = -0.34;
-        const elJoint = new THREE.Mesh(new THREE.SphereGeometry(0.094, 18, 14), mat);
-        elbow.add(elJoint);
-        const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.28, 16, 24), mat);
+        const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.28, 12, 16), mat);
         lower.position.y = -0.17;
-        lower.castShadow = true;
         elbow.add(lower);
         sh.add(elbow);
         sh.userData = { elbow };
@@ -578,25 +695,16 @@
       const armR = makeArm(1);
       bodyGroup.add(armL, armR);
 
-      // 4) 구형 관절로 매끈하게 이어지는 2단 다리 (고관절·무릎·발끝 전부 부드러운 곡선!)
       function makeLeg(side) {
         const hip = new THREE.Group();
         hip.position.set(side * 0.145, 0.92, 0);
-        const hipJoint = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 16), mat);
-        hip.add(hipJoint);
-
-        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.118, 0.32, 16, 24), mat);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.32, 12, 16), mat);
         thigh.position.y = -0.21;
-        thigh.castShadow = true;
         hip.add(thigh);
-
         const knee = new THREE.Group();
         knee.position.y = -0.44;
-        const knJoint = new THREE.Mesh(new THREE.SphereGeometry(0.106, 18, 14), mat);
-        knee.add(knJoint);
-        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.34, 16, 24), mat);
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.34, 12, 16), mat);
         shin.position.y = -0.22;
-        shin.castShadow = true;
         knee.add(shin);
         hip.add(knee);
         hip.userData = { knee };
@@ -606,23 +714,30 @@
       const legR = makeLeg(1);
       bodyGroup.add(legL, legR);
 
-      // Cube Morph Mesh (포즈 5번: 매끈한 둥근 큐브 변신!)
+      // Cube Morph Mesh (포즈 5번: 큐브 변신!)
       const cubeMorph = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), mat);
       cubeMorph.position.y = 0.76;
       cubeMorph.castShadow = true;
       cubeMorph.visible = false;
       root.add(cubeMorph);
 
-      root.userData = { bodyGroup, head, armL, armR, legL, legR, cubeMorph };
+      root.userData = { bodyGroup, clayHolder, clayMat: mat, clayMesh: null, head, armL, armR, legL, legR, cubeMorph };
+      clayInstances.push(root);
+      if (clayModelGeo) attachSeamlessClayMesh(root);
       scene.add(root);
       return root;
     }
 
     function animateAgileRun(av, runPhase, isMoving, isAirborne, dt) {
       const u = av.userData;
+      const cu = u.clayMat && u.clayMat.userData.clayUniforms;
+      if (cu) {
+        cu.uRunPhase.value = runPhase;
+        cu.uMoveBlend.value += ((isMoving ? 1 : 0) - cu.uMoveBlend.value) * Math.min(1, dt * 12);
+        cu.uAirBlend.value += ((isAirborne ? 1 : 0) - cu.uAirBlend.value) * Math.min(1, dt * 14);
+      }
       const sm = Math.min(1, dt * 15);
       if (isAirborne) {
-        // 부드럽게 이어지는 공중 파쿠르 포즈!
         u.bodyGroup.rotation.x += (0.18 - u.bodyGroup.rotation.x) * sm;
         u.legL.rotation.x += (-0.92 - u.legL.rotation.x) * sm;
         u.legL.userData.knee.rotation.x += (1.32 - u.legL.userData.knee.rotation.x) * sm;
@@ -630,49 +745,23 @@
         u.legR.userData.knee.rotation.x += (0.62 - u.legR.userData.knee.rotation.x) * sm;
         u.armL.rotation.x += (-0.82 - u.armL.rotation.x) * sm;
         u.armR.rotation.x += (0.62 - u.armR.rotation.x) * sm;
-        u.armL.userData.elbow.rotation.x += (-0.88 - u.armL.userData.elbow.rotation.x) * sm;
-        u.armR.userData.elbow.rotation.x += (-0.88 - u.armR.userData.elbow.rotation.x) * sm;
         return;
       }
       if (isMoving) {
-        // ⚡ 버터처럼 부드러운 날렵한 스프린트 러닝 사이클!
         const s = Math.sin(runPhase);
         const c = Math.cos(runPhase);
         u.bodyGroup.rotation.x += ((0.24 + Math.abs(c) * 0.05) - u.bodyGroup.rotation.x) * sm;
-        u.bodyGroup.rotation.y += ((s * 0.14) - u.bodyGroup.rotation.y) * sm;
         u.bodyGroup.position.y += ((Math.abs(c) * 0.16) - u.bodyGroup.position.y) * sm;
-
-        const targetLegL = s * 0.96;
-        const targetKneeL = Math.max(0.12, (s > 0 ? s * 1.32 : -s * 0.52));
-        const targetLegR = -s * 0.96;
-        const targetKneeR = Math.max(0.12, (-s > 0 ? -s * 1.32 : s * 0.52));
-        u.legL.rotation.x += (targetLegL - u.legL.rotation.x) * sm;
-        u.legL.userData.knee.rotation.x += (targetKneeL - u.legL.userData.knee.rotation.x) * sm;
-        u.legR.rotation.x += (targetLegR - u.legR.rotation.x) * sm;
-        u.legR.userData.knee.rotation.x += (targetKneeR - u.legR.userData.knee.rotation.x) * sm;
-
-        u.armL.rotation.x += ((-s * 0.90) - u.armL.rotation.x) * sm;
-        u.armL.rotation.z += (-0.12 - u.armL.rotation.z) * sm;
-        u.armL.userData.elbow.rotation.x += ((-1.12 - Math.max(0, -s) * 0.42) - u.armL.userData.elbow.rotation.x) * sm;
-        u.armR.rotation.x += ((s * 0.90) - u.armR.rotation.x) * sm;
-        u.armR.rotation.z += (0.12 - u.armR.rotation.z) * sm;
-        u.armR.userData.elbow.rotation.x += ((-1.12 - Math.max(0, s) * 0.42) - u.armR.userData.elbow.rotation.x) * sm;
+        u.legL.rotation.x += (s * 0.96 - u.legL.rotation.x) * sm;
+        u.legR.rotation.x += (-s * 0.96 - u.legR.rotation.x) * sm;
+        u.armL.rotation.x += (-s * 0.90 - u.armL.rotation.x) * sm;
+        u.armR.rotation.x += (s * 0.90 - u.armR.rotation.x) * sm;
       } else {
-        // 부드러운 호흡 대기 자세
         const lerp = Math.min(1, dt * 10);
         u.bodyGroup.rotation.x += (0 - u.bodyGroup.rotation.x) * lerp;
-        u.bodyGroup.rotation.y += (0 - u.bodyGroup.rotation.y) * lerp;
         u.bodyGroup.position.y += (Math.sin(runPhase * 0.22) * 0.025 - u.bodyGroup.position.y) * lerp;
-        u.legL.rotation.x += (0 - u.legL.rotation.x) * lerp;
-        u.legR.rotation.x += (0 - u.legR.rotation.x) * lerp;
-        u.legL.userData.knee.rotation.x += (0 - u.legL.userData.knee.rotation.x) * lerp;
-        u.legR.userData.knee.rotation.x += (0 - u.legR.userData.knee.rotation.x) * lerp;
-        u.armL.rotation.x += (0 - u.armL.rotation.x) * lerp;
-        u.armR.rotation.x += (0 - u.armR.rotation.x) * lerp;
-        u.armL.rotation.z += (-0.10 - u.armL.rotation.z) * lerp;
-        u.armR.rotation.z += (0.10 - u.armR.rotation.z) * lerp;
-        u.armL.userData.elbow.rotation.x += (0 - u.armL.userData.elbow.rotation.x) * lerp;
-        u.armR.userData.elbow.rotation.x += (0 - u.armR.userData.elbow.rotation.x) * lerp;
+        u.legL.rotation.x *= 0.85; u.legR.rotation.x *= 0.85;
+        u.armL.rotation.x *= 0.85; u.armR.rotation.x *= 0.85;
       }
     }
 
@@ -776,31 +865,28 @@
 
     function applyPoseToAvatar(av, pose) {
       const u = av.userData;
-      u.bodyGroup.visible = pose !== 'cube';
+      const hasClay = !!u.clayMesh;
+      u.bodyGroup.visible = !hasClay && pose !== 'cube';
+      if (u.clayHolder) u.clayHolder.visible = pose !== 'cube';
       u.cubeMorph.visible = pose === 'cube';
       u.bodyGroup.position.set(0, 0, 0);
       u.bodyGroup.rotation.set(0, 0, 0);
       u.bodyGroup.scale.set(1, 1, 1);
-      u.armL.rotation.set(0, 0, -0.12);
-      u.armR.rotation.set(0, 0, 0.12);
-      u.armL.userData.elbow.rotation.set(0, 0, 0);
-      u.armR.userData.elbow.rotation.set(0, 0, 0);
-      u.legL.rotation.set(0, 0, 0);
-      u.legR.rotation.set(0, 0, 0);
-      u.legL.userData.knee.rotation.set(0, 0, 0);
-      u.legR.userData.knee.rotation.set(0, 0, 0);
+      if (u.clayHolder) { u.clayHolder.position.set(0, 0, 0); u.clayHolder.rotation.set(0, 0, 0); u.clayHolder.scale.set(1, 1, 1); }
+      const cu = u.clayMat && u.clayMat.userData.clayUniforms;
+      if (cu) cu.uPoseMode.value = 0;
 
       if (pose === 'flat') {
         u.bodyGroup.rotation.x = Math.PI / 2;
         u.bodyGroup.position.set(0, 0.24, -0.95);
+        if (u.clayHolder) { u.clayHolder.rotation.x = Math.PI / 2; u.clayHolder.position.set(0, 0.20, -0.95); }
       } else if (pose === 'crouch') {
         u.bodyGroup.position.y = -0.35;
-        u.legL.rotation.x = -1.1; u.legL.userData.knee.rotation.x = 1.9;
-        u.legR.rotation.x = -1.1; u.legR.userData.knee.rotation.x = 1.9;
-        u.bodyGroup.rotation.x = 0.28;
+        if (cu) cu.uPoseMode.value = 1;
       } else if (pose === 'handsup') {
         u.armL.rotation.z = -2.95;
         u.armR.rotation.z = 2.95;
+        if (cu) cu.uPoseMode.value = 2;
       }
     }
 
@@ -960,6 +1046,10 @@
           player.position.z = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.z + fz * 17.5 * dt));
           player.userData.bodyGroup.rotation.x = (1 - rollTimer / 0.36) * Math.PI * 2;
           player.userData.bodyGroup.position.y = Math.sin((rollTimer / 0.36) * Math.PI) * 0.45;
+          if (player.userData.clayHolder) {
+            player.userData.clayHolder.rotation.x = (1 - rollTimer / 0.36) * Math.PI * 2;
+            player.userData.clayHolder.position.y = Math.sin((rollTimer / 0.36) * Math.PI) * 0.45;
+          }
           if (rollTimer === 0) applyPoseToAvatar(player, currentPose);
         } else if (mLen > 0.01) {
           mx /= mLen; mz /= mLen;
