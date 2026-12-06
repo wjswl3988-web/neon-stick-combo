@@ -807,6 +807,44 @@
       let currentMixamoAnim = '';
       let mixamoAttackLock = 0;
       let mixamoReady = false;
+      // ⚡ 애니메/만화 액션 스냅-잔심 커브 (0.11초 초고속 4.2배속 번쩍 베기 → 0.22초 잔심 포즈 홀드!)
+      let animeSnapPhase = 0; // >0이면 초고속 스냅 구간, 음수면 잔심(슬로우 홀드) 구간!
+      let animeHoldTimer = 0;
+      const afterimages = [];
+      const afterimageMat = new THREE.MeshBasicMaterial({
+        color: 0x00f0ff, transparent: true, opacity: 0.48,
+        blending: THREE.AdditiveBlending, depthWrite: false, wireframe: false
+      });
+
+      function spawnAfterimage(colorHex = 0x00f0ff, life = 0.28) {
+        // 주인공 위치·방향에 빛나는 만화 잔상 실루엣 생성!
+        const ghost = new THREE.Group();
+        ghost.position.copy(hero.position);
+        ghost.rotation.y = hero.rotation.y;
+        const m = new THREE.MeshBasicMaterial({
+          color: colorHex, transparent: true, opacity: 0.52,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.35, 6, 8), m);
+        body.position.y = 1.45;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), m);
+        head.position.y = 2.65;
+        // 잔상 속 대각선 검기 실루엣
+        const bladeGhost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.3, 0.14), m);
+        bladeGhost.position.set(0.6, 1.5, 0.7);
+        bladeGhost.rotation.set(0.9, 0, -0.4);
+        ghost.add(body, head, bladeGhost);
+        scene.add(ghost);
+        afterimages.push({ mesh: ghost, mat: m, life, maxLife: life });
+      }
+
+      function triggerAnimeSnap(animKey, startOffset = 0.18, snapDur = 0.10, holdDur = 0.22) {
+        if (!mixamoReady || !mixamoActions[animKey]) return;
+        playMixamoAnim(animKey, 0.03, 4.2, true, startOffset); // 4.2배속 번쩍! (힘겹게 휘두르는 중간 과정 삭제!)
+        animeSnapPhase = snapDur;
+        animeHoldTimer = holdDur;
+        mixamoAttackLock = snapDur + holdDur;
+      }
 
       function playMixamoAnim(name, fade = 0.12, timeScale = 1.0, forceRestart = false, startOffset = 0) {
         if (!mixamoReady || !mixamoActions[name]) return;
@@ -1723,23 +1761,21 @@
         hero.userData.swingAnim = 1.0;
         hero.userData.slamBoomDone = !isThird;
 
-        // Mixamo 사무라이 발도·가벼운 초고속 베기 트리거 (선딜 컷 + 2.2배속 휙! → 압도적 태초 괴력 연출!)
+        // ⚡ 애니메/만화 스타일 초고속 스냅(4.2x) → 멋진 잔심 포즈 홀드(0.12x)!
         if (mixamoReady) {
           if (isThird && mixamoActions.draw) {
-            playMixamoAnim('draw', 0.05, 2.35, true, 0.10);
-            mixamoAttackLock = 0.44;
+            triggerAnimeSnap('draw', 0.16, 0.11, 0.28);
+            spawnAfterimage(0x00f0ff, 0.34);
           } else if (atkStep === 2 && mixamoActions.slash2) {
-            playMixamoAnim('slash2', 0.05, 2.25, true, 0.16);
-            mixamoAttackLock = 0.30;
+            triggerAnimeSnap('slash2', 0.22, 0.10, 0.20);
+            spawnAfterimage(0x38bdf8, 0.22);
           } else if (mixamoActions.slash1) {
-            playMixamoAnim('slash1', 0.05, 2.15, true, 0.16);
-            mixamoAttackLock = 0.30;
+            triggerAnimeSnap('slash1', 0.22, 0.10, 0.20);
+            spawnAfterimage(0x38bdf8, 0.22);
           } else if (isThird && mixamoActions.jump) {
-            playMixamoAnim('jump', 0.08, 1.55, true);
-            mixamoAttackLock = 0.62;
+            triggerAnimeSnap('jump', 0.12, 0.14, 0.26);
           } else if (mixamoActions.slash) {
-            playMixamoAnim('slash', 0.07, atkStep === 2 ? 1.75 : 1.5, true);
-            mixamoAttackLock = 0.36;
+            triggerAnimeSnap('slash', 0.18, 0.10, 0.20);
           }
         }
 
@@ -1924,14 +1960,17 @@
         shake = 0.85;
         hitStop = 0.035;
         if (mixamoReady && mixamoActions.draw) {
-          playMixamoAnim('draw', 0.04, 2.6, true, 0.12);
-          mixamoAttackLock = 0.36;
+          triggerAnimeSnap('draw', 0.16, 0.10, 0.26);
         }
         const fx = Math.sin(hero.rotation.y), fz = Math.cos(hero.rotation.y);
         const startPos = hero.position.clone();
+        // 돌진 경로를 따라 만화 잔상 4연속 생성!
+        for (let g = 0; g < 4; g++) {
+          hero.position.set(startPos.x + fx * (g * 2.1), hero.position.y, startPos.z + fz * (g * 2.1));
+          spawnAfterimage(g === 3 ? 0xffffff : 0xc084fc, 0.32 + g * 0.04);
+        }
         spawn3DShards(startPos, 0xffffff, 12);
-        hero.position.x += fx * 8.5;
-        hero.position.z += fz * 8.5;
+        hero.position.set(startPos.x + fx * 8.5, hero.position.y, startPos.z + fz * 8.5);
         clampToArena(hero.position);
         const midPos = startPos.clone().lerp(hero.position, 0.5);
         for (let k = 0; k < 6; k++) spawnMusouSlashLine(midPos, 7);
@@ -2252,19 +2291,38 @@
               la.rotation.z *= 0.82;
             }
           }
-          // Mixamo 진짜 3D 모션캡처 애니메이션 업데이트 (Idle ↔ Run ↔ Slash ↔ Jump Attack)
+          // Mixamo 애니메 스냅-잔심 커브 + 모션 업데이트 (4.2배속 번쩍 → 0.12배속 잔심 홀드!)
           if (mixamoMixer) {
+            if (animeSnapPhase > 0) {
+              animeSnapPhase = Math.max(0, animeSnapPhase - dt);
+              if (animeSnapPhase === 0 && animeHoldTimer > 0 && mixamoActions[currentMixamoAnim]) {
+                mixamoActions[currentMixamoAnim].timeScale = 0.12; // 베기 끝 포즈에서 딱! 잔심 홀드!
+              }
+            } else if (animeHoldTimer > 0) {
+              animeHoldTimer = Math.max(0, animeHoldTimer - dt);
+            }
             mixamoMixer.update(dt);
             if (mixamoAttackLock > 0) {
               mixamoAttackLock = Math.max(0, mixamoAttackLock - dt);
             } else if (!musouActive) {
               if (mLen > 0 && mixamoActions.run) {
-                playMixamoAnim('run', 0.14, 1.25, false);
+                playMixamoAnim('run', 0.10, 1.45, false); // 더 날렵한 만화 달리기 속도!
               } else if (mixamoActions.idle) {
-                playMixamoAnim('idle', 0.18, 1.0, false);
+                playMixamoAnim('idle', 0.14, 1.0, false);
               }
             }
             if (mixamoReady && !musouActive && isGrounded) hero.position.y = 0; // 지상일 때만 0 고정 (점프 중엔 실제 높이 유지!)
+          }
+          // 시안/보라 만화 잔상(Afterimage) 페이드 아웃 업데이트
+          for (let i = afterimages.length - 1; i >= 0; i--) {
+            const a = afterimages[i];
+            a.life -= dt;
+            a.mat.opacity = Math.max(0, (a.life / a.maxLife) * 0.52);
+            if (a.life <= 0) {
+              scene.remove(a.mesh);
+              a.mat.dispose();
+              afterimages.splice(i, 1);
+            }
           }
           // 🦘 3D 점프 중력 (전용 점프 공격 체공 0.28초 후 급강하 내려찍기!)
           if (!isGrounded && !musouActive) {
