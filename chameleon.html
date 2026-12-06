@@ -39,11 +39,29 @@
       border-radius: 12px; padding: 8px 12px; font-size: 11.5px; font-weight: 600;
       color: #475569; line-height: 1.55; pointer-events: none; z-index: 10;
     }
+    /* 🫧 실시간 흐믈흐믈함 (젤리/녹아내림) 슬라이더 */
+    #wobblePanel {
+      position: absolute; top: 18px; right: 18px; width: 230px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #cbd5e1; border-radius: 14px;
+      padding: 12px 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      z-index: 15; display: flex; flex-direction: column; gap: 7px;
+    }
+    .wobble-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: #0f172a; }
+    #wobbleVal { color: #0284c7; font-variant-numeric: tabular-nums; }
+    #wobbleSlider { width: 100%; accent-color: #0f172a; cursor: pointer; }
+    .wobble-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: #64748b; font-weight: 700; }
     @media (max-width: 720px) { #hintBox { display: none; } }
   </style>
 </head>
 <body>
   <div id="wrap">
+    <div id="wobblePanel">
+      <div class="wobble-head"><span>🫧 흐믈흐믈함</span><span id="wobbleVal">65%</span></div>
+      <input id="wobbleSlider" type="range" min="0" max="100" value="65" />
+      <div class="wobble-labels"><span>딱딱함</span><span>말랑젤리</span><span>녹아내림</span></div>
+    </div>
+
     <div id="bottomDock">
       <button class="pose-btn active" data-pose="stand"><span>🧍 서기</span><small>1</small></button>
       <button class="pose-btn" data-pose="flat"><span>🛌 눕기</span><small>2</small></button>
@@ -71,6 +89,14 @@
     import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
     const wrap = document.getElementById('wrap');
+    const wobbleSlider = document.getElementById('wobbleSlider');
+    const wobbleVal = document.getElementById('wobbleVal');
+    wobbleSlider.addEventListener('pointerdown', e => e.stopPropagation());
+    wobbleSlider.addEventListener('input', () => {
+      const v = Number(wobbleSlider.value);
+      wobbleVal.textContent = `${v}%`;
+      clayUniforms.uWobble.value = v / 100;
+    });
 
     // --- Pure White Minimalist Studio Room (3배 확장!) ---
     const scene = new THREE.Scene();
@@ -129,12 +155,16 @@
       scene.add(wall);
     });
 
-    // --- Pure White Seamless Hand-Drawn 3D Character + GPU Smooth Animation ---
+    // --- Pure White Seamless Hand-Drawn 3D Character + GPU 흐믈흐믈 젤리/녹아내림 물리! ---
     const clayUniforms = {
       uRunPhase: { value: 0 },
       uMoveBlend: { value: 0 },
       uAirBlend: { value: 0 },
-      uPoseMode: { value: 0 }
+      uPoseMode: { value: 0 },
+      uWobble: { value: 0.65 },   // 0.0(딱딱) ~ 1.0(녹아내리는 흐믈흐믈!)
+      uTime: { value: 0 },
+      uSquash: { value: 0 },      // 착지·점프 쫀득 탄성!
+      uLag: { value: new THREE.Vector2(0, 0) } // 관성 뒤처짐(로컬 X, Z)
     };
 
     const whiteClayMat = new THREE.MeshStandardMaterial({
@@ -149,11 +179,19 @@
       shader.uniforms.uMoveBlend = clayUniforms.uMoveBlend;
       shader.uniforms.uAirBlend = clayUniforms.uAirBlend;
       shader.uniforms.uPoseMode = clayUniforms.uPoseMode;
+      shader.uniforms.uWobble = clayUniforms.uWobble;
+      shader.uniforms.uTime = clayUniforms.uTime;
+      shader.uniforms.uSquash = clayUniforms.uSquash;
+      shader.uniforms.uLag = clayUniforms.uLag;
       shader.vertexShader = `
         uniform float uRunPhase;
         uniform float uMoveBlend;
         uniform float uAirBlend;
         uniform float uPoseMode;
+        uniform float uWobble;
+        uniform float uTime;
+        uniform float uSquash;
+        uniform vec2 uLag;
         vec3 rotXAround(vec3 p, vec3 pivot, float a) {
           vec3 q = p - pivot;
           float c = cos(a), s = sin(a);
@@ -170,8 +208,11 @@
         `#include <begin_vertex>
         {
           vec3 p = transformed;
-          float s = sin(uRunPhase);
-          float c = cos(uRunPhase);
+          float w = uWobble; // 0 = 딱딱, 1 = 완전 흐믈흐믈 녹아내림!
+          // 높이·팔다리별로 위상이 지연되는 출렁임(물결처럼 뒤따라오는 고무/젤리!)
+          float waveLag = w * (p.y * 2.2 + abs(p.x) * 3.0);
+          float s = sin(uRunPhase - waveLag);
+          float c = cos(uRunPhase - waveLag);
 
           float legMask = 1.0 - smoothstep(0.62, 0.84, p.y);
           float kneeMask = 1.0 - smoothstep(0.24, 0.46, p.y);
@@ -188,10 +229,11 @@
             if (leftArmW > 0.001) p = mix(p, rotZAround(p, vec3(-0.24, 1.32, 0.0), -2.4 * leftArmW), leftArmW);
             if (rightArmW > 0.001) p = mix(p, rotZAround(p, vec3(0.24, 1.32, 0.0), 2.4 * rightArmW), rightArmW);
           } else {
-            float lHipAng = mix(s * 0.92 * uMoveBlend, -0.85, uAirBlend);
-            float rHipAng = mix(-s * 0.92 * uMoveBlend, 0.42, uAirBlend);
-            float lKneeAng = mix(max(0.0, s) * 1.05 * uMoveBlend, 1.15, uAirBlend);
-            float rKneeAng = mix(max(0.0, -s) * 1.05 * uMoveBlend, 0.55, uAirBlend);
+            float amp = 1.0 + w * 0.65; // 흐믈흐믈할수록 팔다리가 더 크게 흐느적!
+            float lHipAng = mix(s * 0.92 * amp * uMoveBlend, -0.85, uAirBlend);
+            float rHipAng = mix(-s * 0.92 * amp * uMoveBlend, 0.42, uAirBlend);
+            float lKneeAng = mix(max(0.0, s) * 1.1 * amp * uMoveBlend, 1.15, uAirBlend);
+            float rKneeAng = mix(max(0.0, -s) * 1.1 * amp * uMoveBlend, 0.55, uAirBlend);
 
             if (leftLegW > 0.001) {
               vec3 pl = rotXAround(p, vec3(-0.14, 0.80, 0.0), lHipAng);
@@ -204,15 +246,53 @@
               p = mix(p, pr, rightLegW);
             }
 
-            float lArmAng = mix(-s * 0.88 * uMoveBlend, -0.75, uAirBlend);
-            float rArmAng = mix(s * 0.88 * uMoveBlend, 0.65, uAirBlend);
-            if (leftArmW > 0.001) p = mix(p, rotXAround(p, vec3(-0.24, 1.24, 0.0), lArmAng), leftArmW);
-            if (rightArmW > 0.001) p = mix(p, rotXAround(p, vec3(0.24, 1.24, 0.0), rArmAng), rightArmW);
+            float lArmAng = mix(-s * 0.95 * amp * uMoveBlend, -0.75, uAirBlend);
+            float rArmAng = mix(s * 0.95 * amp * uMoveBlend, 0.65, uAirBlend);
+            float floppyZ = sin(uTime * 9.5 + p.y * 4.0) * 0.35 * w * (0.35 + uMoveBlend);
+            if (leftArmW > 0.001) {
+              vec3 pa = rotXAround(p, vec3(-0.24, 1.24, 0.0), lArmAng);
+              pa = rotZAround(pa, vec3(-0.24, 1.24, 0.0), floppyZ);
+              p = mix(p, pa, leftArmW);
+            }
+            if (rightArmW > 0.001) {
+              vec3 pa = rotXAround(p, vec3(0.24, 1.24, 0.0), rArmAng);
+              pa = rotZAround(pa, vec3(0.24, 1.24, 0.0), -floppyZ);
+              p = mix(p, pa, rightArmW);
+            }
 
-            float lean = mix(0.22 * uMoveBlend, 0.16, uAirBlend);
+            float lean = mix((0.22 + w * 0.18) * uMoveBlend, 0.16, uAirBlend);
             p = rotXAround(p, vec3(0.0, 0.82, 0.0), lean);
-            p.y += abs(c) * 0.14 * uMoveBlend * (1.0 - uAirBlend);
+            p.y += abs(c) * (0.14 + w * 0.08) * uMoveBlend * (1.0 - uAirBlend);
           }
+
+          // 🫧 흐믈흐믈 녹아내림 & 관성 출렁임 (젤리·슬라임 물리!)
+          if (w > 0.001) {
+            float hNorm = clamp(p.y / 1.82, 0.0, 1.0);
+            // 1) 관성 뒤처짐: 달리고 꺾을 때 머리·상체가 푸딩처럼 출렁이며 뒤따라옴!
+            float lagWeight = hNorm * hNorm * (0.55 + w * 1.15);
+            p.x += uLag.x * lagWeight;
+            p.z += uLag.y * lagWeight;
+
+            // 2) 녹아내리는 중력 처짐: 흐믈흐믈함 높을수록 아래쪽이 부드럽게 퍼지고 키가 살짝 녹아내림!
+            float meltAmt = w * w * 0.34;
+            float baseSpread = 1.0 + meltAmt * (1.0 - smoothstep(0.0, 0.95, hNorm));
+            p.x *= baseSpread;
+            p.z *= baseSpread;
+            p.y *= (1.0 - meltAmt * 0.38);
+
+            // 3) 젤리 잔물결 흔들림 (가만히 있어도 살짝 몽글몽글, 뛰면 크게 흐느적!)
+            float jiggle = (0.015 + uMoveBlend * 0.065) * w * hNorm;
+            p.x += sin(uTime * 10.5 - p.y * 5.2) * jiggle;
+            p.z += cos(uTime * 8.8 - p.y * 4.6) * jiggle;
+          }
+
+          // 4) 점프·착지 스쿼시 & 스트레치 (쫀득한 떡/모찌 탄성!)
+          float sq = uSquash * (0.35 + w * 0.95);
+          p.y *= max(0.55, 1.0 - sq * 0.42);
+          float widen = 1.0 + sq * 0.35;
+          p.x *= widen;
+          p.z *= widen;
+
           transformed = p;
         }`
       );
@@ -308,9 +388,13 @@
     }, { passive: true });
     window.addEventListener('contextmenu', e => e.preventDefault());
 
-    // --- Main Loop ---
+    // --- Main Loop (스프링 관성 + 착지 모찌 스쿼시 물리 포함!) ---
     let lastTs = performance.now();
     let time = 0;
+    let prevPos = new THREE.Vector3();
+    let lagX = 0, lagZ = 0, lagVx = 0, lagVz = 0;
+    let squashVal = 0, squashVel = 0;
+
     function animate(ts) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
@@ -318,6 +402,7 @@
       time += dt;
 
       if (rollCd > 0) rollCd = Math.max(0, rollCd - dt);
+      prevPos.copy(player.position);
 
       let ix = 0, iz = 0;
       if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
@@ -336,7 +421,7 @@
         player.position.z = Math.max(-ROOM_HALF + 1.4, Math.min(ROOM_HALF - 1.4, player.position.z + fz * 17 * dt));
         clayHolder.rotation.x = (1 - rollTimer / 0.36) * Math.PI * 2;
         clayHolder.position.y = Math.sin((rollTimer / 0.36) * Math.PI) * 0.45;
-        if (rollTimer === 0) setPose(currentPose);
+        if (rollTimer === 0) { setPose(currentPose); squashVel += 4.5; }
       } else if (mLen > 0.01) {
         mx /= mLen; mz /= mLen;
         const spd = currentPose === 'stand' || currentPose === 'handsup' ? 10.6 : 4.8;
@@ -352,9 +437,34 @@
       if (!grounded) {
         playerVy -= 30 * dt;
         player.position.y += playerVy * dt;
-        if (player.position.y <= 0) { player.position.y = 0; playerVy = 0; grounded = true; }
+        if (player.position.y <= 0) {
+          player.position.y = 0; playerVy = 0; grounded = true;
+          squashVel += 7.5; // 착지할 때 쫀득하게 뭉개졌다 튕겨오름!
+        }
       }
 
+      // 🫧 스프링-댐퍼 관성 계산 (월드 속도 → 캐릭터 로컬 축 뒤처짐!)
+      const vx = (player.position.x - prevPos.x) / Math.max(0.001, dt);
+      const vz = (player.position.z - prevPos.z) / Math.max(0.001, dt);
+      const ry = player.rotation.y;
+      const localVx = vx * Math.cos(ry) - vz * Math.sin(ry);
+      const localVz = vx * Math.sin(ry) + vz * Math.cos(ry);
+      const targetLagX = Math.max(-0.55, Math.min(0.55, -localVx * 0.045));
+      const targetLagZ = Math.max(-0.55, Math.min(0.55, -localVz * 0.045));
+      const stiff = 42 - clayUniforms.uWobble.value * 20;
+      const damp = 6.5 - clayUniforms.uWobble.value * 2.6;
+      lagVx += ((targetLagX - lagX) * stiff - lagVx * damp) * dt;
+      lagVz += ((targetLagZ - lagZ) * stiff - lagVz * damp) * dt;
+      lagX += lagVx * dt; lagZ += lagVz * dt;
+
+      // 스쿼시 스프링 업데이트
+      const targetSq = !grounded ? -0.35 : 0;
+      squashVel += ((targetSq - squashVal) * 58 - squashVel * 7.2) * dt;
+      squashVal = Math.max(-0.6, Math.min(0.85, squashVal + squashVel * dt));
+
+      clayUniforms.uTime.value = time;
+      clayUniforms.uLag.value.set(lagX, lagZ);
+      clayUniforms.uSquash.value = squashVal;
       clayUniforms.uRunPhase.value = time * 16;
       clayUniforms.uMoveBlend.value += (((mLen > 0.01 && currentPose === 'stand' && rollTimer <= 0) ? 1 : 0) - clayUniforms.uMoveBlend.value) * Math.min(1, dt * 12);
       clayUniforms.uAirBlend.value += ((!grounded ? 1 : 0) - clayUniforms.uAirBlend.value) * Math.min(1, dt * 14);
