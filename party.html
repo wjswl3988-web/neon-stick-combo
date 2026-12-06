@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>말랑 파티 3D — 빠따 장외전 & 총격전 + 증강!</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #e8f4ff; color: #0f172a;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      touch-action: none;
+    }
+    #wrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    /* Clean Minimalist Party HUD */
+    #topHud {
+      position: absolute; top: 16px; left: 18px; right: 18px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #0f172a; border-radius: 14px;
+      padding: 8px 16px; box-shadow: 0 4px 0 #0f172a;
+      font-weight: 900; font-size: 14px; color: #0f172a;
+    }
+    #modePill { background: #fef08a; font-size: 16px; padding: 8px 22px; }
+    #aliveSub {
+      margin-top: 6px; font-size: 12px; font-weight: 800; color: #334155;
+      background: rgba(255,255,255,0.88); border: 1.5px solid #cbd5e1;
+      border-radius: 999px; padding: 3px 12px; display: inline-block;
+    }
+
+    #toast {
+      position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fde047; border: 2.5px solid #ffffff;
+      border-radius: 999px; padding: 10px 26px; font-size: 20px; font-weight: 900;
+      box-shadow: 0 10px 28px rgba(15,23,42,0.28); pointer-events: none;
+      opacity: 0; transition: opacity 0.18s; z-index: 20; white-space: nowrap;
+    }
+
+    #hintBox {
+      position: absolute; bottom: 18px; left: 18px;
+      background: rgba(255, 255, 255, 0.88); border: 1.5px solid #cbd5e1;
+      border-radius: 12px; padding: 8px 13px; font-size: 11.5px; font-weight: 700;
+      color: #334155; line-height: 1.55; pointer-events: none; z-index: 10;
+    }
+    #bottomBtns {
+      position: absolute; bottom: 18px; right: 18px;
+      display: flex; gap: 10px; z-index: 12;
+    }
+    .act-btn {
+      background: #ffffff; border: 2.5px solid #0f172a; border-radius: 14px;
+      padding: 10px 18px; font-size: 14px; font-weight: 900; color: #0f172a;
+      cursor: pointer; box-shadow: 0 4px 0 #0f172a;
+    }
+    .act-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0f172a; }
+    #atkBtn { background: #fde047; }
+    @media (max-width: 720px) { #hintBox { display: none; } }
+
+    /* Overlays */
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 30;
+    }
+    .card {
+      width: min(560px, 100%); background: #ffffff;
+      border: 3px solid #0f172a; border-radius: 24px; padding: 26px 24px;
+      text-align: center; box-shadow: 0 10px 0 #0f172a;
+    }
+    .badge {
+      display: inline-block; background: #38bdf8; color: #0f172a;
+      border: 2px solid #0f172a; border-radius: 999px;
+      font-size: 11px; font-weight: 900; padding: 4px 14px; margin-bottom: 10px;
+    }
+    .card h1 { font-size: 30px; font-weight: 900; margin-bottom: 6px; color: #0f172a; }
+    .card h1 span { color: #0284c7; }
+    .sub { font-size: 13.5px; color: #475569; line-height: 1.55; margin-bottom: 16px; font-weight: 600; }
+    .mode-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .big-btn {
+      width: 100%; border: 3px solid #0f172a; border-radius: 16px; padding: 14px;
+      font-size: 17px; font-weight: 900; color: #0f172a; cursor: pointer;
+      background: #fde047; box-shadow: 0 5px 0 #0f172a;
+    }
+    .big-btn.sec { background: #e0f2fe; font-size: 14px; padding: 11px; }
+    .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0f172a; }
+
+    .aug-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    @media (max-width: 540px) { .aug-grid { grid-template-columns: 1fr; } }
+    .aug-card {
+      background: #f8fafc; border: 2.5px solid #0f172a; border-radius: 16px;
+      padding: 15px 10px; cursor: pointer; box-shadow: 0 4px 0 #0f172a;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: transform 0.1s, background 0.1s;
+    }
+    .aug-card:hover { background: #fef9c3; transform: translateY(-3px); }
+    .aug-card .ico { font-size: 32px; }
+    .aug-card b { font-size: 14.5px; color: #0f172a; }
+    .aug-card span { font-size: 11.5px; color: #475569; line-height: 1.35; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="topHud" class="hidden">
+      <div class="pill" id="augPill">⚡ 증강 없음</div>
+      <div style="text-align:center;">
+        <div class="pill" id="modePill">⚾ 야구빠따 장외 홈런전!</div>
+        <div id="aliveSub">생존 6 / 6 • 내 상태: 0%</div>
+      </div>
+      <div class="pill" id="winPill">🏆 0승</div>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="hintBox" class="hidden">
+      <b>이동:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>구르기:</b> Shift<br>
+      <b>공격:</b> 좌클릭 &nbsp;|&nbsp; <b>시점:</b> 우클릭 드래그 &nbsp;|&nbsp; <b>줌:</b> 마우스 휠
+    </div>
+
+    <div id="bottomBtns" class="hidden">
+      <button class="act-btn" id="rollBtn">💨 구르기 (Shift)</button>
+      <button class="act-btn" id="atkBtn">⚾ 휘두르기! (좌클릭)</button>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <div class="badge">RANDOM PARTY BRAWLER • AUGMENTS</div>
+        <h1>말랑 <span>파티 3D!</span> ⚾🔫</h1>
+        <p class="sub">매 판 <b>랜덤 모드(야구빠따 장외 홈런전 / 화이트 총격전)</b> + <b>예능 증강 3택 1</b>!<br><b>🫧 말캉 젤리 · 🦖 거대화 · 황금 빠따</b> 뽑고 상대를 장외로 날려버리세요!</p>
+        <button id="randomStartBtn" class="big-btn">🎲 랜덤 모드로 바로 시작!</button>
+        <div class="mode-row" style="margin-top:10px;">
+          <button id="batStartBtn" class="big-btn sec">⚾ 빠따 장외전만 해보기</button>
+          <button id="gunStartBtn" class="big-btn sec">🔫 총격전만 해보기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Augment Picker -->
+    <div id="augOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge" id="augModeBadge" style="background:#fde047;">NEXT ROUND</div>
+        <h2 id="augTitle" style="font-size:24px;font-weight:900;margin-bottom:4px;">이번 판 예능 증강을 고르세요!</h2>
+        <p class="sub" style="margin-bottom:10px;">증강 하나가 판을 뒤집습니다!</p>
+        <div class="aug-grid" id="augGrid"></div>
+      </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge" id="resBadge">ROUND OVER</div>
+        <h2 id="resTitle" style="font-size:28px;font-weight:900;margin-bottom:8px;"></h2>
+        <p id="resSub" class="sub"></p>
+        <button id="nextRoundBtn" class="big-btn">🎲 다음 랜덤 라운드 (새 증강 뽑기!)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+    const wrap = document.getElementById('wrap');
+    const topHud = document.getElementById('topHud');
+    const augPill = document.getElementById('augPill');
+    const modePill = document.getElementById('modePill');
+    const aliveSub = document.getElementById('aliveSub');
+    const winPill = document.getElementById('winPill');
+    const toastEl = document.getElementById('toast');
+    const hintBox = document.getElementById('hintBox');
+    const bottomBtns = document.getElementById('bottomBtns');
+    const atkBtn = document.getElementById('atkBtn');
+    const rollBtn = document.getElementById('rollBtn');
+    const startOverlay = document.getElementById('startOverlay');
+    const randomStartBtn = document.getElementById('randomStartBtn');
+    const batStartBtn = document.getElementById('batStartBtn');
+    const gunStartBtn = document.getElementById('gunStartBtn');
+    const augOverlay = document.getElementById('augOverlay');
+    const augModeBadge = document.getElementById('augModeBadge');
+    const augTitle = document.getElementById('augTitle');
+    const augGrid = document.getElementById('augGrid');
+    const resultOverlay = document.getElementById('resultOverlay');
+    const resBadge = document.getElementById('resBadge');
+    const resTitle = document.getElementById('resTitle');
+    const resSub = document.getElementById('resSub');
+    const nextRoundBtn = document.getElementById('nextRoundBtn');
+
+    // --- Juicy Smash-Bros-Inspired Sound FX ---
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function sfx(f1, f2, dur, type = 'triangle', vol = 0.11) {
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+    const SND = {
+      swing: () => sfx(380, 140, 0.11, 'triangle', 0.08),
+      homerun: () => {
+        // 스매시브라더스 홈런 빠따 "까아아앙!!" 사운드!
+        sfx(1480, 1120, 0.32, 'triangle', 0.16);
+        sfx(240, 65, 0.24, 'sawtooth', 0.15);
+        setTimeout(() => sfx(2100, 1550, 0.22, 'sine', 0.10), 40);
+      },
+      shoot: () => { sfx(920, 260, 0.08, 'square', 0.07); },
+      hitBullet: () => { sfx(420, 120, 0.09, 'sawtooth', 0.09); },
+      ko: () => { sfx(620, 90, 0.45, 'sawtooth', 0.14); setTimeout(() => sfx(880, 1320, 0.25, 'triangle', 0.11), 120); },
+      jump: () => sfx(280, 620, 0.1, 'sine', 0.08),
+      roll: () => sfx(420, 740, 0.11, 'triangle', 0.08)
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 1400);
+    }
+
+    // --- Three.js Bright Minimalist White Sky Arena ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xeef6ff);
+    scene.fog = new THREE.Fog(0xeef6ff, 58, 155);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 260);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8e4f2, 1.05));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+    sun.position.set(20, 36, 22);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -36; sun.shadow.camera.right = 36;
+    sun.shadow.camera.top = 36; sun.shadow.camera.bottom = -36;
+    scene.add(sun);
+
+    // Arena Group (rebuilt per mode!)
+    const arenaGroup = new THREE.Group();
+    scene.add(arenaGroup);
+    let arenaRadius = 21; // Bat mode: floating sky island (fall off = KO!)
+    let coverBoxes = [];  // Gun mode cover walls
+
+    function buildArena(modeName) {
+      while (arenaGroup.children.length > 0) arenaGroup.remove(arenaGroup.children[0]);
+      coverBoxes = [];
+      if (modeName === 'bat') {
+        arenaRadius = 21;
+        // ⚾ 하늘 위 떠 있는 순백 원형 장외 경기장! (밖으로 나가면 추락 장외!)
+        const plat = new THREE.Mesh(
+          new THREE.CylinderGeometry(arenaRadius, arenaRadius - 1.5, 2.4, 64),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })
+        );
+        plat.position.y = -1.2;
+        plat.receiveShadow = true;
+        arenaGroup.add(plat);
+
+        // 위험 경계선 링 (가장자리 경고!)
+        const rim = new THREE.Mesh(
+          new THREE.RingGeometry(arenaRadius - 1.4, arenaRadius - 0.2, 64),
+          new THREE.MeshBasicMaterial({ color: 0xfb7185, side: THREE.DoubleSide })
+        );
+        rim.rotation.x = -Math.PI / 2;
+        rim.position.y = 0.03;
+        arenaGroup.add(rim);
+
+        // 떠 있는 구름 장식
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          const r = 34 + (i % 3) * 10;
+          const c = new THREE.Mesh(new THREE.SphereGeometry(3.2 + (i % 3) * 1.5, 14, 12), cloudMat);
+          c.scale.set(1.8, 0.55, 1.1);
+          c.position.set(Math.cos(a) * r, -6 - (i % 3) * 3, Math.sin(a) * r);
+          arenaGroup.add(c);
+        }
+      } else {
+        arenaRadius = 26;
+        // 🔫 화이트 스튜디오 총격전 아레나 + 깔끔한 엄폐 큐브들!
+        const floor = new THREE.Mesh(
+          new THREE.BoxGeometry(arenaRadius * 2, 1.6, arenaRadius * 2),
+          new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.92 })
+        );
+        floor.position.y = -0.8;
+        floor.receiveShadow = true;
+        arenaGroup.add(floor);
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+        [
+          { x: 0, z: -arenaRadius, sx: arenaRadius * 2, sz: 1 },
+          { x: 0, z: arenaRadius, sx: arenaRadius * 2, sz: 1 },
+          { x: -arenaRadius, z: 0, sx: 1, sz: arenaRadius * 2 },
+          { x: arenaRadius, z: 0, sx: 1, sz: arenaRadius * 2 }
+        ].forEach(w => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w.sx, 6, w.sz), wallMat);
+          m.position.set(w.x, 3, w.z);
+          m.receiveShadow = true;
+          arenaGroup.add(m);
+        });
+
+        // 8개 깔끔한 화이트/파스텔 엄폐 블록
+        const covMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+        const spots = [
+          [-9, -9, 3.6, 2.4, 3.6], [9, -9, 3.6, 2.4, 3.6],
+          [-9, 9, 3.6, 2.4, 3.6], [9, 9, 3.6, 2.4, 3.6],
+          [0, -14, 5.5, 2.2, 2.2], [0, 14, 5.5, 2.2, 2.2],
+          [-15, 0, 2.2, 2.2, 5.5], [15, 0, 2.2, 2.2, 5.5]
+        ];
+        spots.forEach(([x, z, sx, sy, sz]) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), covMat);
+          b.position.set(x, sy / 2, z);
+          b.castShadow = true; b.receiveShadow = true;
+          arenaGroup.add(b);
+          coverBoxes.push({ x, z, hx: sx / 2, hz: sz / 2 });
+        });
+      }
+    }
+
+    // --- Load User's Seamless White Hand-Drawn 3D Character (chameleon_clay_man.obj) ---
+    let sharedClayGeo = null;
+    const pendingCharacters = [];
+    new OBJLoader().load('./assets/models/chameleon_clay_man.obj', (obj) => {
+      obj.traverse((ch) => {
+        if (ch.isMesh && !sharedClayGeo) {
+          sharedClayGeo = ch.geometry;
+          sharedClayGeo.computeVertexNormals();
+        }
+      });
+      if (sharedClayGeo) {
+        pendingCharacters.forEach(attachClayToFighter);
+        pendingCharacters.length = 0;
+      }
+    });
+
+    function makeFighterClayMat(colorHex) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: colorHex === 0xffffff ? 0.24 : 0.08,
+        roughness: 0.42,
+        metalness: 0.0
+      });
+      const u = {
+        uRunPhase: { value: 0 },
+        uMoveBlend: { value: 0 },
+        uAirBlend: { value: 0 },
+        uWobble: { value: 0.0 }, // 🫧 말캉 젤리 증강 뽑으면 0.95!
+        uTime: { value: 0 },
+        uSquash: { value: 0 }
+      };
+      mat.userData.u = u;
+      mat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, u);
+        shader.vertexShader = `
+          uniform float uRunPhase; uniform float uMoveBlend; uniform float uAirBlend;
+          uniform float uWobble; uniform float uTime; uniform float uSquash;
+          vec3 rotXAround(vec3 p, vec3 pivot, float a) {
+            vec3 q = p - pivot; float c = cos(a), s = sin(a);
+            return pivot + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
+          }
+        ` + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          {
+            vec3 p = transformed;
+            float w = uWobble;
+            float lag = w * (p.y * 2.0 + abs(p.x) * 2.5);
+            float s = sin(uRunPhase - lag), c = cos(uRunPhase - lag);
+            float legMask = 1.0 - smoothstep(0.62, 0.84, p.y);
+            float leftLegW = legMask * (1.0 - smoothstep(-0.04, 0.04, p.x));
+            float rightLegW = legMask * smoothstep(-0.04, 0.04, p.x);
+            float armY = smoothstep(0.76, 0.96, p.y) * (1.0 - smoothstep(1.26, 1.42, p.y));
+            float leftArmW = armY * (1.0 - smoothstep(-0.34, -0.18, p.x));
+            float rightArmW = armY * smoothstep(0.18, 0.34, p.x);
+            float amp = 1.0 + w * 0.5;
+            if (leftLegW > 0.001) p = mix(p, rotXAround(p, vec3(-0.14, 0.80, 0.0), mix(s * 0.9 * amp * uMoveBlend, -0.8, uAirBlend)), leftLegW);
+            if (rightLegW > 0.001) p = mix(p, rotXAround(p, vec3(0.14, 0.80, 0.0), mix(-s * 0.9 * amp * uMoveBlend, 0.4, uAirBlend)), rightLegW);
+            if (leftArmW > 0.001) p = mix(p, rotXAround(p, vec3(-0.24, 1.24, 0.0), mix(-s * 0.85 * amp * uMoveBlend, -0.7, uAirBlend)), leftArmW);
+            if (rightArmW > 0.001) p = mix(p, rotXAround(p, vec3(0.24, 1.24, 0.0), mix(s * 0.85 * amp * uMoveBlend, 0.6, uAirBlend)), rightArmW);
+            p = rotXAround(p, vec3(0.0, 0.82, 0.0), 0.2 * uMoveBlend);
+            p.y += abs(c) * 0.13 * uMoveBlend * (1.0 - uAirBlend);
+            if (w > 0.01) {
+              float hN = clamp(p.y / 1.82, 0.0, 1.0);
+              float j = (0.02 + uMoveBlend * 0.075) * w * hN;
+              p.x += sin(uTime * 11.0 - p.y * 5.0) * j;
+              p.z += cos(uTime * 9.5 - p.y * 4.5) * j;
+            }
+            float sq = uSquash * (0.35 + w * 0.85);
+            p.y *= max(0.58, 1.0 - sq * 0.38);
+            p.x *= (1.0 + sq * 0.32); p.z *= (1.0 + sq * 0.32);
+            transformed = p;
+          }`
+        );
+      };
+      mat.customProgramCacheKey = () => `party_clay_${colorHex}`;
+      return mat;
+    }
+
+    function createBaseballBat(isGold = false) {
+      const g = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({
+        color: isGold ? 0xfacc15 : 0xd99b52,
+        emissive: isGold ? 0x854d0e : 0x000000,
+        roughness: isGold ? 0.25 : 0.65,
+        metalness: isGold ? 0.7 : 0.05
+      });
+      const gripMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.55, 10), gripMat);
+      handle.position.y = 0.25;
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.065, 1.25, 14), woodMat);
+      barrel.position.y = 1.1;
+      barrel.castShadow = true;
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), woodMat);
+      tip.position.y = 1.72;
+      g.add(handle, barrel, tip);
+      if (isGold) g.scale.setScalar(1.32);
+      return g;
+    }
+
+    function createToyBlaster(isTriple = false) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: isTriple ? 0x0284c7 : 0x1e293b, roughness: 0.4, metalness: 0.3 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: isTriple ? 0xfde047 : 0x38bdf8 });
+      const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.85), bodyMat);
+      barrel.position.set(0, 0.06, 0.38);
+      barrel.castShadow = true;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.72), glowMat);
+      stripe.position.set(0, 0.12, 0.42);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.32, 0.18), bodyMat);
+      grip.position.set(0, -0.14, 0.06);
+      grip.rotation.x = 0.25;
+      g.add(barrel, stripe, grip);
+      return g;
+    }
+
+    function attachClayToFighter(f) {
+      if (!sharedClayGeo || f.clayMesh) return;
+      const m = new THREE.Mesh(sharedClayGeo, f.mat);
+      m.castShadow = true; m.receiveShadow = true;
+      f.visual.add(m);
+      f.clayMesh = m;
+      if (f.fallback) f.fallback.visible = false;
+    }
+
+    // --- Augments (직관적 한 줄 예능 증강!) ---
+    const AUGMENTS = [
+      { id: 'jelly', ico: '🫧', title: '말캉 젤리', desc: '출렁출렁 젤리 변신! 점프 2배 + 맞을 때 넉백 50% 감소!' },
+      { id: 'giant', ico: '🦖', title: '거대화', desc: '몸집 1.5배! 빠따 홈런 파워 1.8배 & 체력 +1!' },
+      { id: 'turbo', ico: '⚡', title: '초고속 터보', desc: '이동·구르기 속도 1.55배! 아무도 못 잡음!' },
+      { id: 'gold',  ico: '✨', title: '황금 무기', desc: '빠따는 거대 황금 빠따! 총격전은 3발 산탄총!' },
+      { id: 'shock', ico: '💥', title: '충격파 구르기', desc: 'Shift 구르기할 때마다 주변 적 뻥!! 날려버림!' }
+    ];
+
+    // --- Game State ---
+    let phase = 'start'; // start | aug | play | over
+    let currentMode = 'bat'; // 'bat' | 'gun'
+    let activeAug = null;
+    let wins = 0;
+    let hitStop = 0, shake = 0;
+    let fighters = [];
+    let playerF = null;
+    let bullets = [];
+    let vfxList = [];
+
+    let camYaw = 0, camDist = 15.5;
+    let camDrag = { active: false, lastX: 0 };
+    const keys = {};
+
+    function spawnFighter(isPlayer, colorHex, x, z, augId) {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+      const visual = new THREE.Group();
+      root.add(visual);
+
+      const mat = makeFighterClayMat(colorHex);
+      const fallback = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.9, 8, 12), mat);
+      fallback.position.y = 0.9;
+      visual.add(fallback);
+
+      // Weapon Pivot attached to cute stubby right hand!
+      const weaponPivot = new THREE.Group();
+      weaponPivot.position.set(0.56, 1.05, 0.15);
+      visual.add(weaponPivot);
+
+      if (currentMode === 'bat') {
+        const bat = createBaseballBat(augId === 'gold');
+        bat.rotation.set(0.35, 0, -0.55);
+        weaponPivot.add(bat);
+      } else {
+        const gun = createToyBlaster(augId === 'gold');
+        weaponPivot.add(gun);
+      }
+
+      if (augId === 'giant') root.scale.setScalar(1.48);
+      if (augId === 'jelly') mat.userData.u.uWobble.value = 0.92;
+
+      scene.add(root);
+      const f = {
+        isPlayer, root, visual, weaponPivot, mat, fallback, clayMesh: null,
+        vx: 0, vy: 0, vz: 0, grounded: true,
+        alive: true, pct: 0, hp: augId === 'giant' ? 4 : 3,
+        augId, atkCd: 0, swingAnim: 0, rollTimer: 0, rollCd: 0,
+        squash: 0, squashVel: 0, aiTimer: 0, aiTarget: null, phaseOff: Math.random() * 6
+      };
+      if (sharedClayGeo) attachClayToFighter(f); else pendingCharacters.push(f);
+      fighters.push(f);
+      return f;
+    }
+
+    function spawnRingVFX(pos, colHex, maxScale, y = 0.25) {
+      const geo = new THREE.RingGeometry(0.6, 1.0, 28);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ color: colHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(pos.x, y, pos.z);
+      scene.add(m);
+      vfxList.push({ mesh: m, mat, type: 'ring', maxScale, life: 0.32, maxLife: 0.32 });
+    }
+
+    function spawnSparks(pos, colHex, count = 12) {
+      const geo = new THREE.SphereGeometry(0.16, 8, 8);
+      const mat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 1 });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(pos.x, pos.y + 1.0, pos.z);
+        scene.add(m);
+        const a = Math.random() * Math.PI * 2;
+        const sp = 5 + Math.random() * 11;
+        vfxList.push({ mesh: m, mat, type: 'spark', vx: Math.cos(a) * sp, vy: 4 + Math.random() * 8, vz: Math.sin(a) * sp, life: 0.45, maxLife: 0.45 });
+      }
+    }
+
+    function doFighterAttack(f) {
+      if (!f.alive || f.atkCd > 0) return;
+      const fx = Math.sin(f.root.rotation.y), fz = Math.cos(f.root.rotation.y);
+
+      if (currentMode === 'bat') {
+        f.atkCd = 0.42;
+        f.swingAnim = 1.0;
+        if (f.isPlayer) SND.swing();
+
+        const range = (f.augId === 'gold' ? 4.4 : 3.4) * (f.augId === 'giant' ? 1.25 : 1.0);
+        const basePower = (f.augId === 'gold' ? 28 : 21) * (f.augId === 'giant' ? 1.45 : 1.0);
+
+        for (const o of fighters) {
+          if (o === f || !o.alive) continue;
+          const dx = o.root.position.x - f.root.position.x;
+          const dz = o.root.position.z - f.root.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d < range) {
+            // 스매시브라더스식 퍼센트 비례 홈런 장외 날리기!!
+            o.pct += f.augId === 'gold' ? 45 : 32;
+            const jellyDef = o.augId === 'jelly' ? 0.55 : 1.0;
+            const launch = (basePower + o.pct * 0.24) * jellyDef;
+            const dirX = d > 0.01 ? dx / d : fx;
+            const dirZ = d > 0.01 ? dz / d : fz;
+            o.vx = dirX * launch;
+            o.vz = dirZ * launch;
+            o.vy = 9.5 + o.pct * 0.08 * jellyDef;
+            o.grounded = false;
+            o.squashVel += 9.0;
+
+            SND.homerun();
+            if (f.isPlayer || o.isPlayer) {
+              hitStop = 0.075;
+              shake = Math.min(1.5, shake + 0.85);
+              if (f.isPlayer) showToast(o.pct >= 80 ? '⚾ 홈런!! 장외로 날아갑니다!!' : '💥 깡!! 강타!!');
+            }
+            spawnRingVFX(o.root.position, 0xfde047, 5.5, o.root.position.y + 1.0);
+            spawnSparks(o.root.position, 0xfde047, 14);
+          }
+        }
+      } else {
+        // 🔫 네온 총격전 발사!
+        f.atkCd = 0.28;
+        f.swingAnim = 0.6;
+        f.squashVel += 3.5;
+        if (f.isPlayer) SND.shoot();
+
+        const angles = f.augId === 'gold' ? [-0.22, 0, 0.22] : [0];
+        const bSize = f.augId === 'giant' ? 0.34 : 0.20;
+        angles.forEach(ang => {
+          const a = f.root.rotation.y + ang;
+          const bx = Math.sin(a), bz = Math.cos(a);
+          const bm = new THREE.Mesh(
+            new THREE.SphereGeometry(bSize, 10, 10),
+            new THREE.MeshBasicMaterial({ color: f.isPlayer ? 0x0284c7 : 0xf43f5e })
+          );
+          bm.position.set(f.root.position.x + bx * 1.1, f.root.position.y + 1.15, f.root.position.z + bz * 1.1);
+          scene.add(bm);
+          bullets.push({ mesh: bm, owner: f, vx: bx * 30, vz: bz * 30, life: 1.4, r: bSize + 0.65 });
+        });
+      }
+    }
+
+    function doFighterRoll(f) {
+      if (!f.alive || f.rollCd > 0 || !f.grounded) return;
+      f.rollTimer = 0.34;
+      f.rollCd = f.augId === 'turbo' ? 0.75 : 1.1;
+      if (f.isPlayer) SND.roll();
+      if (f.augId === 'shock') {
+        spawnRingVFX(f.root.position, 0x38bdf8, 7.5, 0.2);
+        for (const o of fighters) {
+          if (o === f || !o.alive) continue;
+          const dx = o.root.position.x - f.root.position.x;
+          const dz = o.root.position.z - f.root.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 7.2 && d > 0.01) {
+            o.vx += (dx / d) * 20; o.vz += (dz / d) * 20; o.vy = 8; o.grounded = false;
+          }
+        }
+      }
+    }
+
+    function clearRound() {
+      fighters.forEach(f => scene.remove(f.root)); fighters = [];
+      bullets.forEach(b => scene.remove(b.mesh)); bullets = [];
+      vfxList.forEach(v => scene.remove(v.mesh)); vfxList = [];
+      playerF = null;
+    }
+
+    function openAugmentPicker(forcedMode = null) {
+      currentMode = forcedMode || (Math.random() < 0.5 ? 'bat' : 'gun');
+      phase = 'aug';
+      startOverlay.classList.add('hidden');
+      resultOverlay.classList.add('hidden');
+      augOverlay.classList.remove('hidden');
+
+      augModeBadge.textContent = currentMode === 'bat' ? '⚾ 이번 판: 야구빠따 장외 홈런전!' : '🔫 이번 판: 화이트 총격전!';
+      augTitle.textContent = '예능 증강 3개 중 1개를 고르세요!';
+      augGrid.innerHTML = '';
+
+      const picks = [...AUGMENTS].sort(() => Math.random() - 0.5).slice(0, 3);
+      picks.forEach(a => {
+        const el = document.createElement('button');
+        el.className = 'aug-card';
+        el.innerHTML = `<div class="ico">${a.ico}</div><b>${a.title}</b><span>${a.desc}</span>`;
+        el.addEventListener('click', () => {
+          initAudio();
+          activeAug = a;
+          augOverlay.classList.add('hidden');
+          startRound();
+        });
+        augGrid.appendChild(el);
+      });
+    }
+
+    function startRound() {
+      clearRound();
+      buildArena(currentMode);
+      phase = 'play';
+      hitStop = 0; shake = 0;
+
+      // Player (순백 손그림 캐릭터!) + 5 Colorful AI Party Bots
+      playerF = spawnFighter(true, 0xffffff, 0, 10, activeAug.id);
+      const botCols = [0xfb7185, 0x38bdf8, 0x4ade80, 0xfacc15, 0xc084fc];
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        const r = 11.5;
+        const botAug = AUGMENTS[Math.floor(Math.random() * AUGMENTS.length)].id;
+        spawnFighter(false, botCols[i], Math.cos(a) * r, Math.sin(a) * r, botAug);
+      }
+
+      topHud.classList.remove('hidden');
+      hintBox.classList.remove('hidden');
+      bottomBtns.classList.remove('hidden');
+      augPill.textContent = `${activeAug.ico} ${activeAug.title}`;
+      modePill.textContent = currentMode === 'bat' ? '⚾ 야구빠따 장외 홈런전!' : '🔫 화이트 아레나 총격전!';
+      atkBtn.textContent = currentMode === 'bat' ? '⚾ 휘두르기! (좌클릭)' : '🔫 사격! (좌클릭)';
+      winPill.textContent = `🏆 ${wins}승`;
+      showToast(currentMode === 'bat' ? '⚾ 상대를 깡!! 쳐서 장외로 날려버리세요!' : '🔫 엄폐물 뒤에 숨어 최후의 1인이 되세요!');
+    }
+
+    randomStartBtn.addEventListener('click', () => { initAudio(); openAugmentPicker(null); });
+    batStartBtn.addEventListener('click', () => { initAudio(); openAugmentPicker('bat'); });
+    gunStartBtn.addEventListener('click', () => { initAudio(); openAugmentPicker('gun'); });
+    nextRoundBtn.addEventListener('click', () => { initAudio(); openAugmentPicker(null); });
+
+    atkBtn.addEventListener('pointerdown', e => { e.stopPropagation(); if (phase === 'play' && playerF) doFighterAttack(playerF); });
+    rollBtn.addEventListener('pointerdown', e => { e.stopPropagation(); if (phase === 'play' && playerF) doFighterRoll(playerF); });
+
+    window.addEventListener('keydown', e => {
+      const c = e.code;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
+      keys[c] = true;
+      if (phase === 'play' && playerF && playerF.alive) {
+        if (c === 'Space' && playerF.grounded) {
+          playerF.vy = playerF.augId === 'jelly' ? 17.5 : 12.2;
+          playerF.grounded = false;
+          SND.jump();
+        } else if (c === 'ShiftLeft' || c === 'ShiftRight') {
+          doFighterRoll(playerF);
+        }
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (phase !== 'play') return;
+      initAudio();
+      if (e.button === 2) { camDrag.active = true; camDrag.lastX = e.clientX; }
+      else if (e.button === 0 && playerF) doFighterAttack(playerF);
+    });
+    window.addEventListener('pointermove', e => {
+      if (camDrag.active) { camYaw -= (e.clientX - camDrag.lastX) * 0.0075; camDrag.lastX = e.clientX; }
+    });
+    window.addEventListener('pointerup', () => { camDrag.active = false; });
+    window.addEventListener('wheel', e => { camDist = Math.max(8, Math.min(28, camDist + e.deltaY * 0.01)); }, { passive: true });
+    window.addEventListener('contextmenu', e => e.preventDefault());
+
+    function checkRoundEnd() {
+      const aliveList = fighters.filter(f => f.alive);
+      aliveSub.textContent = currentMode === 'bat'
+        ? `생존 ${aliveList.length} / ${fighters.length} • 내 누적 데미지 ${playerF ? Math.round(playerF.pct) : 0}%`
+        : `생존 ${aliveList.length} / ${fighters.length} • 내 체력 ${'❤️'.repeat(Math.max(0, playerF ? playerF.hp : 0))}`;
+
+      if (!playerF || !playerF.alive) {
+        phase = 'over';
+        resBadge.textContent = 'KNOCKED OUT!';
+        resBadge.style.background = '#fb7185';
+        resTitle.textContent = currentMode === 'bat' ? '⚾ 장외 홈런으로 날아갔어요!!' : '🔫 아쉽게 탈락!';
+        resSub.textContent = `다음 라운드에 새 모드 + 새 증강으로 바로 설욕하세요! (누적 ${wins}승)`;
+        resultOverlay.classList.remove('hidden');
+      } else if (aliveList.length <= 1) {
+        wins++;
+        phase = 'over';
+        resBadge.textContent = 'CHAMPION! 🏆';
+        resBadge.style.background = '#4ade80';
+        resTitle.textContent = '🎉 최후의 1인 우승!!';
+        resSub.textContent = `증강 [${activeAug.ico} ${activeAug.title}] 캐리! (누적 ${wins}승)`;
+        winPill.textContent = `🏆 ${wins}승`;
+        resultOverlay.classList.remove('hidden');
+        SND.ko();
+      }
+    }
+
+    function resolveCover(f) {
+      if (currentMode !== 'gun') return;
+      const lim = arenaRadius - 1.3;
+      f.root.position.x = Math.max(-lim, Math.min(lim, f.root.position.x));
+      f.root.position.z = Math.max(-lim, Math.min(lim, f.root.position.z));
+      for (const b of coverBoxes) {
+        const dx = f.root.position.x - b.x;
+        const dz = f.root.position.z - b.z;
+        const px = b.hx + 0.75 - Math.abs(dx);
+        const pz = b.hz + 0.75 - Math.abs(dz);
+        if (px > 0 && pz > 0 && f.root.position.y < 2.2) {
+          if (px < pz) f.root.position.x += dx >= 0 ? px : -px;
+          else f.root.position.z += dz >= 0 ? pz : -pz;
+        }
+      }
+    }
+
+    // --- Main Loop ---
+    let lastTs = performance.now();
+    let time = 0;
+    function animate(ts) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      time += dt;
+
+      if (hitStop > 0) { hitStop -= dt; renderer.render(scene, camera); return; }
+      if (shake > 0) shake = Math.max(0, shake - 3.5 * dt);
+
+      if (phase === 'play') {
+        for (const f of fighters) {
+          if (!f.alive) continue;
+          if (f.atkCd > 0) f.atkCd = Math.max(0, f.atkCd - dt);
+          if (f.rollCd > 0) f.rollCd = Math.max(0, f.rollCd - dt);
+
+          // Movement input (Player or AI)
+          let mx = 0, mz = 0;
+          const baseSpd = (f.augId === 'turbo' ? 15.2 : 10.2);
+
+          if (f.isPlayer) {
+            let ix = 0, iz = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+            const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+            mx = ix * cosY + iz * sinY;
+            mz = -ix * sinY + iz * cosY;
+          } else {
+            // Cute Smart Party Bot AI!
+            f.aiTimer -= dt;
+            if (f.aiTimer <= 0 || !f.aiTarget || !f.aiTarget.alive) {
+              f.aiTimer = 0.7 + Math.random() * 0.9;
+              const others = fighters.filter(o => o !== f && o.alive);
+              f.aiTarget = others[Math.floor(Math.random() * others.length)] || null;
+            }
+            const distCenter = Math.hypot(f.root.position.x, f.root.position.z);
+            if (currentMode === 'bat' && distCenter > arenaRadius - 4.2) {
+              // 가장자리에서 떨어지지 않게 중앙으로 복귀!
+              mx = -f.root.position.x; mz = -f.root.position.z;
+            } else if (f.aiTarget) {
+              const dx = f.aiTarget.root.position.x - f.root.position.x;
+              const dz = f.aiTarget.root.position.z - f.root.position.z;
+              const d = Math.hypot(dx, dz);
+              if (currentMode === 'bat') {
+                mx = dx; mz = dz;
+                if (d < 3.4 && f.atkCd <= 0 && Math.random() < 0.08) doFighterAttack(f);
+              } else {
+                if (d > 10) { mx = dx; mz = dz; }
+                else { mx = -dz * 0.6; mz = dx * 0.6; }
+                f.root.rotation.y = Math.atan2(dx, dz);
+                if (d < 20 && f.atkCd <= 0 && Math.random() < 0.04) doFighterAttack(f);
+              }
+            }
+          }
+
+          const mLen = Math.hypot(mx, mz);
+          if (f.rollTimer > 0) {
+            f.rollTimer = Math.max(0, f.rollTimer - dt);
+            const fx = Math.sin(f.root.rotation.y), fz = Math.cos(f.root.rotation.y);
+            f.root.position.x += fx * (baseSpd * 1.65) * dt;
+            f.root.position.z += fz * (baseSpd * 1.65) * dt;
+            f.visual.rotation.x = (1 - f.rollTimer / 0.34) * Math.PI * 2;
+            if (f.rollTimer === 0) f.visual.rotation.x = 0;
+          } else if (mLen > 0.01) {
+            mx /= mLen; mz /= mLen;
+            f.root.position.x += mx * baseSpd * dt;
+            f.root.position.z += mz * baseSpd * dt;
+            if (f.isPlayer || currentMode === 'bat') {
+              const tRot = Math.atan2(mx, mz);
+              let diff = tRot - f.root.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              f.root.rotation.y += diff * Math.min(1, dt * 14);
+            }
+          }
+
+          // Knockback velocity + gravity!
+          f.root.position.x += f.vx * dt;
+          f.root.position.z += f.vz * dt;
+          f.vx *= Math.pow(0.06, dt);
+          f.vz *= Math.pow(0.06, dt);
+
+          const distFromCenter = Math.hypot(f.root.position.x, f.root.position.z);
+          const offPlatform = currentMode === 'bat' && distFromCenter > arenaRadius + 0.3;
+
+          if (!f.grounded || offPlatform) {
+            f.grounded = false;
+            f.vy -= 30 * dt;
+            f.root.position.y += f.vy * dt;
+            if (!offPlatform && f.root.position.y <= 0) {
+              f.root.position.y = 0; f.vy = 0; f.grounded = true;
+              f.squashVel += 7.0;
+            }
+          }
+          resolveCover(f);
+
+          // 장외 추락 체크!! (스매시브라더스식 스타버스트 KO!)
+          if (f.root.position.y < -12) {
+            f.alive = false;
+            f.root.visible = false;
+            SND.ko();
+            spawnSparks(new THREE.Vector3(f.root.position.x, 1.5, f.root.position.z), 0xfde047, 22);
+            showToast(f.isPlayer ? '💥 장외 추락!!' : '⚾ 장외 홈런 K.O.!!');
+            checkRoundEnd();
+            continue;
+          }
+
+          // Weapon Swing Animation
+          if (f.swingAnim > 0) {
+            f.swingAnim = Math.max(0, f.swingAnim - dt * 4.5);
+            if (currentMode === 'bat') {
+              const p = 1 - f.swingAnim;
+              f.weaponPivot.rotation.y = -1.6 + Math.sin(p * Math.PI) * 3.8;
+              f.visual.rotation.y = Math.sin(p * Math.PI) * 0.85;
+            } else {
+              f.weaponPivot.position.z = 0.15 - f.swingAnim * 0.22;
+            }
+          } else {
+            f.weaponPivot.rotation.y *= 0.8;
+            f.visual.rotation.y *= 0.8;
+            f.weaponPivot.position.z = 0.15;
+          }
+
+          // Squash & Clay Shader Uniforms
+          f.squashVel += (((!f.grounded ? -0.3 : 0) - f.squash) * 55 - f.squashVel * 7.2) * dt;
+          f.squash = Math.max(-0.55, Math.min(0.8, f.squash + f.squashVel * dt));
+          const u = f.mat.userData.u;
+          u.uTime.value = time;
+          u.uRunPhase.value = time * (f.augId === 'turbo' ? 21 : 16) + f.phaseOff;
+          u.uMoveBlend.value += ((mLen > 0.01 && f.rollTimer <= 0 ? 1 : 0) - u.uMoveBlend.value) * Math.min(1, dt * 12);
+          u.uAirBlend.value += ((!f.grounded ? 1 : 0) - u.uAirBlend.value) * Math.min(1, dt * 14);
+          u.uSquash.value = f.squash;
+        }
+
+        // Update Bullets (총격전!)
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.mesh.position.x += b.vx * dt;
+          b.mesh.position.z += b.vz * dt;
+          b.life -= dt;
+          let hit = b.life <= 0 || Math.abs(b.mesh.position.x) > arenaRadius || Math.abs(b.mesh.position.z) > arenaRadius;
+          if (!hit) {
+            for (const c of coverBoxes) {
+              if (Math.abs(b.mesh.position.x - c.x) < c.hx && Math.abs(b.mesh.position.z - c.z) < c.hz) {
+                hit = true; spawnSparks(b.mesh.position, 0x38bdf8, 5); break;
+              }
+            }
+          }
+          if (!hit) {
+            for (const f of fighters) {
+              if (!f.alive || f === b.owner) continue;
+              const hd = Math.hypot(b.mesh.position.x - f.root.position.x, b.mesh.position.z - f.root.position.z);
+              if (hd < b.r && f.root.position.y < 1.9) {
+                hit = true;
+                f.hp--;
+                f.squashVel += 7.5;
+                f.vx += b.vx * 0.25; f.vz += b.vz * 0.25;
+                SND.hitBullet();
+                spawnSparks(f.root.position, 0xfb7185, 10);
+                if (f.hp <= 0) {
+                  f.alive = false; f.root.visible = false;
+                  SND.ko();
+                  spawnSparks(f.root.position, 0xfde047, 18);
+                  if (b.owner.isPlayer) showToast('🔫 명중! 1명 처치!!');
+                  checkRoundEnd();
+                } else if (f.isPlayer) {
+                  shake = 0.6;
+                  checkRoundEnd();
+                }
+                break;
+              }
+            }
+          }
+          if (hit) { scene.remove(b.mesh); bullets.splice(i, 1); }
+        }
+
+        // Update VFX
+        for (let i = vfxList.length - 1; i >= 0; i--) {
+          const v = vfxList[i];
+          v.life -= dt;
+          const p = Math.max(0, v.life / v.maxLife);
+          if (v.type === 'ring') {
+            const sc = 1 + (1 - p) * v.maxScale;
+            v.mesh.scale.set(sc, sc, sc);
+            v.mat.opacity = p * 0.9;
+          } else {
+            v.vy -= 22 * dt;
+            v.mesh.position.x += v.vx * dt; v.mesh.position.y += v.vy * dt; v.mesh.position.z += v.vz * dt;
+            v.mesh.scale.setScalar(Math.max(0.05, p));
+          }
+          if (v.life <= 0) { scene.remove(v.mesh); vfxList.splice(i, 1); }
+        }
+
+        checkRoundEnd();
+      }
+
+      // Smooth Camera Follow
+      const focusPos = playerF && playerF.alive ? playerF.root.position : new THREE.Vector3(0, 0, 0);
+      const camH = camDist * 0.62;
+      const tx = focusPos.x + Math.sin(camYaw) * camDist + (Math.random() - 0.5) * shake;
+      const ty = camH + Math.max(0, focusPos.y) * 0.5 + (Math.random() - 0.5) * shake;
+      const tz = focusPos.z + Math.cos(camYaw) * camDist + (Math.random() - 0.5) * shake;
+      camera.position.x += (tx - camera.position.x) * 0.12;
+      camera.position.y += (ty - camera.position.y) * 0.12;
+      camera.position.z += (tz - camera.position.z) * 0.12;
+      camera.lookAt(focusPos.x, 1.2 + Math.max(0, focusPos.y) * 0.4, focusPos.z);
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
