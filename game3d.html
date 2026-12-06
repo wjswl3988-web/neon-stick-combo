@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>태초인 3D: 기계군단 쓱삭</title>
+  <title>먼치킨 신 3D: 추방된 인류 신살군단</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -252,44 +252,44 @@
     <div id="cineBot" class="cine-bar"></div>
     <div id="musouVignette"></div>
     <div id="musouCutin">
-      <div class="hanja">無雙亂舞</div>
-      <div class="kor">절 무 쌍 난 무</div>
+      <div class="hanja">天罰一閃</div>
+      <div class="kor">신 벌 · 천 벌 일 섬</div>
     </div>
     <div id="koCounter" class="hidden">
       <span id="koNum">0</span><span class="ko-lbl">K.O.</span>
     </div>
 
     <div id="joyHint" class="hidden">
-      <b>이동:</b> WASD &nbsp;|&nbsp; <b>점프:</b> Space &nbsp;|&nbsp; <b>시점:</b> 우클릭 드래그 / <b>C</b> 전환<br>
-      <b>공격:</b> 좌클릭 / J (공중 찍기!) &nbsp;|&nbsp; <b>방어:</b> Shift / Q &nbsp;|&nbsp; <b>돌진:</b> E &nbsp;|&nbsp; <b style="color:#ff4d6d;">무쌍: R</b>
+      <b>이동:</b> WASD &nbsp;|&nbsp; <b>점프/비행:</b> Space (2연타 = <b>신성 비행!</b>) &nbsp;|&nbsp; <b>시점:</b> 우클릭 드래그 / <b>C</b> 전환<br>
+      <b>공격:</b> 좌클릭 (자동 워프 / 공중 검기 폭격!) &nbsp;|&nbsp; <b>방어:</b> Shift/Q &nbsp;|&nbsp; <b>일섬/유성강림:</b> E &nbsp;|&nbsp; <b style="color:#ff4d6d;">신벌: R</b>
     </div>
 
     <div id="controls" class="hidden">
       <button id="guardBtn" class="act-btn"><span>🛡️ 방어</span><small>Shift / Q</small></button>
       <button id="dashBtn" class="act-btn">
         <div id="dashOverlay"></div>
-        <span id="dashTxt">💨 돌진</span>
+        <span id="dashTxt">💨 일섬</span>
         <small>E (쿨 7초)</small>
       </button>
       <button id="musouBtn" class="act-btn">
         <div id="musouGaugeFill"></div>
-        <span id="musouTxt">🔥 무쌍</span>
+        <span id="musouTxt">⚡ 신벌</span>
         <small>R (필살기)</small>
       </button>
-      <button id="atkBtn" class="act-btn"><span>⚔️ 공격!</span><small>좌클릭 / J</small></button>
+      <button id="atkBtn" class="act-btn"><span>⚔️ 참격!</span><small>좌클릭 (자동워프)</small></button>
     </div>
 
     <!-- Start Overlay -->
     <div id="startOverlay" class="overlay">
       <div class="card">
-        <div class="badge">3D ACTION PROTOTYPE</div>
-        <h1>태초인 <span>3D 쓱삭!</span></h1>
-        <p class="sub">넓은 <b>3D 고대 경기장</b>을 자유롭게 뛰어다니며<br>기계군단을 썰고, <b>3D 대왕 검기 · 방어 · 7초 돌진</b>으로 사자왕을 박살 내세요!</p>
-        <button id="startBtn" class="big-btn">🧊 3D 전투 시작하기!</button>
+        <div class="badge">MUNCHKIN GOD • 3D ACTION</div>
+        <h1>먼치킨 신 <span>3D 천벌!</span></h1>
+        <p class="sub">욕심 때문에 추방했던 인간들이 천 년 만에 <b>'신살 군단'</b>을 끌고 돌아왔다.<br>하늘을 날며 쏟아붓는 <b>신성 검기 · 자동 워프 일섬 · 천벌 납도</b>로 시원하게 쓸어버리세요!</p>
+        <button id="startBtn" class="big-btn">⚡ 신의 힘으로 쓸어버리기!</button>
         <div class="tip-box">
-          <b>이동:</b> W A S D / 방향키 (모바일: 왼쪽 화면 드래그)<br>
-          <b>⚔️ 공격:</b> Space / 마우스 클릭 (3타마다 <b>3D 대왕 검기!</b>)<br>
-          <b>🛡️ 방어:</b> Shift / Q &nbsp;|&nbsp; <b>💨 무적 돌진(7초):</b> E / 우클릭
+          <b>이동:</b> W A S D &nbsp;|&nbsp; <b>점프 / 신성 비행:</b> <b>Space 2연타!</b> (하늘에서 자유 비행!)<br>
+          <b>⚔️ 공격:</b> 좌클릭 (적 앞으로 <b>자동 워프!</b> / 비행 중엔 <b>하늘 검기 폭격!</b>)<br>
+          <b>💨 일섬/유성강림:</b> E &nbsp;|&nbsp; <b>🛡️ 방어:</b> Shift/Q &nbsp;|&nbsp; <b>⚡ 천벌일섬:</b> R
         </div>
       </div>
     </div>
@@ -791,8 +791,22 @@
         shieldMesh.visible = false;
         g.add(shieldMesh);
 
+        // ✨ 신성 비행(God Flight) 발밑 시안 아우라 링!
+        const flightHaloGeo = new THREE.RingGeometry(0.85, 1.35, 32);
+        flightHaloGeo.rotateX(-Math.PI / 2);
+        const flightHalo = new THREE.Mesh(
+          flightHaloGeo,
+          new THREE.MeshBasicMaterial({
+            color: 0x00f0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85,
+            blending: THREE.AdditiveBlending, depthWrite: false
+          })
+        );
+        flightHalo.position.y = 0.08;
+        flightHalo.visible = false;
+        g.add(flightHalo);
+
         g.userData = {
-          lLeg, rLeg, upperBody, lArm: lArmPivot, swordPivot, shieldMesh,
+          lLeg, rLeg, upperBody, lArm: lArmPivot, swordPivot, shieldMesh, flightHalo,
           bladeBase, bladeTip, swingAnim: 0, swingType: 1, slamBoomDone: true
         };
         scene.add(g);
@@ -1469,23 +1483,43 @@
       let camDrag = { active: false, lastX: 0, moved: false };
       let targetFov = 54;
 
-      // 🦘 3D 점프 물리 상태 (Space 점프 + 공중 체공 3연타 에어콤보!)
+      // 🦘✨ 3D 점프 + 신성 비행(God Flight! Space 2연타로 하늘 자유 비행!)
       let heroVy = 0;
       let isGrounded = true;
+      let isFlying = false;
       let airSlamming = false;
       let airComboStep = 0;
       let airHangTimer = 0;
 
       function doJump() {
-        if (mode !== 'play' || musouActive || !isGrounded) return;
+        if (mode !== 'play' || musouActive) return;
         initAudio();
-        heroVy = 14.5;
-        isGrounded = false;
-        airSlamming = false;
-        airComboStep = 0;
-        airHangTimer = 0;
-        sfx(240, 520, 0.12, 'triangle', 0.08);
-        spawnMusouRing(hero.position, 0x38bdf8, 3.6, 0.18);
+        if (isGrounded) {
+          // 1단 점프!
+          heroVy = 14.5;
+          isGrounded = false;
+          isFlying = false;
+          airSlamming = false;
+          airComboStep = 0;
+          airHangTimer = 0;
+          sfx(260, 560, 0.12, 'triangle', 0.08);
+          spawnMusouRing(hero.position, 0x38bdf8, 3.6, 0.18);
+        } else if (!isFlying && !airSlamming) {
+          // ✨ 공중에서 Space 한 번 더 → 신성 비행(God Flight) 발동!!
+          isFlying = true;
+          heroVy = 0;
+          hero.position.y = Math.max(hero.position.y, 4.8);
+          if (hero.userData.flightHalo) hero.userData.flightHalo.visible = true;
+          sfx(520, 1480, 0.22, 'sine', 0.11);
+          spawnMusouRing(hero.position, 0x00f0ff, 6.5, hero.position.y);
+          spawnAfterimage(0x00f0ff, 0.35);
+          showToast('✨ 신성 비행! (좌클릭: 천벌 폭격 / E: 유성 강림 / Space: 착지)', '#00f0ff');
+        } else if (isFlying) {
+          // 비행 중 Space 다시 누르면 우아하게 착지!
+          isFlying = false;
+          if (hero.userData.flightHalo) hero.userData.flightHalo.visible = false;
+          heroVy = -6;
+        }
       }
 
       const keys = {};
@@ -1646,7 +1680,9 @@
         killsToBoss = 65; spawnCd = 0.15;
         hero.position.set(0, 0, 0);
         hero.rotation.y = 0;
-        heroVy = 0; isGrounded = true; airSlamming = false; airComboStep = 0; airHangTimer = 0;
+        heroVy = 0; isGrounded = true; isFlying = false; airSlamming = false; airComboStep = 0; airHangTimer = 0;
+        if (hero.userData.flightHalo) hero.userData.flightHalo.visible = false;
+        showToast('⚡ "추방했던 인간들의 장난감인가… 귀엽네."', '#00f0ff');
 
         startOverlay.classList.add('hidden');
         overOverlay.classList.add('hidden');
@@ -1704,14 +1740,14 @@
         }
       }
 
-      // ⚡ 날카로운 2중 초승달 3D 검기 아크 (두꺼운 도넛 대신 순백 코어 + 네온 아우라 칼날!)
-      function spawn3DWave(colorHex, dmg, speed, maxDist, width) {
+      // ⚡ 날카로운 2중 초승달 3D 검기 아크 (지상 수평 + 비행 중 하향 천벌 폭격 지원!)
+      function spawn3DWave(colorHex, dmg, speed, maxDist, width, vyOverride = 0) {
         const grp = new THREE.Group();
         const outerGeo = new THREE.RingGeometry(width * 0.58, width * 1.05, 24, 1, -Math.PI * 0.42, Math.PI * 0.84);
         outerGeo.rotateX(-Math.PI / 2);
         outerGeo.rotateY(Math.PI / 2);
         const outerMat = new THREE.MeshBasicMaterial({
-          color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.78,
+          color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.82,
           blending: THREE.AdditiveBlending, depthWrite: false
         });
         const coreGeo = new THREE.RingGeometry(width * 0.82, width * 1.02, 24, 1, -Math.PI * 0.38, Math.PI * 0.76);
@@ -1723,24 +1759,52 @@
         });
         grp.add(new THREE.Mesh(outerGeo, outerMat), new THREE.Mesh(coreGeo, coreMat));
         const fx = Math.sin(hero.rotation.y), fz = Math.cos(hero.rotation.y);
-        grp.position.set(hero.position.x + fx * 1.8, 1.45, hero.position.z + fz * 1.8);
+        grp.position.set(hero.position.x + fx * 1.8, hero.position.y + 1.45, hero.position.z + fz * 1.8);
         grp.rotation.y = hero.rotation.y;
-        grp.rotation.z = (Math.random() - 0.5) * 0.36; // 역동적인 사선 참격 각도!
+        grp.rotation.x = vyOverride < 0 ? 0.45 : 0;
+        grp.rotation.z = (Math.random() - 0.5) * 0.36;
         scene.add(grp);
-        waves.push({ mesh: grp, vx: fx * speed, vz: fz * speed, dist: 0, maxDist, dmg, radius: width + 1.2, col: colorHex, hitSet: new Set() });
+        waves.push({ mesh: grp, vx: fx * speed, vy: vyOverride, vz: fz * speed, dist: 0, maxDist, dmg, radius: width + 1.4, col: colorHex, hitSet: new Set() });
       }
 
       function doAttack() {
         if (mode !== 'play' || musouActive) return;
         initAudio();
-        // ⚡ 점프 공격 전용 단일 모션! (0.28초 공중 체공으로 점프 베기 동작을 멋있게 보여준 뒤 → 내려찍기 일섬!)
+        const colHex = elems.fire ? 0xff6b35 : elems.bolt ? 0xfacc15 : elems.water ? 0x38bdf8 : elems.wind ? 0x34d399 : 0x00f0ff;
+
+        // ✨ 신성 비행 중 공격 → 하늘에서 지상으로 쏟아붓는 "천벌 검기 폭격"!!
+        if (isFlying) {
+          atkStep = (atkStep % 3) + 1;
+          let nearest = null, bestD = 32;
+          for (const e of enemies) {
+            if (e.flying) continue;
+            const d = Math.hypot(hero.position.x - e.mesh.position.x, hero.position.z - e.mesh.position.z);
+            if (d < bestD) { bestD = d; nearest = e.mesh; }
+          }
+          if (bossObj && bossObj.hp > 0) nearest = bossObj.mesh;
+          if (nearest) hero.rotation.y = Math.atan2(nearest.position.x - hero.position.x, nearest.position.z - hero.position.z);
+          if (mixamoReady) {
+            const key = atkStep === 3 ? 'draw' : (atkStep === 2 ? 'slash2' : 'slash1');
+            if (mixamoActions[key]) triggerAnimeSnap(key, 0.18, 0.09, 0.18);
+          }
+          SND.hit();
+          sfx(atkStep === 3 ? 1650 : 1250, 260, 0.12, 'triangle', 0.10);
+          shake = Math.min(1.0, shake + (atkStep === 3 ? 0.45 : 0.18));
+          const isBig = atkStep === 3;
+          spawn3DWave(isBig ? 0xffd166 : colHex, isBig ? 95 : 58, 38, 36, isBig ? 5.2 : 3.6, -15);
+          spawnMusouSlashLine(new THREE.Vector3(hero.position.x, hero.position.y + 1.2, hero.position.z), 5);
+          if (isBig) showToast('⚡ 하늘에서 내려치는 천벌 검기!!', '#ffd166');
+          updateHUD();
+          return;
+        }
+
+        // ⚡ 일반 점프 중 공격 → 전용 점프 내려찍기 일섬!
         if (!isGrounded && hero.position.y > 0.45) {
           if (airSlamming) return;
           airSlamming = true;
-          airHangTimer = 0.28; // 공중에서 잠깐 멈추며 전용 점프 공격 동작 연출!
+          airHangTimer = 0.28;
           heroVy = 1.2;
-          const colHex = elems.fire ? 0xff6b35 : elems.bolt ? 0xfacc15 : elems.water ? 0x38bdf8 : elems.wind ? 0x34d399 : 0x00f0ff;
-          let nearest = null, bestD = 13;
+          let nearest = null, bestD = 14;
           for (const e of enemies) {
             if (e.flying) continue;
             const d = Math.hypot(hero.position.x - e.mesh.position.x, hero.position.z - e.mesh.position.z);
@@ -1752,7 +1816,7 @@
             playMixamoAnim('jump', 0.04, 1.65, true, 0.05);
             mixamoAttackLock = 0.58;
           }
-          spawn3DWave(colHex, 45, 28, 12, 3.8);
+          spawn3DWave(colHex, 48, 28, 12, 3.8);
           return;
         }
         atkStep = (atkStep % 3) + 1; // 1: 왼쪽 베기 → 2: 오른쪽 역베기 → 3: 발도 일섬!
@@ -1779,8 +1843,8 @@
           }
         }
 
-        // Auto-face nearest enemy for silky 3D lock-on feel!
-        let nearest = null, bestD = 10.5;
+        // ⚡ 초간단 자동 워프 슬래시 (누구나 클릭만 연타해도 반경 14m 적 앞으로 번쩍! 순간이동해서 썰어버림!)
+        let nearest = null, bestD = 14.5;
         for (const e of enemies) {
           if (e.flying) continue;
           const d = hero.position.distanceTo(e.mesh.position);
@@ -1788,10 +1852,17 @@
         }
         if (bossObj && bossObj.hp > 0) {
           const bd = hero.position.distanceTo(bossObj.mesh.position);
-          if (bd < 14) nearest = bossObj.mesh;
+          if (bd < 16) { bestD = bd; nearest = bossObj.mesh; }
         }
         if (nearest) {
           hero.rotation.y = Math.atan2(nearest.position.x - hero.position.x, nearest.position.z - hero.position.z);
+          if (bestD > 3.6) {
+            spawnAfterimage(0x00f0ff, 0.25);
+            const wx = Math.sin(hero.rotation.y), wz = Math.cos(hero.rotation.y);
+            hero.position.x = nearest.position.x - wx * 2.4;
+            hero.position.z = nearest.position.z - wz * 2.4;
+            clampToArena(hero.position);
+          }
         }
 
         // 공격 시 살짝 앞으로 파고드는 전진 스텝!
@@ -1953,6 +2024,20 @@
       function doDash() {
         if (mode !== 'play' || dashCd > 0) return;
         initAudio();
+        // ✨ 비행 중에 E 누르면 → ⚡ 신벌 유성 강림 (하늘에서 땅으로 유성처럼 꽂히며 사방 대폭발!)
+        if (isFlying) {
+          isFlying = false;
+          if (hero.userData.flightHalo) hero.userData.flightHalo.visible = false;
+          airSlamming = true;
+          airHangTimer = 0.08;
+          heroVy = -34;
+          playerInvuln = 1.0;
+          dashCd = 3.5;
+          sfx(1500, 180, 0.28, 'sawtooth', 0.14);
+          showToast('☄️ 신벌 · 유성 강림!!', '#ffd166');
+          updateHUD();
+          return;
+        }
         dashCd = DASH_MAX; // 7s cooldown!
         playerInvuln = 0.7;
         SND.dash();
@@ -2198,10 +2283,12 @@
           const mLen = Math.hypot(mx, mz);
           if (mLen > 0) {
             mx /= mLen; mz /= mLen;
-            hero.position.x += mx * 11.5 * dt;
-            hero.position.z += mz * 11.5 * dt;
+            const moveSpd = isFlying ? 17.5 : 11.5; // 신성 비행 중 1.5배 초고속 공중 활강!
+            hero.position.x += mx * moveSpd * dt;
+            hero.position.z += mz * moveSpd * dt;
             clampToArena(hero.position);
             hero.rotation.y = Math.atan2(mx, mz);
+            if (isFlying && Math.random() < 0.25) spawnAfterimage(0x00f0ff, 0.20);
             // Dynamic 3D Running Leg/Arm Swing!
             const s = Math.sin(time * 16) * 0.65;
             hero.userData.lLeg.rotation.x = s;
@@ -2324,12 +2411,19 @@
               afterimages.splice(i, 1);
             }
           }
-          // 🦘 3D 점프 중력 (전용 점프 공격 체공 0.28초 후 급강하 내려찍기!)
-          if (!isGrounded && !musouActive) {
+          // 🦘✨ 3D 점프 + 신성 비행(God Flight 부유 호버링!) + 착지 대폭발!
+          if (isFlying && !musouActive) {
+            hero.position.y = 5.4 + Math.sin(time * 3.8) * 0.35; // 우아한 신의 공중 부양!
+            if (hero.userData.flightHalo) {
+              hero.userData.flightHalo.visible = true;
+              hero.userData.flightHalo.rotation.z = time * 2.2;
+            }
+          } else if (!isGrounded && !musouActive) {
+            if (hero.userData.flightHalo) hero.userData.flightHalo.visible = false;
             if (airHangTimer > 0) {
               airHangTimer = Math.max(0, airHangTimer - dt);
               heroVy -= 3.0 * dt; // 공중 체공!
-              if (airHangTimer === 0 && airSlamming) heroVy = -28; // 체공 끝나면 팍! 내려찍기!
+              if (airHangTimer === 0 && airSlamming) heroVy = -32; // 체공 끝나면 팍! 내려찍기!
             } else {
               heroVy -= 34 * dt;
             }
@@ -2338,6 +2432,7 @@
               hero.position.y = 0;
               heroVy = 0;
               isGrounded = true;
+              isFlying = false;
               airComboStep = 0;
               airHangTimer = 0;
               if (airSlamming) {
@@ -2568,27 +2663,32 @@
             }
           }
 
-          // Update 3D Sword Waves
+          // Update 3D Sword Waves (지상 수평 + 하늘 천벌 하향 폭격 지원!)
           for (let i = waves.length - 1; i >= 0; i--) {
             const w = waves[i];
             w.mesh.position.x += w.vx * dt;
+            w.mesh.position.y = Math.max(0.8, w.mesh.position.y + (w.vy || 0) * dt);
             w.mesh.position.z += w.vz * dt;
             w.dist += Math.hypot(w.vx, w.vz) * dt;
 
             if (w.dmg > 0) {
               for (const e of enemies) {
-                if (!w.hitSet.has(e) && w.mesh.position.distanceTo(e.mesh.position) < w.radius) {
+                const hd = Math.hypot(w.mesh.position.x - e.mesh.position.x, w.mesh.position.z - e.mesh.position.z);
+                if (!w.hitSet.has(e) && hd < w.radius && w.mesh.position.y < 3.6) {
                   w.hitSet.add(e); e.hp -= w.dmg; e.flash = 0.14;
                   applyElem(e, w.vx / 34, w.vz / 34, false);
                   addCombo(1); score += 160 + combo * 5;
                   spawn3DShards(e.mesh.position, w.col, 8);
                 }
               }
-              if (bossObj && bossObj.hp > 0 && !w.hitSet.has(bossObj) && w.mesh.position.distanceTo(bossObj.mesh.position) < w.radius + 1.8) {
-                w.hitSet.add(bossObj); bossObj.hp -= w.dmg; bossObj.flash = 0.14;
-                applyElem(bossObj, w.vx / 34, w.vz / 34, true);
-                addCombo(2, '🌊 3D 대왕 검기 명중!!'); score += 300 + combo * 8;
-                spawn3DShards(bossObj.mesh.position, w.col, 14);
+              if (bossObj && bossObj.hp > 0 && !w.hitSet.has(bossObj)) {
+                const bhd = Math.hypot(w.mesh.position.x - bossObj.mesh.position.x, w.mesh.position.z - bossObj.mesh.position.z);
+                if (bhd < w.radius + 2.0 && w.mesh.position.y < 4.5) {
+                  w.hitSet.add(bossObj); bossObj.hp -= w.dmg; bossObj.flash = 0.14;
+                  applyElem(bossObj, w.vx / 34, w.vz / 34, true);
+                  addCombo(2, '⚡ 천벌 검기 명중!!'); score += 300 + combo * 8;
+                  spawn3DShards(bossObj.mesh.position, w.col, 14);
+                }
               }
             }
             if (w.dist >= w.maxDist) { scene.remove(w.mesh); waves.splice(i, 1); }
