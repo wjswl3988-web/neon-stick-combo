@@ -1871,8 +1871,6 @@
         hero.position.z += fz * (isThird ? 1.5 : 0.75);
         clampToArena(hero.position);
 
-        const colHex = elems.fire ? 0xff6b35 : elems.bolt ? 0xfacc15 : elems.water ? 0x38bdf8 : elems.wind ? 0x34d399 : 0xffd166;
-
         if (isThird) {
           // 3타: 가볍게 스윽— 발도 일섬! → 경기장 가르는 초대형 3D 검기 + 순백 일섬선 + 충격파!
           SND.bigWave();
