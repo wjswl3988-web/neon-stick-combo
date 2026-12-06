@@ -2156,11 +2156,11 @@
             hero.userData.lLeg.rotation.x = s;
             hero.userData.rLeg.rotation.x = -s;
             hero.userData.lArm.rotation.x = -s * 0.7;
-            hero.position.y = Math.abs(Math.cos(time * 16)) * 0.22;
+            if (isGrounded) hero.position.y = Math.abs(Math.cos(time * 16)) * 0.22;
           } else {
             hero.userData.lLeg.rotation.x *= 0.8;
             hero.userData.rLeg.rotation.x *= 0.8;
-            hero.position.y *= 0.8;
+            if (isGrounded) hero.position.y *= 0.8;
           }
 
           // 🔥 전신 관절 연동 3박자(준비 → 팍! → 잔심) 대검 3연타 모션 + 실시간 빛 궤적 잔상!
@@ -2585,14 +2585,14 @@
           const camDist = isAction ? 9.4 : 15.5;
           const camH = isAction ? 4.8 : 13.5;
           const targetCamX = hero.position.x + Math.sin(camYaw) * camDist + (Math.random() - 0.5) * shake;
-          const targetCamY = camH + (Math.random() - 0.5) * shake;
+          const targetCamY = camH + hero.position.y * 0.65 + (Math.random() - 0.5) * shake;
           const targetCamZ = hero.position.z + Math.cos(camYaw) * camDist + (Math.random() - 0.5) * shake;
           camera.position.x += (targetCamX - camera.position.x) * 0.12;
           camera.position.y += (targetCamY - camera.position.y) * 0.12;
           camera.position.z += (targetCamZ - camera.position.z) * 0.12;
           camera.lookAt(
             hero.position.x - Math.sin(camYaw) * (isAction ? 2.4 : 0),
-            isAction ? 2.1 : 1.4,
+            (isAction ? 2.1 : 1.4) + hero.position.y * 0.75,
             hero.position.z - Math.cos(camYaw) * (isAction ? 2.4 : 1.5)
           );
         }
