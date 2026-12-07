@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>팝! 침투 디펜스 1:1 — 블룬스 스타일 액션 PvP 디펜스!</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0f172a; color: #0f172a;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    #app {
+      position: relative; width: 100vw; height: 100vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      background: #14532d;
+    }
+    .hidden { display: none !important; }
+
+    /* Top Status Bar */
+    #topBar {
+      height: 52px; background: #0f172a; color: #ffffff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; border-bottom: 3px solid #334155; z-index: 10; flex-shrink: 0;
+    }
+    .stat-group { display: flex; align-items: center; gap: 10px; }
+    .chip {
+      background: #1e293b; border: 2px solid #475569; border-radius: 10px;
+      padding: 4px 12px; font-weight: 900; font-size: 13.5px; display: flex; align-items: center; gap: 6px;
+    }
+    .chip.enemy { border-color: #fb7185; color: #fecdd3; }
+    .chip.player { border-color: #38bdf8; color: #bae6fd; }
+    .chip.gold { border-color: #facc15; color: #fef08a; }
+    .chip.eco { border-color: #4ade80; color: #bbf7d0; }
+    .chip.wave { background: #fde047; color: #0f172a; border-color: #ffffff; font-size: 14.5px; }
+
+    /* Main Canvas Container */
+    #stageWrap {
+      position: relative; flex: 1; width: 100%; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: #0b2919;
+    }
+    #gameCanvas {
+      display: block; cursor: crosshair;
+      box-shadow: 0 0 40px rgba(0,0,0,0.45);
+    }
+
+    /* Bottom Command Dock (Left: Build Towers | Right: Send Bloons to Enemy!) */
+    #bottomDock {
+      height: 78px; background: #0f172a; border-top: 3px solid #334155;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px; gap: 12px; z-index: 10; flex-shrink: 0;
+    }
+    .dock-sec { display: flex; align-items: center; gap: 7px; }
+    .dock-label {
+      font-size: 11px; font-weight: 900; color: #94a3b8;
+      writing-mode: horizontal-tb; margin-right: 4px; line-height: 1.25;
+    }
+    .t-btn {
+      position: relative; background: #1e293b; color: #ffffff;
+      border: 2.5px solid #475569; border-radius: 12px;
+      padding: 6px 11px; min-width: 86px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: transform 0.08s, border-color 0.1s;
+    }
+    .t-btn:hover { transform: translateY(-2px); border-color: #38bdf8; }
+    .t-btn.sel { background: #0369a1; border-color: #fde047; box-shadow: 0 0 0 2px #fde047; }
+    .t-btn.send { border-color: #fb7185; background: #2b1420; }
+    .t-btn.send:hover { border-color: #fde047; background: #4c1d31; }
+    .t-btn .k {
+      position: absolute; top: 3px; left: 5px; font-size: 9.5px; font-weight: 900;
+      color: #94a3b8; background: rgba(0,0,0,0.35); padding: 1px 4px; border-radius: 4px;
+    }
+    .t-btn .ico { font-size: 20px; line-height: 1.1; }
+    .t-btn .nm { font-size: 11px; font-weight: 900; }
+    .t-btn .pr { font-size: 10.5px; font-weight: 800; color: #fde047; }
+    .t-btn.send .pr { color: #4ade80; }
+
+    /* Tower Upgrade Floating Card */
+    #upgPopup {
+      position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.96); color: #ffffff;
+      border: 2.5px solid #fde047; border-radius: 16px; padding: 10px 16px;
+      display: flex; align-items: center; gap: 12px; z-index: 20;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .u-btn {
+      border: 2px solid #0f172a; border-radius: 10px; padding: 7px 14px;
+      font-size: 12.5px; font-weight: 900; cursor: pointer;
+    }
+    .u-btn.up { background: #4ade80; color: #0f172a; }
+    .u-btn.sell { background: #fb7185; color: #ffffff; }
+    .u-btn.close { background: #334155; color: #ffffff; border-color: #64748b; }
+
+    /* Floating Toast & Control Pill */
+    #toast {
+      position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fde047; border: 2.5px solid #ffffff;
+      border-radius: 999px; padding: 8px 22px; font-size: 16px; font-weight: 900;
+      pointer-events: none; opacity: 0; transition: opacity 0.16s; z-index: 25; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    #ctrlHint {
+      position: absolute; top: 62px; left: 14px;
+      background: rgba(15, 23, 42, 0.80); color: #e2e8f0; border: 1.5px solid #475569;
+      border-radius: 10px; padding: 6px 11px; font-size: 11px; font-weight: 700;
+      line-height: 1.5; pointer-events: none; z-index: 15;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 40;
+    }
+    .card {
+      width: min(560px, 100%); background: #ffffff; border: 3.5px solid #0f172a;
+      border-radius: 24px; padding: 26px 24px; text-align: center;
+      box-shadow: 0 12px 0 #0f172a;
+    }
+    .badge {
+      display: inline-block; background: #38bdf8; color: #0f172a;
+      border: 2px solid #0f172a; border-radius: 999px;
+      font-size: 11px; font-weight: 900; padding: 4px 14px; margin-bottom: 10px;
+    }
+    .card h1 { font-size: 30px; font-weight: 900; margin-bottom: 8px; }
+    .card h1 span { color: #e11d48; }
+    .sub { font-size: 13.5px; color: #334155; line-height: 1.58; margin-bottom: 16px; font-weight: 600; }
+    .feat-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left;
+      margin-bottom: 16px;
+    }
+    .feat {
+      background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px;
+      padding: 9px 11px; font-size: 12px; font-weight: 700; color: #1e293b; line-height: 1.4;
+    }
+    .feat b { color: #0f172a; display: block; margin-bottom: 2px; font-size: 12.5px; }
+    .big-btn {
+      width: 100%; border: 3px solid #0f172a; border-radius: 16px; padding: 14px;
+      font-size: 18px; font-weight: 900; color: #0f172a; cursor: pointer;
+      background: #fde047; box-shadow: 0 5px 0 #0f172a;
+    }
+    .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0f172a; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top Bar -->
+    <div id="topBar">
+      <div class="stat-group">
+        <div class="chip enemy">👹 상대 기지 ❤️ <span id="enemyHp">100</span></div>
+        <div class="chip player">🏰 내 기지 ❤️ <span id="playerHp">100</span></div>
+      </div>
+      <div class="chip wave" id="waveChip">🎈 WAVE 1 • 0:00</div>
+      <div class="stat-group">
+        <div class="chip gold">🪙 $<span id="goldVal">220</span></div>
+        <div class="chip eco">📈 수입 +$<span id="ecoVal">25</span>/4초</div>
+      </div>
+    </div>
+
+    <!-- Dual Arena Canvas -->
+    <div id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="ctrlHint">
+        <b>WASD</b> 캐릭터 이동 (중앙 다리로 <b>적진 침투!</b>)<br>
+        <b>Space / 우클릭</b> 뿅망치 강타 (내 진영: 넉백 / 적진: 몹 가속 & 타워 기절!)<br>
+        <b>좌클릭</b> 타워 설치 & 업그레이드
+      </div>
+      <div id="toast"></div>
+
+      <!-- Tower Upgrade Popup -->
+      <div id="upgPopup" class="hidden">
+        <div>
+          <div id="upgName" style="font-size:14px;font-weight:900;color:#fde047;">🎯 다트 타워 Lv.1</div>
+          <div id="upgDesc" style="font-size:11.5px;color:#cbd5e1;font-weight:700;">사거리 · 공속 대폭 강화!</div>
+        </div>
+        <button class="u-btn up" id="upgDoBtn">⬆️ 업그레이드 ($80)</button>
+        <button class="u-btn sell" id="upgSellBtn">💰 판매</button>
+        <button class="u-btn close" id="upgCloseBtn">✕</button>
+      </div>
+    </div>
+
+    <!-- Bottom Command Dock -->
+    <div id="bottomDock">
+      <div class="dock-sec">
+        <div class="dock-label">🏗️ 타워 건설<br>(1~4 선택)</div>
+        <button class="t-btn" data-tower="dart"><span class="k">1</span><span class="ico">🎯</span><span class="nm">다트탑</span><span class="pr">$60</span></button>
+        <button class="t-btn" data-tower="ice"><span class="k">2</span><span class="ico">❄️</span><span class="nm">얼음탑</span><span class="pr">$95</span></button>
+        <button class="t-btn" data-tower="cannon"><span class="k">3</span><span class="ico">💣</span><span class="nm">대포탑</span><span class="pr">$130</span></button>
+        <button class="t-btn" data-tower="laser"><span class="k">4</span><span class="ico">⚡</span><span class="nm">레이저탑</span><span class="pr">$210</span></button>
+      </div>
+
+      <div class="dock-sec">
+        <div class="dock-label" style="color:#fda4af;">😈 적진에 보내기<br>(수입 Eco UP!)</div>
+        <button class="t-btn send" data-send="red"><span class="k">Q</span><span class="ico">🔴</span><span class="nm">빨강 x5</span><span class="pr">$30 (+4)</span></button>
+        <button class="t-btn send" data-send="green"><span class="k">E</span><span class="ico">🟢</span><span class="nm">초록 x4</span><span class="pr">$75 (+10)</span></button>
+        <button class="t-btn send" data-send="yellow"><span class="k">R</span><span class="ico">🟡</span><span class="nm">고속 x4</span><span class="pr">$130 (+18)</span></button>
+        <button class="t-btn send" data-send="boss"><span class="k">T</span><span class="ico">👑</span><span class="nm">보스 비행선</span><span class="pr">$300 (+35)</span></button>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <div class="badge">BLOONS-STYLE 1v1 ACTION TOWER DEFENSE</div>
+        <h1>팝! <span>침투 디펜스</span> 1:1 🎈🔨</h1>
+        <p class="sub"><b>위(상대 진영) vs 아래(내 진영)</b> 실시간 1:1 대결!<br>타워 짓고 풍선 보내는 <b>블룬스 TD 배틀</b>에 <b>내 캐릭터 직접 조작 & 적진 침투</b>를 합쳤습니다!</p>
+        <div class="feat-grid">
+          <div class="feat"><b>🛡️ 내 진영 길막 & 넉백</b>몹 앞에 서면 이속 55% 슬로우! <code>Space</code> 뿅망치로 뒤로 쾅!</div>
+          <div class="feat"><b>🌉 중앙 다리 적진 침투!</b>상대 진영 넘어가서 상대 몹 밀어주고, 상대 타워 4초 기절!</div>
+          <div class="feat"><b>🎈 겹겹이 터지는 풍선</b>빨강→파랑→초록→노랑→분홍→보스 비행선! 팡팡 터지는 손맛!</div>
+          <div class="feat"><b>📈 견제할수록 수입 UP!</b><code>Q/E/R/T</code>로 상대에게 풍선 보낼수록 내 초당 골드 영구 증가!</div>
+        </div>
+        <button id="startBtn" class="big-btn">⚔️ 1:1 실시간 대전 바로 시작!</button>
+      </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge" id="resBadge">VICTORY!</div>
+        <h2 id="resTitle" style="font-size:30px;font-weight:900;margin-bottom:8px;"></h2>
+        <p id="resSub" class="sub"></p>
+        <button id="restartBtn" class="big-btn">🔄 바로 한 판 더 붙기!</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stageWrap');
+
+    // Logical high-DPI arena coordinate system (1280 x 720)
+    const W = 1280, H = 720;
+    const RIVER_Y = 360, RIVER_H = 54;
+    const BRIDGE_X1 = 560, BRIDGE_X2 = 720;
+    let scale = 1;
+
+    function resize() {
+      const rw = stageWrap.clientWidth, rh = stageWrap.clientHeight;
+      scale = Math.min(rw / W, rh / H);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.style.width = `${Math.floor(W * scale)}px`;
+      canvas.style.height = `${Math.floor(H * scale)}px`;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Sound FX (Crisp Bloons POP + Ppyong Hammer + Cannon + Laser!) ---
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function tone(f1, f2, dur, type = 'sine', vol = 0.1) {
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }
+    const SND = {
+      pop: (tier = 1) => tone(520 + tier * 90, 980 + tier * 110, 0.055, 'sine', 0.08),
+      hammer: () => {
+        tone(160, 42, 0.18, 'sine', 0.24);
+        tone(660, 1580, 0.09, 'triangle', 0.14);
+      },
+      build: () => { tone(360, 620, 0.09, 'triangle', 0.11); },
+      upgrade: () => { tone(440, 880, 0.14, 'triangle', 0.12); setTimeout(() => tone(660, 1320, 0.14, 'sine', 0.1), 70); },
+      send: () => tone(280, 520, 0.08, 'square', 0.06),
+      cannon: () => tone(140, 45, 0.15, 'sawtooth', 0.12),
+      ice: () => tone(1200, 720, 0.12, 'sine', 0.07),
+      laser: () => tone(1400, 460, 0.06, 'sawtooth', 0.06),
+      stun: () => tone(260, 120, 0.22, 'sawtooth', 0.14),
+      leak: () => tone(210, 85, 0.22, 'sawtooth', 0.16),
+      win: () => { tone(523, 659, 0.18, 'triangle', 0.14); setTimeout(() => tone(784, 1046, 0.35, 'triangle', 0.16), 140); }
+    };
+
+    // --- Mirrored S-Curve Tracks (Identical Top & Bottom!) ---
+    // Bottom Track (Player): Left spawn -> S-curve -> Right castle gate!
+    const BOT_PATH = [
+      { x: -24, y: 455 }, { x: 250, y: 455 }, { x: 250, y: 635 },
+      { x: 540, y: 635 }, { x: 540, y: 465 }, { x: 890, y: 465 },
+      { x: 890, y: 635 }, { x: 1185, y: 635 }
+    ];
+    // Top Track (Enemy): Vertically mirrored around RIVER_Y = 360!
+    const TOP_PATH = BOT_PATH.map(p => ({ x: p.x, y: H - p.y }));
+
+    function precomputePath(pts) {
+      const segs = [];
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+        const len = Math.hypot(dx, dy);
+        segs.push({ x1: pts[i].x, y1: pts[i].y, x2: pts[i + 1].x, y2: pts[i + 1].y, len, start: total, dx: dx / len, dy: dy / len });
+        total += len;
+      }
+      return { pts, segs, total };
+    }
+    const PATHS = { player: precomputePath(BOT_PATH), enemy: precomputePath(TOP_PATH) };
+
+    function samplePath(pathObj, dist) {
+      const d = Math.max(0, Math.min(pathObj.total, dist));
+      for (const s of pathObj.segs) {
+        if (d <= s.start + s.len) {
+          const t = d - s.start;
+          return { x: s.x1 + s.dx * t, y: s.y1 + s.dy * t, dx: s.dx, dy: s.dy };
+        }
+      }
+      const last = pathObj.segs[pathObj.segs.length - 1];
+      return { x: last.x2, y: last.y2, dx: last.dx, dy: last.dy };
+    }
+
+    function distToPath(pathObj, x, y) {
+      let best = 9999;
+      for (const s of pathObj.segs) {
+        const t = Math.max(0, Math.min(s.len, (x - s.x1) * s.dx + (y - s.y1) * s.dy));
+        const px = s.x1 + s.dx * t, py = s.y1 + s.dy * t;
+        best = Math.min(best, Math.hypot(x - px, y - py));
+      }
+      return best;
+    }
+
+    // --- Bloons Definitions (Bloons TD Layered Popping!) ---
+    const BLOON_TIERS = {
+      1: { name: '빨강', col: '#ef4444', rim: '#991b1b', r: 14, spd: 86,  hp: 1, dmg: 2,  reward: 6 },
+      2: { name: '파랑', col: '#3b82f6', rim: '#1e3a8a', r: 15, spd: 108, hp: 1, dmg: 4,  reward: 7 },
+      3: { name: '초록', col: '#22c55e', rim: '#14532d', r: 16, spd: 132, hp: 1, dmg: 6,  reward: 9 },
+      4: { name: '노랑', col: '#facc15', rim: '#854d0e', r: 17, spd: 168, hp: 1, dmg: 9,  reward: 11 },
+      5: { name: '분홍', col: '#ec4899', rim: '#831843', r: 17, spd: 205, hp: 1, dmg: 12, reward: 14 },
+      6: { name: '보스 비행선', col: '#6366f1', rim: '#1e1b4b', r: 29, spd: 64, hp: 42, dmg: 35, reward: 65, isBoss: true }
+    };
+
+    const SEND_DEFS = {
+      red:    { cost: 30,  eco: 4,  tier: 1, count: 5, gap: 0.24 },
+      green:  { cost: 75,  eco: 10, tier: 3, count: 4, gap: 0.28 },
+      yellow: { cost: 130, eco: 18, tier: 4, count: 4, gap: 0.22 },
+      boss:   { cost: 300, eco: 35, tier: 6, count: 1, gap: 0.5  }
+    };
+
+    const TOWER_DEFS = {
+      dart:   { name: '다트탑',   ico: '🎯', cost: 60,  range: 145, rate: 0.55, dmg: 1, col: '#38bdf8', upgCost: [80, 160] },
+      ice:    { name: '얼음탑',   ico: '❄️', cost: 95,  range: 125, rate: 1.35, dmg: 1, col: '#67e8f9', upgCost: [110, 200] },
+      cannon: { name: '대포탑',   ico: '💣', cost: 130, range: 155, rate: 1.25, dmg: 2, col: '#fb923c', upgCost: [140, 240] },
+      laser:  { name: '레이저탑', ico: '⚡', cost: 210, range: 185, rate: 0.28, dmg: 1, col: '#c084fc', upgCost: [220, 360] }
+    };
+
+    // --- DOM Refs ---
+    const enemyHpEl = document.getElementById('enemyHp');
+    const playerHpEl = document.getElementById('playerHp');
+    const waveChip = document.getElementById('waveChip');
+    const goldValEl = document.getElementById('goldVal');
+    const ecoValEl = document.getElementById('ecoVal');
+    const toastEl = document.getElementById('toast');
+    const startOverlay = document.getElementById('startOverlay');
+    const resultOverlay = document.getElementById('resultOverlay');
+    const resBadge = document.getElementById('resBadge');
+    const resTitle = document.getElementById('resTitle');
+    const resSub = document.getElementById('resSub');
+    const upgPopup = document.getElementById('upgPopup');
+    const upgName = document.getElementById('upgName');
+    const upgDesc = document.getElementById('upgDesc');
+    const upgDoBtn = document.getElementById('upgDoBtn');
+    const upgSellBtn = document.getElementById('upgSellBtn');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg; toastEl.style.opacity = '1';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 1650);
+    }
+
+    // --- Game State ---
+    let running = false;
+    let matchTime = 0, ecoTimer = 0, waveNum = 1, waveSpawnTimer = 0, shake = 0;
+    let sides = {};
+    let bloons = [], towers = [], projectiles = [], particles = [], popups = [], spawnQueue = [];
+    let selectedBuild = null, selectedTower = null;
+    let mouse = { x: W / 2, y: H * 0.75 };
+    const keys = {};
+
+    function makeHero(side, x, y) {
+      return {
+        side, x, y, vx: 0, vy: 0, facing: 0,
+        hp: 100, maxHp: 100, deadTimer: 0,
+        atkCd: 0, swingAnim: 0, stunTimer: 0,
+        runPhase: 0, auraR: 112, aiMode: 'defend', aiTimer: 0
+      };
+    }
+
+    function initMatch() {
+      initAudio();
+      running = true;
+      matchTime = 0; ecoTimer = 4.0; waveNum = 1; waveSpawnTimer = 1.2; shake = 0;
+      bloons = []; towers = []; projectiles = []; particles = []; popups = []; spawnQueue = [];
+      selectedBuild = null; selectedTower = null;
+      upgPopup.classList.add('hidden');
+      document.querySelectorAll('.t-btn[data-tower]').forEach(b => b.classList.remove('sel'));
+
+      sides = {
+        player: { hp: 100, gold: 220, eco: 25, hero: makeHero('player', 640, 535) },
+        enemy:  { hp: 100, gold: 220, eco: 25, hero: makeHero('enemy',  640, 185), aiBuildCd: 2.2, aiSendCd: 6.5 }
+      };
+      startOverlay.classList.add('hidden');
+      resultOverlay.classList.add('hidden');
+      updateHud();
+      showToast('🎈 1:1 침투 디펜스 시작! 타워 짓고 중앙 다리로 넘어가세요!');
+    }
+
+    function updateHud() {
+      enemyHpEl.textContent = Math.max(0, Math.round(sides.enemy.hp));
+      playerHpEl.textContent = Math.max(0, Math.round(sides.player.hp));
+      goldValEl.textContent = Math.floor(sides.player.gold);
+      ecoValEl.textContent = sides.player.eco;
+      const m = Math.floor(matchTime / 60), s = Math.floor(matchTime % 60);
+      waveChip.textContent = `🎈 WAVE ${waveNum} • ${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function addPopup(x, y, text, color = '#fde047', size = 16) {
+      popups.push({ x, y, text, color, size, life: 0.75, maxLife: 0.75 });
+    }
+    function addBurst(x, y, color, count = 8, speed = 130) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, sp = speed * (0.4 + Math.random() * 0.8);
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 3 + Math.random() * 4, color, life: 0.35, maxLife: 0.35 });
+      }
+    }
+    function addRing(x, y, color, maxR, dur = 0.26) {
+      particles.push({ ring: true, x, y, maxR, color, life: dur, maxLife: dur });
+    }
+
+    function spawnBloon(side, tier, dist = 0) {
+      const def = BLOON_TIERS[tier];
+      bloons.push({
+        side, tier, dist, hp: def.hp, maxHp: def.hp,
+        slowTimer: 0, auraSlow: false, boostTimer: 0, hitFlash: 0
+      });
+    }
+
+    function queueSend(fromSide, sendKey) {
+      const def = SEND_DEFS[sendKey];
+      const s = sides[fromSide];
+      if (!def || s.gold < def.cost) {
+        if (fromSide === 'player') showToast('🪙 골드가 부족해요!');
+        return false;
+      }
+      s.gold -= def.cost;
+      s.eco += def.eco;
+      const targetSide = fromSide === 'player' ? 'enemy' : 'player';
+      for (let i = 0; i < def.count; i++) {
+        spawnQueue.push({ side: targetSide, tier: def.tier, delay: i * def.gap });
+      }
+      if (fromSide === 'player') {
+        SND.send();
+        showToast(`😈 상대 진영에 ${BLOON_TIERS[def.tier].name} 발사! (수입 +$${def.eco})`);
+      } else {
+        showToast(`⚠️ 상대가 우리 진영에 ${BLOON_TIERS[def.tier].name} 러시를 보냈습니다!`);
+      }
+      updateHud();
+      return true;
+    }
+
+    function damageBloon(b, dmg, killerSide) {
+      b.hp -= dmg;
+      b.hitFlash = 0.08;
+      if (b.hp <= 0) {
+        const pos = samplePath(PATHS[b.side], b.dist);
+        const def = BLOON_TIERS[b.tier];
+        if (b.side === 'player') SND.pop(b.tier);
+        addBurst(pos.x, pos.y, def.col, def.isBoss ? 18 : 6, def.isBoss ? 220 : 120);
+        addRing(pos.x, pos.y, def.col, def.isBoss ? 55 : 24, 0.2);
+
+        if (killerSide) {
+          sides[killerSide].gold += def.reward;
+          if (killerSide === 'player') addPopup(pos.x, pos.y - 10, `+$${def.reward}`, '#fde047', 13);
+        }
+
+        if (def.isBoss) {
+          // 보스 비행선 터지면 노랑 4마리 쏟아짐!! (블룬스 MOAB 느낌!)
+          for (let k = -1.5; k <= 1.5; k++) spawnBloon(b.side, 4, Math.max(0, b.dist + k * 24));
+          b.dead = true;
+          shake = Math.min(10, shake + 6);
+        } else if (b.tier > 1) {
+          // 겹겹이 까이기! (Tier - 1)
+          b.tier -= 1;
+          b.hp = BLOON_TIERS[b.tier].hp;
+          b.maxHp = b.hp;
+        } else {
+          b.dead = true;
+        }
+      }
+    }
+
+    function canPlaceTower(side, x, y) {
+      if (side === 'player' && (y < RIVER_Y + RIVER_H / 2 + 24 || y > H - 26)) return false;
+      if (side === 'enemy' && (y > RIVER_Y - RIVER_H / 2 - 24 || y < 26)) return false;
+      if (x < 34 || x > W - 34) return false;
+      if (distToPath(PATHS[side], x, y) < 42) return false;
+      for (const t of towers) if (Math.hypot(t.x - x, t.y - y) < 48) return false;
+      return true;
+    }
+
+    function placeTower(side, typeKey, x, y) {
+      const def = TOWER_DEFS[typeKey];
+      if (!def || sides[side].gold < def.cost || !canPlaceTower(side, x, y)) return false;
+      sides[side].gold -= def.cost;
+      towers.push({
+        side, type: typeKey, x, y, level: 1, cd: 0, angle: 0, stunTimer: 0,
+        spent: def.cost, recoil: 0
+      });
+      if (side === 'player') {
+        SND.build();
+        addRing(x, y, def.col, 42, 0.25);
+        addPopup(x, y - 16, `${def.ico} 건설!`, '#4ade80', 14);
+      }
+      updateHud();
+      return true;
+    }
+
+    // --- Hero Hammer Swing (내 진영: 몹 뒤로 넉백! / 상대 진영: 몹 앞으로 가속 + 상대 영웅 넉백 + 타워 4초 기절!!) ---
+    function doHeroHammer(h) {
+      if (h.deadTimer > 0 || h.atkCd > 0 || h.stunTimer > 0) return;
+      h.atkCd = 0.52;
+      h.swingAnim = 1.0;
+      const isInvading = (h.side === 'player' && h.y < RIVER_Y) || (h.side === 'enemy' && h.y > RIVER_Y);
+      const hitX = h.x + Math.cos(h.facing) * 34;
+      const hitY = h.y + Math.sin(h.facing) * 34;
+      const hitR = 68;
+
+      if (h.side === 'player') { SND.hammer(); shake = Math.min(8, shake + 3.5); }
+      addRing(hitX, hitY, isInvading ? '#fb7185' : '#fde047', hitR, 0.22);
+
+      // 1) Bloons hit!
+      for (const b of bloons) {
+        if (b.dead) continue;
+        const pos = samplePath(PATHS[b.side], b.dist);
+        if (Math.hypot(pos.x - hitX, pos.y - hitY) < hitR + BLOON_TIERS[b.tier].r) {
+          if (b.side === h.side) {
+            // 🛡️ 내 진영 수비: 몹을 뒤로 확!! 밀쳐내기 + 1데미지!
+            const kb = BLOON_TIERS[b.tier].isBoss ? 36 : 95;
+            b.dist = Math.max(0, b.dist - kb);
+            b.slowTimer = Math.max(b.slowTimer, 1.2);
+            damageBloon(b, 1, h.side);
+            if (h.side === 'player') addPopup(pos.x, pos.y - 16, '🔨 뿅! 넉백!', '#fde047', 14);
+          } else {
+            // 😈 적진 침투 트롤링: 상대 몹을 상대 기지 쪽으로 쾅!! 밀어주기 + 가속!!
+            const push = BLOON_TIERS[b.tier].isBoss ? 38 : 95;
+            b.dist += push;
+            b.boostTimer = 2.2;
+            addBurst(pos.x, pos.y, '#fb7185', 8, 160);
+            if (h.side === 'player') addPopup(pos.x, pos.y - 18, '😈 몹 밀어주기!!', '#fb7185', 15);
+          }
+        }
+      }
+
+      // 2) Hit Enemy Hero!
+      const opp = sides[h.side === 'player' ? 'enemy' : 'player'].hero;
+      if (opp.deadTimer <= 0 && Math.hypot(opp.x - hitX, opp.y - hitY) < hitR + 22) {
+        const ang = Math.atan2(opp.y - h.y, opp.x - h.x);
+        opp.vx += Math.cos(ang) * 480;
+        opp.vy += Math.sin(ang) * 480;
+        opp.stunTimer = 0.75;
+        opp.hp -= 28;
+        addBurst(opp.x, opp.y, '#fde047', 14, 210);
+        addPopup(opp.x, opp.y - 24, '💥 빡!!', '#fde047', 19);
+        if (h.side === 'player') shake = Math.min(12, shake + 6);
+        if (opp.hp <= 0) {
+          opp.deadTimer = 5.0;
+          showToast(opp.side === 'enemy' ? '🔨 상대 영웅 K.O.!! (5초 부활 대기!)' : '💀 침투 중 K.O.!! (5초 뒤 기지 부활)');
+        }
+      }
+
+      // 3) If Invading: Hit Enemy Towers -> 4s STUN!
+      if (isInvading) {
+        for (const t of towers) {
+          if (t.side !== h.side && Math.hypot(t.x - hitX, t.y - hitY) < hitR + 24) {
+            t.stunTimer = 4.0;
+            SND.stun();
+            addBurst(t.x, t.y, '#fde047', 10, 150);
+            addPopup(t.x, t.y - 22, '⚡ 타워 4초 기절!', '#fde047', 15);
+          }
+        }
+      }
+    }
+
+    // --- UI Wiring ---
+    document.querySelectorAll('.t-btn[data-tower]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.tower;
+        selectedBuild = selectedBuild === key ? null : key;
+        selectedTower = null; upgPopup.classList.add('hidden');
+        document.querySelectorAll('.t-btn[data-tower]').forEach(b => b.classList.toggle('sel', b.dataset.tower === selectedBuild));
+      });
+    });
+    document.querySelectorAll('.t-btn[data-send]').forEach(btn => {
+      btn.addEventListener('click', () => { if (running) queueSend('player', btn.dataset.send); });
+    });
+
+    function openUpgradePopup(t) {
+      selectedTower = t; selectedBuild = null;
+      document.querySelectorAll('.t-btn[data-tower]').forEach(b => b.classList.remove('sel'));
+      const def = TOWER_DEFS[t.type];
+      upgName.textContent = `${def.ico} ${def.name} Lv.${t.level}`;
+      if (t.level < 3) {
+        const cost = def.upgCost[t.level - 1];
+        upgDesc.textContent = t.level === 1 ? '공격력·사거리·공속 대폭 강화!' : 'MAX 진화! 궁극 화력 개방!';
+        upgDoBtn.textContent = `⬆️ 업그레이드 ($${cost})`;
+        upgDoBtn.disabled = false;
+      } else {
+        upgDesc.textContent = '✨ 최고 레벨(MAX) 달성!';
+        upgDoBtn.textContent = 'MAX';
+        upgDoBtn.disabled = true;
+      }
+      upgSellBtn.textContent = `💰 판매 (+$${Math.round(t.spent * 0.7)})`;
+      upgPopup.classList.remove('hidden');
+    }
+
+    upgDoBtn.addEventListener('click', () => {
+      if (!selectedTower || selectedTower.level >= 3) return;
+      const def = TOWER_DEFS[selectedTower.type];
+      const cost = def.upgCost[selectedTower.level - 1];
+      if (sides.player.gold < cost) { showToast('🪙 업그레이드 골드가 부족해요!'); return; }
+      sides.player.gold -= cost;
+      selectedTower.spent += cost;
+      selectedTower.level++;
+      SND.upgrade();
+      addRing(selectedTower.x, selectedTower.y, '#fde047', 54, 0.3);
+      addPopup(selectedTower.x, selectedTower.y - 20, `⬆️ Lv.${selectedTower.level}!`, '#4ade80', 16);
+      openUpgradePopup(selectedTower);
+      updateHud();
+    });
+    upgSellBtn.addEventListener('click', () => {
+      if (!selectedTower) return;
+      const refund = Math.round(selectedTower.spent * 0.7);
+      sides.player.gold += refund;
+      addPopup(selectedTower.x, selectedTower.y - 16, `+$${refund}`, '#fde047', 15);
+      towers = towers.filter(x => x !== selectedTower);
+      selectedTower = null; upgPopup.classList.add('hidden');
+      updateHud();
+    });
+    document.getElementById('upgCloseBtn').addEventListener('click', () => { selectedTower = null; upgPopup.classList.add('hidden'); });
+
+    document.getElementById('startBtn').addEventListener('click', initMatch);
+    document.getElementById('restartBtn').addEventListener('click', initMatch);
+
+    // --- Input ---
+    function canvasCoords(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+    }
+    canvas.addEventListener('mousemove', e => { mouse = canvasCoords(e); });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousedown', e => {
+      if (!running) return;
+      initAudio();
+      const pt = canvasCoords(e);
+      if (e.button === 2) {
+        sides.player.hero.facing = Math.atan2(pt.y - sides.player.hero.y, pt.x - sides.player.hero.x);
+        doHeroHammer(sides.player.hero);
+        return;
+      }
+      // Left click: Build tower or select existing tower
+      if (selectedBuild) {
+        if (placeTower('player', selectedBuild, pt.x, pt.y)) {
+          if (!keys['ShiftLeft']) {
+            selectedBuild = null;
+            document.querySelectorAll('.t-btn[data-tower]').forEach(b => b.classList.remove('sel'));
+          }
+        } else {
+          showToast('❌ 내 진영 잔디(길 바깥)에 설치하고 골드를 확인하세요!');
+        }
+        return;
+      }
+      const clickedT = towers.find(t => t.side === 'player' && Math.hypot(t.x - pt.x, t.y - pt.y) < 28);
+      if (clickedT) { openUpgradePopup(clickedT); return; }
+      selectedTower = null; upgPopup.classList.add('hidden');
+      // If clicking while not building, swing hammer toward cursor too!
+      sides.player.hero.facing = Math.atan2(pt.y - sides.player.hero.y, pt.x - sides.player.hero.x);
+      doHeroHammer(sides.player.hero);
+    });
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (!running) return;
+      if (e.code === 'Space') { e.preventDefault(); doHeroHammer(sides.player.hero); }
+      else if (e.code === 'Digit1') document.querySelector('[data-tower="dart"]').click();
+      else if (e.code === 'Digit2') document.querySelector('[data-tower="ice"]').click();
+      else if (e.code === 'Digit3') document.querySelector('[data-tower="cannon"]').click();
+      else if (e.code === 'Digit4') document.querySelector('[data-tower="laser"]').click();
+      else if (e.code === 'KeyQ') queueSend('player', 'red');
+      else if (e.code === 'KeyE') queueSend('player', 'green');
+      else if (e.code === 'KeyR') queueSend('player', 'yellow');
+      else if (e.code === 'KeyT') queueSend('player', 'boss');
+      else if (e.code === 'Escape') {
+        selectedBuild = null; selectedTower = null; upgPopup.classList.add('hidden');
+        document.querySelectorAll('.t-btn[data-tower]').forEach(b => b.classList.remove('sel'));
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    // --- River & Bridge Movement Constraint ---
+    function moveHeroWithRiver(h, nx, ny) {
+      nx = Math.max(24, Math.min(W - 24, nx));
+      ny = Math.max(24, Math.min(H - 24, ny));
+      const inRiverBand = ny > RIVER_Y - RIVER_H / 2 - 12 && ny < RIVER_Y + RIVER_H / 2 + 12;
+      const onBridge = nx > BRIDGE_X1 + 14 && nx < BRIDGE_X2 - 14;
+      if (inRiverBand && !onBridge) {
+        if (h.y < RIVER_Y) ny = Math.min(ny, RIVER_Y - RIVER_H / 2 - 12);
+        else ny = Math.max(ny, RIVER_Y + RIVER_H / 2 + 12);
+      }
+      h.x = nx; h.y = ny;
+    }
+
+    // --- Smart Rival AI (Builds Towers, Defends Track, Sends Bloons & Occasionally Invades!) ---
+    function updateEnemyAI(dt) {
+      const es = sides.enemy;
+      const eh = es.hero;
+
+      // 1) Build or upgrade towers
+      es.aiBuildCd -= dt;
+      if (es.aiBuildCd <= 0) {
+        es.aiBuildCd = 3.2 + Math.random() * 2.5;
+        const myTowers = towers.filter(t => t.side === 'enemy');
+        if (myTowers.length < 7 && es.gold >= 65) {
+          const types = es.gold >= 210 ? ['laser', 'cannon', 'ice', 'dart'] : (es.gold >= 130 ? ['cannon', 'ice', 'dart'] : ['dart', 'ice']);
+          const pick = types[Math.floor(Math.random() * types.length)];
+          for (let tries = 0; tries < 18; tries++) {
+            const tx = 140 + Math.random() * 980;
+            const ty = 55 + Math.random() * 245;
+            if (canPlaceTower('enemy', tx, ty) && distToPath(PATHS.enemy, tx, ty) < 105) {
+              placeTower('enemy', pick, tx, ty); break;
+            }
+          }
+        } else if (myTowers.length > 0) {
+          const up = myTowers.find(t => t.level < 3 && es.gold >= TOWER_DEFS[t.type].upgCost[t.level - 1]);
+          if (up) {
+            const cost = TOWER_DEFS[up.type].upgCost[up.level - 1];
+            es.gold -= cost; up.spent += cost; up.level++;
+          }
+        }
+      }
+
+      // 2) Send bloons to player!
+      es.aiSendCd -= dt;
+      if (es.aiSendCd <= 0) {
+        es.aiSendCd = 6.5 + Math.random() * 4.5;
+        if (waveNum >= 5 && es.gold >= 320 && Math.random() < 0.45) queueSend('enemy', 'boss');
+        else if (waveNum >= 3 && es.gold >= 140) queueSend('enemy', 'yellow');
+        else if (es.gold >= 80) queueSend('enemy', 'green');
+        else if (es.gold >= 35) queueSend('enemy', 'red');
+      }
+
+      // 3) Rival Hero AI: Defend own front bloon OR cross bridge to invade player!
+      if (eh.deadTimer > 0 || eh.stunTimer > 0) return;
+      eh.aiTimer -= dt;
+      const enemyBloons = bloons.filter(b => b.side === 'enemy' && !b.dead).sort((a, b) => b.dist - a.dist);
+      const ph = sides.player.hero;
+      const playerInvading = ph.deadTimer <= 0 && ph.y < RIVER_Y;
+
+      let tx = 640, ty = 185;
+      if (playerInvading) {
+        // Intercept invading player!
+        tx = ph.x; ty = ph.y;
+        if (Math.hypot(tx - eh.x, ty - eh.y) < 72) {
+          eh.facing = Math.atan2(ty - eh.y, tx - eh.x);
+          doHeroHammer(eh);
+        }
+      } else if (enemyBloons.length > 0 && (enemyBloons[0].dist > 320 || eh.aiMode === 'defend')) {
+        const lead = samplePath(PATHS.enemy, enemyBloons[0].dist + 28);
+        tx = lead.x; ty = lead.y;
+        if (Math.hypot(tx - eh.x, ty - eh.y) < 62) {
+          eh.facing = Math.atan2(ty - eh.y, tx - eh.x);
+          doHeroHammer(eh);
+        }
+      } else if (eh.aiMode === 'invade') {
+        const pBloons = bloons.filter(b => b.side === 'player' && !b.dead).sort((a, b) => b.dist - a.dist);
+        if (eh.y < RIVER_Y + 20) { tx = 640; ty = RIVER_Y + 45; }
+        else if (pBloons.length > 0) {
+          const pPos = samplePath(PATHS.player, pBloons[0].dist);
+          tx = pPos.x; ty = pPos.y;
+          if (Math.hypot(tx - eh.x, ty - eh.y) < 65) { eh.facing = Math.atan2(ty - eh.y, tx - eh.x); doHeroHammer(eh); }
+        }
+      }
+
+      if (eh.aiTimer <= 0) {
+        eh.aiTimer = 5.5 + Math.random() * 4;
+        eh.aiMode = (eh.hp > 65 && Math.random() < 0.32 && waveNum >= 2) ? 'invade' : 'defend';
+      }
+
+      const dx = tx - eh.x, dy = ty - eh.y, d = Math.hypot(dx, dy);
+      if (d > 8) {
+        const spd = 205;
+        moveHeroWithRiver(eh, eh.x + (dx / d) * spd * dt, eh.y + (dy / d) * spd * dt);
+        eh.facing = Math.atan2(dy, dx);
+        eh.runPhase += dt * 13;
+      }
+    }
+
+    function endMatch(playerWon) {
+      running = false;
+      resBadge.textContent = playerWon ? 'VICTORY!! 🏆' : 'DEFEAT 💀';
+      resBadge.style.background = playerWon ? '#4ade80' : '#fb7185';
+      resTitle.textContent = playerWon ? '🎉 상대 기지를 무너뜨렸습니다!!' : '💥 아쉽게 기지가 뚫렸습니다!';
+      resSub.textContent = playerWon
+        ? `WAVE ${waveNum} • 최종 수입 +$${sides.player.eco}/4초! 길막·침투 완벽 캐리!`
+        : `WAVE ${waveNum}에서 패배! 다음 판엔 얼음탑 + 적진 침투로 역전해보세요!`;
+      resultOverlay.classList.remove('hidden');
+      if (playerWon) SND.win();
+    }
+
+    // --- Main Update Loop ---
+    function update(dt) {
+      if (!running) return;
+      matchTime += dt;
+      if (shake > 0) shake = Math.max(0, shake - 28 * dt);
+
+      // Wave progression & natural mirrored spawns
+      waveNum = 1 + Math.floor(matchTime / 20);
+      waveSpawnTimer -= dt;
+      if (waveSpawnTimer <= 0) {
+        waveSpawnTimer = Math.max(0.42, 1.35 - waveNum * 0.08);
+        const tier = waveNum >= 6 && Math.random() < 0.08 ? 6
+          : Math.min(5, 1 + Math.floor(Math.random() * Math.min(5, waveNum)));
+        spawnBloon('player', tier);
+        spawnBloon('enemy', tier);
+      }
+
+      // Eco income every 4 seconds
+      ecoTimer -= dt;
+      if (ecoTimer <= 0) {
+        ecoTimer = 4.0;
+        sides.player.gold += sides.player.eco;
+        sides.enemy.gold += sides.enemy.eco;
+        addPopup(120, H - 35, `+$${sides.player.eco} 수입!`, '#4ade80', 14);
+      }
+
+      // Process PvP send queue
+      for (let i = spawnQueue.length - 1; i >= 0; i--) {
+        spawnQueue[i].delay -= dt;
+        if (spawnQueue[i].delay <= 0) {
+          spawnBloon(spawnQueue[i].side, spawnQueue[i].tier);
+          spawnQueue.splice(i, 1);
+        }
+      }
+
+      // Player Hero Movement
+      const ph = sides.player.hero;
+      if (ph.deadTimer <= 0 && ph.stunTimer <= 0) {
+        let ix = 0, iy = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+        const len = Math.hypot(ix, iy);
+        if (len > 0) {
+          const spd = 250;
+          moveHeroWithRiver(ph, ph.x + (ix / len) * spd * dt, ph.y + (iy / len) * spd * dt);
+          ph.facing = Math.atan2(iy, ix);
+          ph.runPhase += dt * 15;
+        }
+      }
+
+      updateEnemyAI(dt);
+
+      // Update Both Heroes (knockback, timers, regen, enemy turret chip damage while invading!)
+      for (const h of [sides.player.hero, sides.enemy.hero]) {
+        if (h.deadTimer > 0) {
+          h.deadTimer -= dt;
+          if (h.deadTimer <= 0) {
+            h.hp = h.maxHp;
+            h.x = 640; h.y = h.side === 'player' ? 535 : 185;
+            addRing(h.x, h.y, '#38bdf8', 50, 0.3);
+          }
+          continue;
+        }
+        if (h.atkCd > 0) h.atkCd = Math.max(0, h.atkCd - dt);
+        if (h.swingAnim > 0) h.swingAnim = Math.max(0, h.swingAnim - dt * 4.5);
+        if (h.stunTimer > 0) h.stunTimer = Math.max(0, h.stunTimer - dt);
+        if (Math.hypot(h.vx, h.vy) > 4) {
+          moveHeroWithRiver(h, h.x + h.vx * dt, h.y + h.vy * dt);
+          h.vx *= Math.pow(0.015, dt); h.vy *= Math.pow(0.015, dt);
+        } else { h.vx = 0; h.vy = 0; }
+        // Home territory regen
+        const atHome = (h.side === 'player' && h.y > RIVER_Y) || (h.side === 'enemy' && h.y < RIVER_Y);
+        if (atHome) h.hp = Math.min(h.maxHp, h.hp + 10 * dt);
+      }
+
+      // Update Bloons (including Hero Body-Block Slow Aura!)
+      for (let i = bloons.length - 1; i >= 0; i--) {
+        const b = bloons[i];
+        if (b.dead) { bloons.splice(i, 1); continue; }
+        const def = BLOON_TIERS[b.tier];
+        const pos = samplePath(PATHS[b.side], b.dist);
+        const homeHero = sides[b.side].hero;
+
+        // 🛡️ Hero standing near bloon on own track = 55% SLOW AURA!
+        b.auraSlow = homeHero.deadTimer <= 0 && Math.hypot(homeHero.x - pos.x, homeHero.y - pos.y) < homeHero.auraR;
+        if (b.slowTimer > 0) b.slowTimer = Math.max(0, b.slowTimer - dt);
+        if (b.boostTimer > 0) b.boostTimer = Math.max(0, b.boostTimer - dt);
+        if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+
+        let spdMult = 1.0;
+        if (b.auraSlow) spdMult *= 0.45;
+        if (b.slowTimer > 0) spdMult *= 0.52;
+        if (b.boostTimer > 0) spdMult *= 1.85;
+
+        b.dist += def.spd * spdMult * dt;
+        if (b.dist >= PATHS[b.side].total) {
+          sides[b.side].hp -= def.dmg;
+          if (b.side === 'player') { SND.leak(); shake = Math.min(12, shake + 6); }
+          addPopup(1185, b.side === 'player' ? 610 : 95, `-${def.dmg} ❤️`, '#fb7185', 18);
+          bloons.splice(i, 1);
+          if (sides.enemy.hp <= 0) { endMatch(true); return; }
+          if (sides.player.hp <= 0) { endMatch(false); return; }
+        }
+      }
+
+      // Update Towers (Attack Bloons + Zap Invading Enemy Hero!)
+      for (const t of towers) {
+        if (t.stunTimer > 0) { t.stunTimer = Math.max(0, t.stunTimer - dt); continue; }
+        if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 6);
+        t.cd -= dt;
+        if (t.cd > 0) continue;
+
+        const def = TOWER_DEFS[t.type];
+        const range = def.range * (1 + (t.level - 1) * 0.16);
+        const rate = def.rate * Math.pow(0.76, t.level - 1);
+
+        // Find furthest bloon on same side
+        let target = null, bestDist = -1, tx = 0, ty = 0;
+        for (const b of bloons) {
+          if (b.dead || b.side !== t.side) continue;
+          const p = samplePath(PATHS[b.side], b.dist);
+          if (Math.hypot(p.x - t.x, p.y - t.y) <= range && b.dist > bestDist) {
+            bestDist = b.dist; target = b; tx = p.x; ty = p.y;
+          }
+        }
+
+        // Also defend against invading enemy hero!
+        const invHero = sides[t.side === 'player' ? 'enemy' : 'player'].hero;
+        const heroInvadingHere = invHero.deadTimer <= 0 && ((t.side === 'player' && invHero.y > RIVER_Y) || (t.side === 'enemy' && invHero.y < RIVER_Y));
+        if (!target && heroInvadingHere && Math.hypot(invHero.x - t.x, invHero.y - t.y) <= range) {
+          t.cd = rate; t.recoil = 1; t.angle = Math.atan2(invHero.y - t.y, invHero.x - t.x);
+          projectiles.push({ type: 'heroShot', side: t.side, x: t.x, y: t.y, vx: Math.cos(t.angle) * 520, vy: Math.sin(t.angle) * 520, targetHero: invHero, dmg: 7 + t.level * 3, col: def.col, life: 0.7 });
+          continue;
+        }
+        if (!target) continue;
+
+        t.cd = rate; t.recoil = 1;
+        t.angle = Math.atan2(ty - t.y, tx - t.x);
+
+        if (t.type === 'ice') {
+          if (t.side === 'player') SND.ice();
+          addRing(t.x, t.y, '#67e8f9', range, 0.28);
+          for (const b of bloons) {
+            if (b.dead || b.side !== t.side) continue;
+            const p = samplePath(PATHS[b.side], b.dist);
+            if (Math.hypot(p.x - t.x, p.y - t.y) <= range) {
+              b.slowTimer = Math.max(b.slowTimer, 1.8 + t.level * 0.5);
+              if (t.level >= 2) damageBloon(b, 1, t.side);
+            }
+          }
+        } else if (t.type === 'laser') {
+          if (t.side === 'player') SND.laser();
+          damageBloon(target, 1 + (t.level === 3 ? 1 : 0), t.side);
+          particles.push({ beam: true, x1: t.x, y1: t.y, x2: tx, y2: ty, color: t.level === 3 ? '#fde047' : '#c084fc', life: 0.11, maxLife: 0.11 });
+        } else if (t.type === 'cannon') {
+          if (t.side === 'player') SND.cannon();
+          projectiles.push({ type: 'cannon', side: t.side, x: t.x, y: t.y, vx: Math.cos(t.angle) * 440, vy: Math.sin(t.angle) * 440, splash: 68 + t.level * 16, dmg: 1 + t.level, col: '#fb923c', life: 0.9 });
+        } else {
+          // Dart Tower (Lv.3 = Triple Dart Fan!)
+          const angles = t.level === 3 ? [t.angle - 0.18, t.angle, t.angle + 0.18] : [t.angle];
+          angles.forEach(a => {
+            projectiles.push({ type: 'dart', side: t.side, x: t.x, y: t.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, pierce: t.level >= 2 ? 2 : 1, hitSet: new Set(), dmg: 1, col: '#38bdf8', life: 0.7 });
+          });
+        }
+      }
+
+      // Update Projectiles
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+        let kill = p.life <= 0;
+
+        if (!kill && p.type === 'heroShot') {
+          const h = p.targetHero;
+          if (h.deadTimer <= 0 && Math.hypot(h.x - p.x, h.y - p.y) < 22) {
+            h.hp -= p.dmg; kill = true; addBurst(p.x, p.y, p.col, 5, 90);
+            if (h.hp <= 0) {
+              h.deadTimer = 5.0;
+              showToast(h.side === 'enemy' ? '🏰 우리 타워가 침입자 처치!' : '💀 적 타워에 맞아 K.O.!! (5초 부활)');
+            }
+          }
+        } else if (!kill) {
+          for (const b of bloons) {
+            if (b.dead || b.side !== p.side || (p.hitSet && p.hitSet.has(b))) continue;
+            const bp = samplePath(PATHS[b.side], b.dist);
+            if (Math.hypot(bp.x - p.x, bp.y - p.y) < BLOON_TIERS[b.tier].r + 10) {
+              if (p.type === 'cannon') {
+                addRing(p.x, p.y, '#fb923c', p.splash, 0.24);
+                addBurst(p.x, p.y, '#fde047', 10, 170);
+                for (const ob of bloons) {
+                  if (ob.dead || ob.side !== p.side) continue;
+                  const obp = samplePath(PATHS[ob.side], ob.dist);
+                  if (Math.hypot(obp.x - p.x, obp.y - p.y) <= p.splash) damageBloon(ob, p.dmg, p.side);
+                }
+                kill = true; break;
+              } else {
+                p.hitSet.add(b);
+                damageBloon(b, p.dmg, p.side);
+                p.pierce--;
+                if (p.pierce <= 0) { kill = true; break; }
+              }
+            }
+          }
+        }
+        if (kill) projectiles.splice(i, 1);
+      }
+
+      // Particles & Popups
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.life -= dt;
+        if (!pt.ring && !pt.beam) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.92; pt.vy *= 0.92; }
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y -= 36 * dt; popups[i].life -= dt;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+      updateHud();
+    }
+
+    // --- Crisp Bloons-Style 2D Renderer ---
+    function drawTrack(pathObj, isTop) {
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // Dark outline border
+      ctx.beginPath();
+      pathObj.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.strokeStyle = isTop ? '#7f1d1d' : '#78350f';
+      ctx.lineWidth = 52; ctx.stroke();
+
+      // Warm cobblestone / sand path
+      ctx.strokeStyle = isTop ? '#fecaca' : '#fde68a';
+      ctx.lineWidth = 42; ctx.stroke();
+
+      // Inner dashed guide line
+      ctx.setLineDash([14, 18]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 3; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Castle Gate at end of track
+      const end = pathObj.pts[pathObj.pts.length - 1];
+      ctx.save();
+      ctx.fillStyle = isTop ? '#e11d48' : '#0284c7';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(end.x - 24, end.y - 34, 62, 68, 12); ctx.fill(); ctx.stroke();
+      ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(isTop ? '👹' : '🏰', end.x + 6, end.y);
+      ctx.restore();
+    }
+
+    function drawHero(h) {
+      if (h.deadTimer > 0) return;
+      const isPlayer = h.side === 'player';
+      const atHome = (isPlayer && h.y > RIVER_Y) || (!isPlayer && h.y < RIVER_Y);
+
+      ctx.save();
+      // 🛡️ Home Slow Aura Ring!
+      if (atHome) {
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.auraR, 0, Math.PI * 2);
+        ctx.fillStyle = isPlayer ? 'rgba(56, 189, 248, 0.13)' : 'rgba(251, 113, 133, 0.12)';
+        ctx.fill();
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = isPlayer ? 'rgba(56, 189, 248, 0.72)' : 'rgba(251, 113, 133, 0.6)';
+        ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(15,23,42,0.28)';
+      ctx.beginPath(); ctx.ellipse(h.x, h.y + 16, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+      const bob = Math.abs(Math.sin(h.runPhase)) * 4;
+      ctx.translate(h.x, h.y - bob);
+
+      // Cute 뿅망치 (Ppyong Hammer!)
+      ctx.save();
+      const swingOff = h.swingAnim > 0 ? Math.sin(h.swingAnim * Math.PI) * 2.1 - 0.7 : 0;
+      ctx.rotate(h.facing + swingOff);
+      ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+      ctx.fillRect(10, -4, 24, 8); ctx.strokeRect(10, -4, 24, 8);
+      ctx.fillStyle = isPlayer ? '#ef4444' : '#7c3aed';
+      ctx.beginPath(); ctx.roundRect(28, -14, 15, 28, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(28, -14, 15, 4); ctx.fillRect(28, 10, 15, 4);
+      ctx.restore();
+
+      // Cute Hand-Drawn White Plushie Hero Body!
+      ctx.fillStyle = isPlayer ? '#ffffff' : '#1e293b';
+      ctx.strokeStyle = h.stunTimer > 0 ? '#fde047' : (isPlayer ? '#0284c7' : '#fb7185');
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Cute Eyes facing aim direction
+      const ex = Math.cos(h.facing) * 6, ey = Math.sin(h.facing) * 6;
+      ctx.fillStyle = isPlayer ? '#0f172a' : '#fde047';
+      ctx.beginPath(); ctx.arc(ex - Math.sin(h.facing) * 5, ey + Math.cos(h.facing) * 5, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex + Math.sin(h.facing) * 5, ey - Math.cos(h.facing) * 5, 2.8, 0, Math.PI * 2); ctx.fill();
+
+      // HP bar if damaged or invading
+      if (h.hp < h.maxHp || !atHome) {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(-20, -30, 40, 6);
+        ctx.fillStyle = isPlayer ? '#4ade80' : '#fb7185';
+        ctx.fillRect(-19, -29, 38 * Math.max(0, h.hp / h.maxHp), 4);
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+      if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+      // 1) Top Half (Enemy Turf) & Bottom Half (Player Turf)
+      ctx.fillStyle = '#4d7c49'; ctx.fillRect(0, 0, W, RIVER_Y);
+      ctx.fillStyle = '#4ade80'; ctx.fillRect(0, RIVER_Y, W, H - RIVER_Y);
+      // Subtle crisp turf stripes (Bloons TD lawn look!)
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      for (let x = 0; x < W; x += 64) ctx.fillRect(x, 0, 32, H);
+
+      // Zone Labels
+      ctx.font = '900 13px Pretendard, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillText('👹 ENEMY TERRITORY (침투 가능!)', 18, 22);
+      ctx.fillStyle = 'rgba(15,23,42,0.42)';
+      ctx.fillText('🏰 MY TERRITORY (내 진영)', 18, H - 14);
+
+      // 2) Sparkling Center River & Glowing Invasion Bridge!
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, RIVER_Y - RIVER_H / 2, W, RIVER_H);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(0, RIVER_Y - RIVER_H / 2 + 6, W, RIVER_H - 12);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, RIVER_Y - RIVER_H / 2); ctx.lineTo(W, RIVER_Y - RIVER_H / 2);
+      ctx.moveTo(0, RIVER_Y + RIVER_H / 2); ctx.lineTo(W, RIVER_Y + RIVER_H / 2); ctx.stroke();
+
+      // Wooden Invasion Bridge!
+      ctx.fillStyle = '#b45309'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
+      ctx.fillRect(BRIDGE_X1, RIVER_Y - RIVER_H / 2 - 8, BRIDGE_X2 - BRIDGE_X1, RIVER_H + 16);
+      ctx.strokeRect(BRIDGE_X1, RIVER_Y - RIVER_H / 2 - 8, BRIDGE_X2 - BRIDGE_X1, RIVER_H + 16);
+      ctx.fillStyle = '#d97706';
+      for (let bx = BRIDGE_X1 + 10; bx < BRIDGE_X2 - 6; bx += 18) {
+        ctx.fillRect(bx, RIVER_Y - RIVER_H / 2 - 4, 12, RIVER_H + 8);
+      }
+      ctx.fillStyle = '#fef08a'; ctx.font = '900 12px Pretendard, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🌉 침투 다리', (BRIDGE_X1 + BRIDGE_X2) / 2, RIVER_Y + 4);
+      ctx.textAlign = 'left';
+
+      // 3) Tracks & Castles
+      drawTrack(PATHS.enemy, true);
+      drawTrack(PATHS.player, false);
+
+      // 4) Build Placement Range Preview
+      if (selectedBuild && running) {
+        const def = TOWER_DEFS[selectedBuild];
+        const ok = canPlaceTower('player', mouse.x, mouse.y) && sides.player.gold >= def.cost;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(mouse.x, mouse.y, def.range, 0, Math.PI * 2);
+        ctx.fillStyle = ok ? 'rgba(56, 189, 248, 0.22)' : 'rgba(244, 63, 94, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = ok ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(def.ico, mouse.x, mouse.y);
+        ctx.restore();
+      }
+
+      // 5) Selected Tower Range Ring
+      if (selectedTower) {
+        const def = TOWER_DEFS[selectedTower.type];
+        const r = def.range * (1 + (selectedTower.level - 1) * 0.16);
+        ctx.beginPath(); ctx.arc(selectedTower.x, selectedTower.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.14)'; ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+      }
+
+      // 6) Towers
+      for (const t of towers) {
+        const def = TOWER_DEFS[t.type];
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.fillStyle = 'rgba(15,23,42,0.28)';
+        ctx.beginPath(); ctx.ellipse(0, 14, 21, 9, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = t.stunTimer > 0 ? '#64748b' : (t.side === 'player' ? '#ffffff' : '#1e293b');
+        ctx.strokeStyle = t.level === 3 ? '#facc15' : def.col;
+        ctx.lineWidth = t.level === 3 ? 4.5 : 3;
+        ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(def.ico, 0, 0);
+
+        // Level Stars
+        ctx.fillStyle = '#facc15'; ctx.font = '900 10px sans-serif';
+        ctx.fillText('★'.repeat(t.level), 0, 24);
+
+        if (t.stunTimer > 0) {
+          ctx.fillStyle = '#fde047'; ctx.font = '900 13px sans-serif';
+          ctx.fillText('⚡기절!', 0, -24);
+        }
+        ctx.restore();
+      }
+
+      // 7) Layered Bloons!
+      for (const b of bloons) {
+        const def = BLOON_TIERS[b.tier];
+        const p = samplePath(PATHS[b.side], b.dist);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        // Shadow
+        ctx.fillStyle = 'rgba(15,23,42,0.22)';
+        ctx.beginPath(); ctx.ellipse(0, def.r + 3, def.r * 0.75, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Bloon Body (Glossy Oval or Boss Airship!)
+        ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : def.col;
+        ctx.strokeStyle = b.auraSlow || b.slowTimer > 0 ? '#38bdf8' : (b.boostTimer > 0 ? '#fb7185' : def.rim);
+        ctx.lineWidth = b.auraSlow || b.slowTimer > 0 || b.boostTimer > 0 ? 4 : 2.8;
+        ctx.beginPath();
+        if (def.isBoss) {
+          ctx.ellipse(0, 0, def.r * 1.25, def.r * 0.85, 0, 0, Math.PI * 2);
+        } else {
+          ctx.ellipse(0, 0, def.r * 0.9, def.r * 1.05, 0, 0, Math.PI * 2);
+        }
+        ctx.fill(); ctx.stroke();
+
+        // Glossy Highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.ellipse(-def.r * 0.3, -def.r * 0.3, def.r * 0.28, def.r * 0.16, -0.5, 0, Math.PI * 2); ctx.fill();
+
+        if (def.isBoss) {
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(-26, -def.r - 12, 52, 7);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(-25, -def.r - 11, 50 * Math.max(0, b.hp / b.maxHp), 5);
+          ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('👑', 0, 0);
+        }
+        ctx.restore();
+      }
+
+      // 8) Heroes (Player & Rival!)
+      if (sides.enemy) drawHero(sides.enemy.hero);
+      if (sides.player) drawHero(sides.player.hero);
+
+      // 9) Projectiles
+      for (const p of projectiles) {
+        ctx.fillStyle = p.col; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.type === 'cannon' ? 8 : 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // 10) Particles, Beams & Rings
+      for (const pt of particles) {
+        const a = Math.max(0, pt.life / pt.maxLife);
+        ctx.save(); ctx.globalAlpha = a;
+        if (pt.beam) {
+          ctx.strokeStyle = pt.color; ctx.lineWidth = 5 * a;
+          ctx.beginPath(); ctx.moveTo(pt.x1, pt.y1); ctx.lineTo(pt.x2, pt.y2); ctx.stroke();
+        } else if (pt.ring) {
+          ctx.strokeStyle = pt.color; ctx.lineWidth = 4 * a;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.maxR * (1 - a * 0.7), 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * a, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 11) Floating Popups
+      ctx.textAlign = 'center';
+      for (const pop of popups) {
+        const a = Math.max(0, pop.life / pop.maxLife);
+        ctx.save(); ctx.globalAlpha = a;
+        ctx.font = `900 ${pop.size}px Pretendard, sans-serif`;
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      update(dt);
+      render();
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
